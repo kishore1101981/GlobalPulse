@@ -1,0 +1,7 @@
+<resources>
+    <color name="quickpocket_bg">#0A1617</color>
+    <color name="quickpocket_surface">#122325</color>
+    <color name="quickpocket_mint">#2EE6A6</color>
+    <color name="quickpocket_amber">#FFB454</color>
+    <color name="quickpocket_icon_bg">#092B2C</color>
+</resources>

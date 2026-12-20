@@ -1,0 +1,943 @@
+package com.example.ui.viewmodel
+
+import android.app.Application
+import android.net.Uri
+import androidx.camera.core.ImageProxy
+import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.model.AppMode
+import com.example.data.model.CurrencyMeta
+import com.example.data.model.ExpenseCategory
+import com.example.data.model.ExpenseEntity
+import com.example.data.model.GroupEntity
+import com.example.data.model.LanguageOption
+import com.example.data.model.RateSnapshot
+import com.example.data.model.ScannedItem
+import com.example.data.model.SettlementTransfer
+import com.example.data.repository.QuickPocketRepository
+import com.example.data.settlement.SettlementCalculator
+import com.example.engine.OnDeviceTranslatorEngine
+import com.example.engine.PriceParser
+import com.example.engine.SmartScannerPipeline
+import com.example.engine.VoiceSpeechHelper
+import com.example.ui.theme.AppThemeOption
+import com.example.widget.QuickPocketWidget
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Immutable UI state for QuickPocket's unified ColorOS 17 glass workspace.
+ */
+data class QuickPocketUiState(
+    val activeMode: AppMode = AppMode.SPLIT,
+    val groups: List<GroupEntity> = emptyList(),
+    val activeGroupId: Long = 0L,
+    val expenses: List<ExpenseEntity> = emptyList(),
+    val allExpenses: List<ExpenseEntity> = emptyList(),
+    val dailyTotal: Double = 0.0,
+    val homeCurrency: String = CurrencyMeta.DEFAULT_HOME_CURRENCY,
+    val foreignCurrency: String = CurrencyMeta.DEFAULT_FOREIGN_CURRENCY,
+    val rateSnapshot: RateSnapshot = RateSnapshot(
+        ratesFromUsd = CurrencyMeta.defaultRatesFromUsd,
+        updatedAtMillis = 0L,
+        isLive = false,
+        sourceLabel = "Offline fallback"
+    ),
+    val isSyncingRates: Boolean = false,
+    // Convert mode state
+    val calculatorInput: String = "100",
+    val convertSplitEnabled: Boolean = false,
+    // Translate mode state
+    val sourceLang: String = "hi",
+    val targetLang: String = "en",
+    val translateInput: String = "",
+    val translatedOutput: String = "",
+    val isTranslating: Boolean = false,
+    val isSourceModelReady: Boolean = false,
+    val isDownloadingModel: Boolean = false,
+    val isFullscreenTranslationVisible: Boolean = false,
+    val isListeningVoice: Boolean = false,
+    // Scan mode state
+    val isScanFrozen: Boolean = false,
+    val isScanningFrame: Boolean = false,
+    val scannedItems: List<ScannedItem> = emptyList(),
+    val scanStatusMessage: String? = null,
+    // Sheets & dialogs
+    val isSettlementSheetVisible: Boolean = false,
+    val isSettingsDialogVisible: Boolean = false,
+    val isAddExpenseDialogVisible: Boolean = false,
+    val isCreateGroupDialogVisible: Boolean = false,
+    val isJoinGroupDialogVisible: Boolean = false,
+    val isThemePickerVisible: Boolean = false,
+    val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
+    val isSecretThemeUnlocked: Boolean = false,
+    val logoTapCount: Int = 0,
+    val splitTargetExpense: ExpenseEntity? = null,
+    val lastArchivedExpenseId: Long? = null
+) {
+    val activeGroup: GroupEntity?
+        get() = groups.firstOrNull { it.id == activeGroupId } ?: groups.firstOrNull()
+
+    val effectiveGroupMembers: List<String>
+        get() = activeGroup?.members ?: listOf("You")
+
+    val isCurrentTrackerPersonal: Boolean
+        get() = activeGroup?.isPersonal == true
+
+    /** Active non-archived expenses scoped to the currently selected tracker/group. */
+    val activeGroupExpenses: List<ExpenseEntity>
+        get() {
+            val targetId = activeGroup?.id ?: return expenses
+            return expenses.filter { it.groupId == targetId }
+        }
+
+    /** All expenses (incl. archived) for accurate balance settlement of the active group. */
+    val activeGroupAllExpenses: List<ExpenseEntity>
+        get() {
+            val targetId = activeGroup?.id ?: return allExpenses
+            return allExpenses.filter { it.groupId == targetId }
+        }
+
+    val activeGroupTotalSpend: Double
+        get() = activeGroupAllExpenses.sumOf { it.homeAmount }
+
+    val calculatorForeignAmount: Double
+        get() = calculatorInput.toDoubleOrNull() ?: 0.0
+
+    val calculatorConvertedHome: Double
+        get() = QuickPocketRepository.convert(
+            amount = calculatorForeignAmount,
+            fromCurrency = foreignCurrency,
+            toCurrency = homeCurrency,
+            ratesFromUsd = rateSnapshot.ratesFromUsd
+        )
+
+    val unitExchangeRate: Double
+        get() = QuickPocketRepository.convert(
+            amount = 1.0,
+            fromCurrency = foreignCurrency,
+            toCurrency = homeCurrency,
+            ratesFromUsd = rateSnapshot.ratesFromUsd
+        )
+
+    val settlementTransfers: List<SettlementTransfer>
+        get() {
+            val group = activeGroup ?: return emptyList()
+            if (group.isPersonal) return emptyList()
+            return SettlementCalculator.computeTransfers(
+                expenses = activeGroupAllExpenses,
+                defaultGroup = group.members,
+                homeCurrency = homeCurrency
+            )
+        }
+
+    val totalSplitSpend: Double
+        get() = activeGroupAllExpenses.filter { it.isSplit }.sumOf { it.homeAmount }
+
+    val settlementSummaryText: String
+        get() {
+            val title = activeGroup?.name ?: "Trip Split"
+            val base = SettlementCalculator.formatSummaryText(
+                transfers = settlementTransfers,
+                totalSplitSpend = totalSplitSpend,
+                homeCurrency = homeCurrency
+            )
+            return "$title\n$base"
+        }
+
+    fun groupBalanceForYou(group: GroupEntity): Double {
+        if (group.isPersonal) return 0.0
+        val groupExp = allExpenses.filter { it.groupId == group.id }
+        val balances = SettlementCalculator.computeBalances(groupExp, group.members)
+        return balances["You"] ?: 0.0
+    }
+
+    fun groupTotalSpend(groupId: Long): Double =
+        allExpenses.filter { it.groupId == groupId }.sumOf { it.homeAmount }
+
+    fun groupExpenseCount(groupId: Long): Int =
+        allExpenses.count { it.groupId == groupId }
+}
+
+sealed interface UiEvent {
+    data class Toast(val message: String, val undoExpenseId: Long? = null) : UiEvent
+    data class Announce(val text: String) : UiEvent
+    data object HapticConfirm : UiEvent
+}
+
+class QuickPocketViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = QuickPocketRepository.getInstance(application)
+    private val translatorEngine = OnDeviceTranslatorEngine()
+    private val scannerPipeline = SmartScannerPipeline(translatorEngine)
+    private val speechHelper = VoiceSpeechHelper(application)
+
+    private val _uiState = MutableStateFlow(QuickPocketUiState())
+    val uiState: StateFlow<QuickPocketUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    private var translateDebounceJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            repository.ensureDefaultPersonalGroup(CurrencyMeta.DEFAULT_HOME_CURRENCY)
+        }
+        observeLocalStreams()
+        refreshRates()
+    }
+
+    private fun observeLocalStreams() {
+        viewModelScope.launch {
+            combine(
+                repository.groupsFlow,
+                repository.activeGroupIdFlow,
+                repository.activeExpensesFlow,
+                repository.allExpensesFlow,
+                repository.observeDailyTotal()
+            ) { groups, activeId, activeExp, allExp, daily ->
+                Pair(groups to activeId, Triple(activeExp, allExp, daily))
+            }.collect { (groupData, expenseData) ->
+                val (groups, activeId) = groupData
+                val (activeExp, allExp, daily) = expenseData
+                val resolvedActiveId = when {
+                    groups.any { it.id == activeId } -> activeId
+                    groups.isNotEmpty() -> groups.first().id
+                    else -> 0L
+                }
+                _uiState.update {
+                    it.copy(
+                        groups = groups,
+                        activeGroupId = resolvedActiveId,
+                        expenses = activeExp,
+                        allExpenses = allExp,
+                        dailyTotal = daily
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            combine(
+                repository.homeCurrencyFlow,
+                repository.foreignCurrencyFlow,
+                repository.sourceLangFlow,
+                repository.targetLangFlow,
+                repository.rateSnapshotFlow
+            ) { home, foreign, srcLang, dstLang, rates ->
+                Pair(listOf(home, foreign, srcLang, dstLang), rates)
+            }.collect { (values, rates) ->
+                val srcLang = values[2]
+                _uiState.update {
+                    it.copy(
+                        homeCurrency = values[0],
+                        foreignCurrency = values[1],
+                        sourceLang = srcLang,
+                        targetLang = values[3],
+                        rateSnapshot = rates
+                    )
+                }
+                checkTranslationModelReady(srcLang)
+            }
+        }
+
+        viewModelScope.launch {
+            combine(
+                repository.appThemeFlow,
+                repository.secretUnlockedFlow
+            ) { themeId, unlocked -> themeId to unlocked }
+                .collect { (themeId, unlocked) ->
+                    _uiState.update {
+                        it.copy(
+                            selectedTheme = AppThemeOption.fromId(themeId),
+                            isSecretThemeUnlocked = unlocked
+                        )
+                    }
+                }
+        }
+    }
+
+    fun setThemePickerVisible(visible: Boolean) {
+        _uiState.update { it.copy(isThemePickerVisible = visible) }
+    }
+
+    fun selectTheme(option: AppThemeOption) {
+        viewModelScope.launch {
+            repository.setAppTheme(option.id)
+            _uiState.update { it.copy(isThemePickerVisible = false) }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(UiEvent.Toast("Theme: ${option.displayName}"))
+        }
+    }
+
+    fun onBrandLogoTap() {
+        val next = _uiState.value.logoTapCount + 1
+        if (next >= 5) {
+            _uiState.update { it.copy(logoTapCount = 0) }
+            val tanglishLines = listOf(
+                "Macha! Bill yaar pay pannuva? 😎",
+                "Kanakku correct-ah irukku bro! 🔥",
+                "PayPannu unlocked: Macha Gold! ✨"
+            )
+            val line = tanglishLines.random()
+            viewModelScope.launch {
+                val firstUnlock = !_uiState.value.isSecretThemeUnlocked
+                repository.unlockSecretTheme()
+                if (firstUnlock || _uiState.value.selectedTheme != AppThemeOption.MACHA_GOLD) {
+                    repository.setAppTheme(AppThemeOption.MACHA_GOLD.id)
+                }
+                _events.tryEmit(UiEvent.HapticConfirm)
+                _events.tryEmit(
+                    UiEvent.Toast(if (firstUnlock) "🎉 Easter Egg! $line" else "✨ $line")
+                )
+            }
+        } else {
+            _uiState.update { it.copy(logoTapCount = next) }
+        }
+    }
+
+    fun selectMode(mode: AppMode) {
+        _uiState.update { it.copy(activeMode = mode) }
+        when (mode) {
+            AppMode.SCAN -> prepareOcrModule()
+            AppMode.CONVERT -> refreshRates() // Always pull live real-time FX when opening Convert
+            else -> Unit
+        }
+    }
+
+    private fun prepareOcrModule() {
+        viewModelScope.launch {
+            val ready = scannerPipeline.ensureOcrModuleReady(getApplication())
+            if (!ready) {
+                _uiState.update { state ->
+                    if (state.scanStatusMessage == null && state.scannedItems.isEmpty()) {
+                        state.copy(scanStatusMessage = "Downloading on-device OCR module…")
+                    } else state
+                }
+            }
+        }
+    }
+
+    fun handleDeepLink(uri: Uri?) {
+        val host = uri?.host ?: return
+        if (host.equals("mode", ignoreCase = true)) {
+            val modeKey = uri.pathSegments.firstOrNull()
+            selectMode(AppMode.fromKey(modeKey))
+        }
+    }
+
+    fun refreshRates() {
+        if (_uiState.value.isSyncingRates) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingRates = true) }
+            repository.refreshExchangeRates()
+            _uiState.update { it.copy(isSyncingRates = false) }
+        }
+    }
+
+    fun manualRefreshRates() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingRates = true) }
+            val result = repository.refreshExchangeRates()
+            _uiState.update { it.copy(isSyncingRates = false) }
+            result.onSuccess {
+                _events.tryEmit(UiEvent.Toast("Live rates synced (${it.sourceLabel})"))
+                _events.tryEmit(UiEvent.HapticConfirm)
+            }.onFailure {
+                _events.tryEmit(UiEvent.Toast("Offline — using cached rates"))
+            }
+        }
+    }
+
+    // ---- Groups & Personal Trackers ----
+
+    fun selectGroup(groupId: Long, openSplitMode: Boolean = false) {
+        viewModelScope.launch {
+            repository.setActiveGroupId(groupId)
+            if (openSplitMode) {
+                _uiState.update { it.copy(activeMode = AppMode.SPLIT) }
+            }
+        }
+    }
+
+    fun setCreateGroupDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(isCreateGroupDialogVisible = visible) }
+    }
+
+    fun setJoinGroupDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(isJoinGroupDialogVisible = visible) }
+    }
+
+    fun createGroup(
+        name: String,
+        emoji: String,
+        isPersonal: Boolean,
+        currency: String,
+        membersInput: String
+    ) {
+        val members = membersInput
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        viewModelScope.launch {
+            repository.createGroup(
+                name = name,
+                emoji = emoji,
+                isPersonal = isPersonal,
+                currency = currency,
+                members = members
+            )
+            _uiState.update {
+                it.copy(isCreateGroupDialogVisible = false, activeMode = AppMode.SPLIT)
+            }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(UiEvent.Toast(if (isPersonal) "Created personal tracker \"$name\"" else "Created group \"$name\""))
+        }
+    }
+
+    fun joinGroup(inviteInput: String) {
+        val home = _uiState.value.homeCurrency
+        viewModelScope.launch {
+            val result = repository.joinGroupByInvite(inviteInput, home)
+            result.onSuccess { group ->
+                _uiState.update {
+                    it.copy(isJoinGroupDialogVisible = false, activeMode = AppMode.SPLIT)
+                }
+                _events.tryEmit(UiEvent.HapticConfirm)
+                _events.tryEmit(UiEvent.Toast("Joined \"${group.name}\" (${group.joinCode})"))
+            }.onFailure { err ->
+                _events.tryEmit(UiEvent.Toast(err.localizedMessage ?: "Invalid invite code"))
+            }
+        }
+    }
+
+    fun deleteGroup(group: GroupEntity) {
+        if (_uiState.value.groups.size <= 1) {
+            _events.tryEmit(UiEvent.Toast("Keep at least one tracker active"))
+            return
+        }
+        viewModelScope.launch {
+            repository.deleteGroup(group.id)
+            _events.tryEmit(UiEvent.Toast("Removed \"${group.name}\""))
+        }
+    }
+
+    fun loadSampleTrip() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            repository.loadSampleTrackers(state.homeCurrency)
+            refreshWidgets()
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(UiEvent.Toast("Loaded Goa Weekend & Flatmates examples"))
+        }
+    }
+
+    // ---- Split Mode Actions ----
+
+    fun logQuickPreset(title: String, amountInHome: Double, category: ExpenseCategory) {
+        val state = _uiState.value
+        val activeGroup = state.activeGroup
+        val groupId = activeGroup?.id ?: 1L
+        val members = state.effectiveGroupMembers
+        viewModelScope.launch {
+            repository.addExpense(
+                title = title,
+                originalAmount = amountInHome,
+                originalCurrency = state.homeCurrency,
+                homeCurrency = state.homeCurrency,
+                ratesFromUsd = state.rateSnapshot.ratesFromUsd,
+                category = category,
+                paidBy = members.firstOrNull() ?: "You",
+                splitWith = if (activeGroup != null && !activeGroup.isPersonal && members.size >= 2) members else emptyList(),
+                groupId = groupId
+            )
+            refreshWidgets()
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(
+                UiEvent.Toast("Logged ${QuickPocketRepository.formatMoney(amountInHome, state.homeCurrency)} $title")
+            )
+        }
+    }
+
+    fun addCustomExpense(
+        title: String,
+        amount: Double,
+        currency: String,
+        category: ExpenseCategory,
+        paidBy: String,
+        splitWithGroup: Boolean
+    ) {
+        val state = _uiState.value
+        if (amount <= 0.0) return
+        val group = state.activeGroup
+        val members = state.effectiveGroupMembers
+        viewModelScope.launch {
+            repository.addExpense(
+                title = title,
+                originalAmount = amount,
+                originalCurrency = currency,
+                homeCurrency = state.homeCurrency,
+                ratesFromUsd = state.rateSnapshot.ratesFromUsd,
+                category = category,
+                paidBy = paidBy,
+                splitWith = if (splitWithGroup && group?.isPersonal != true) members else emptyList(),
+                groupId = group?.id ?: 1L
+            )
+            refreshWidgets()
+            _uiState.update { it.copy(isAddExpenseDialogVisible = false) }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(UiEvent.Toast("Added $title"))
+        }
+    }
+
+    fun swipeRightToSplit(expense: ExpenseEntity) {
+        val state = _uiState.value
+        val group = state.activeGroup
+        if (group?.isPersonal == true || state.effectiveGroupMembers.size < 2) {
+            _events.tryEmit(UiEvent.Toast("Switch to a Friends group to split"))
+            return
+        }
+        viewModelScope.launch {
+            repository.updateSplit(expense.id, state.effectiveGroupMembers)
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(
+                UiEvent.Toast("Split \"${expense.title}\" across ${state.effectiveGroupMembers.size} people")
+            )
+        }
+    }
+
+    fun swipeLeftToArchive(expense: ExpenseEntity) {
+        viewModelScope.launch {
+            repository.setArchived(expense.id, true)
+            _uiState.update { it.copy(lastArchivedExpenseId = expense.id) }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(
+                UiEvent.Toast("Archived \"${expense.title}\"", undoExpenseId = expense.id)
+            )
+        }
+    }
+
+    fun undoArchive(expenseId: Long) {
+        viewModelScope.launch {
+            repository.setArchived(expenseId, false)
+            _uiState.update { it.copy(lastArchivedExpenseId = null) }
+            _events.tryEmit(UiEvent.Toast("Restored expense"))
+        }
+    }
+
+    fun toggleSplitParticipantDialog(expense: ExpenseEntity?) {
+        _uiState.update { it.copy(splitTargetExpense = expense) }
+    }
+
+    fun saveCustomSplit(expense: ExpenseEntity, selectedParticipants: List<String>) {
+        viewModelScope.launch {
+            repository.updateSplit(expense.id, selectedParticipants)
+            _uiState.update { it.copy(splitTargetExpense = null) }
+            _events.tryEmit(UiEvent.HapticConfirm)
+        }
+    }
+
+    fun startVoiceExpenseLog() {
+        val state = _uiState.value
+        val locale = LanguageOption.byCode(state.targetLang).bcp47
+        speechHelper.startListening(
+            bcp47Locale = locale,
+            onListeningStateChanged = { listening ->
+                _uiState.update { it.copy(isListeningVoice = listening) }
+            },
+            onResult = { transcript ->
+                val parsed = PriceParser.parseVoiceExpense(transcript, state.homeCurrency)
+                if (parsed != null) {
+                    viewModelScope.launch {
+                        repository.addExpense(
+                            title = parsed.label,
+                            originalAmount = parsed.amount,
+                            originalCurrency = parsed.currencyCode,
+                            homeCurrency = state.homeCurrency,
+                            ratesFromUsd = state.rateSnapshot.ratesFromUsd,
+                            category = ExpenseCategory.OTHER,
+                            paidBy = "You",
+                            groupId = state.activeGroup?.id ?: 1L
+                        )
+                        refreshWidgets()
+                        _events.tryEmit(UiEvent.HapticConfirm)
+                        _events.tryEmit(
+                            UiEvent.Toast(
+                                "Voice logged: ${parsed.label} (${QuickPocketRepository.formatMoney(parsed.amount, parsed.currencyCode)})"
+                            )
+                        )
+                    }
+                } else {
+                    _events.tryEmit(UiEvent.Toast("Heard \"$transcript\" — include an amount"))
+                }
+            },
+            onError = { msg -> _events.tryEmit(UiEvent.Toast(msg)) }
+        )
+    }
+
+    fun stopVoiceListening() {
+        speechHelper.stopListening()
+        _uiState.update { it.copy(isListeningVoice = false) }
+    }
+
+    // ---- Convert Mode Actions ----
+
+    fun onKeypadTap(key: String) {
+        _uiState.update { state ->
+            val current = state.calculatorInput
+            val updated = when (key) {
+                "C" -> "0"
+                "⌫" -> if (current.length <= 1) "0" else current.dropLast(1)
+                "." -> if (current.contains(".")) current else "$current."
+                "00" -> if (current == "0") "0" else (current + "00").take(10)
+                else -> {
+                    val next = if (current == "0") key else current + key
+                    val parts = next.split(".")
+                    if (parts.size == 2 && parts[1].length > 2) current else next.take(10)
+                }
+            }
+            state.copy(calculatorInput = updated)
+        }
+    }
+
+    fun swapCurrencies() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            repository.setHomeCurrency(state.foreignCurrency)
+            repository.setForeignCurrency(state.homeCurrency)
+            _events.tryEmit(UiEvent.HapticConfirm)
+        }
+    }
+
+    fun setHomeCurrency(code: String) {
+        viewModelScope.launch {
+            repository.setHomeCurrency(code)
+            _uiState.value.activeGroup?.let { group ->
+                repository.updateGroupCurrency(group.id, code)
+            }
+            refreshWidgets()
+        }
+    }
+
+    fun setForeignCurrency(code: String) {
+        viewModelScope.launch { repository.setForeignCurrency(code) }
+    }
+
+    fun toggleConvertSplit(enabled: Boolean) {
+        _uiState.update { it.copy(convertSplitEnabled = enabled) }
+    }
+
+    fun logConvertedExpense() {
+        val state = _uiState.value
+        val foreignAmount = state.calculatorForeignAmount
+        if (foreignAmount <= 0.0) {
+            _events.tryEmit(UiEvent.Toast("Enter an amount first"))
+            return
+        }
+        val group = state.activeGroup
+        viewModelScope.launch {
+            repository.addExpense(
+                title = "${state.foreignCurrency} spend",
+                originalAmount = foreignAmount,
+                originalCurrency = state.foreignCurrency,
+                homeCurrency = state.homeCurrency,
+                ratesFromUsd = state.rateSnapshot.ratesFromUsd,
+                category = ExpenseCategory.SHOPPING,
+                paidBy = "You",
+                splitWith = if (state.convertSplitEnabled && group?.isPersonal != true) state.effectiveGroupMembers else emptyList(),
+                groupId = group?.id ?: 1L
+            )
+            refreshWidgets()
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(
+                UiEvent.Toast(
+                    "Logged ${QuickPocketRepository.formatMoney(state.calculatorConvertedHome, state.homeCurrency)}"
+                )
+            )
+            _uiState.update { it.copy(calculatorInput = "0") }
+        }
+    }
+
+    // ---- Translate Mode Actions ----
+
+    fun onTranslateInputChange(newText: String) {
+        _uiState.update { it.copy(translateInput = newText) }
+        translateDebounceJob?.cancel()
+        if (newText.isBlank()) {
+            _uiState.update { it.copy(translatedOutput = "", isTranslating = false) }
+            return
+        }
+        translateDebounceJob = viewModelScope.launch {
+            delay(320)
+            runTranslation(newText)
+        }
+    }
+
+    private suspend fun runTranslation(text: String) {
+        val state = _uiState.value
+        _uiState.update { it.copy(isTranslating = true) }
+        val result = translatorEngine.translate(
+            text = text,
+            sourceLang = state.sourceLang,
+            targetLang = state.targetLang,
+            allowDownload = true
+        )
+        result.onSuccess { output ->
+            _uiState.update {
+                it.copy(
+                    translatedOutput = output,
+                    isTranslating = false,
+                    isSourceModelReady = true
+                )
+            }
+        }.onFailure { err ->
+            _uiState.update {
+                it.copy(
+                    isTranslating = false,
+                    translatedOutput = it.translatedOutput.ifBlank {
+                        "Connect once to download ${LanguageOption.byCode(state.sourceLang).label} offline pack."
+                    }
+                )
+            }
+            _events.tryEmit(UiEvent.Toast(err.localizedMessage ?: "Translation unavailable offline"))
+        }
+    }
+
+    fun setLanguages(source: String, target: String) {
+        viewModelScope.launch {
+            repository.setLanguages(source, target)
+            checkTranslationModelReady(source)
+            if (_uiState.value.translateInput.isNotBlank()) {
+                runTranslation(_uiState.value.translateInput)
+            }
+        }
+    }
+
+    fun swapLanguages() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            repository.setLanguages(state.targetLang, state.sourceLang)
+            _uiState.update {
+                it.copy(
+                    translateInput = it.translatedOutput,
+                    translatedOutput = it.translateInput
+                )
+            }
+            _events.tryEmit(UiEvent.HapticConfirm)
+        }
+    }
+
+    fun downloadCurrentLanguagePack() {
+        val lang = _uiState.value.sourceLang
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDownloadingModel = true) }
+            val result = translatorEngine.ensureModelDownloaded(lang)
+            _uiState.update { it.copy(isDownloadingModel = false, isSourceModelReady = result.isSuccess) }
+            result.onSuccess {
+                _events.tryEmit(UiEvent.HapticConfirm)
+                _events.tryEmit(UiEvent.Toast("${LanguageOption.byCode(lang).label} ready offline"))
+            }.onFailure {
+                _events.tryEmit(UiEvent.Toast("Download needs internet connection"))
+            }
+        }
+    }
+
+    private fun checkTranslationModelReady(langCode: String) {
+        viewModelScope.launch {
+            val ready = translatorEngine.isModelDownloaded(langCode)
+            _uiState.update { it.copy(isSourceModelReady = ready) }
+        }
+    }
+
+    fun startVoiceTranslateInput() {
+        val state = _uiState.value
+        val locale = LanguageOption.byCode(state.sourceLang).bcp47
+        speechHelper.startListening(
+            bcp47Locale = locale,
+            onListeningStateChanged = { listening ->
+                _uiState.update { it.copy(isListeningVoice = listening) }
+            },
+            onResult = { transcript -> onTranslateInputChange(transcript) },
+            onError = { msg -> _events.tryEmit(UiEvent.Toast(msg)) }
+        )
+    }
+
+    fun speakTranslation(text: String, languageCode: String) {
+        val locale = LanguageOption.byCode(languageCode).bcp47
+        speechHelper.speak(text, locale)
+    }
+
+    fun setFullscreenTranslationVisible(visible: Boolean) {
+        _uiState.update { it.copy(isFullscreenTranslationVisible = visible) }
+    }
+
+    // ---- Scan Mode Actions ----
+
+    fun scanCameraFrame(imageProxy: ImageProxy) {
+        val state = _uiState.value
+        if (state.isScanningFrame) {
+            imageProxy.close()
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isScanningFrame = true, isScanFrozen = true) }
+            val result = try {
+                scannerPipeline.analyzeImageProxy(
+                    imageProxy = imageProxy,
+                    fallbackForeignCurrency = state.foreignCurrency,
+                    homeCurrency = state.homeCurrency,
+                    sourceLang = state.sourceLang,
+                    targetLang = state.targetLang,
+                    ratesFromUsd = state.rateSnapshot.ratesFromUsd
+                )
+            } finally {
+                imageProxy.close()
+            }
+            handleScanResult(result)
+        }
+    }
+
+    fun scanPhotoUri(uri: Uri) {
+        val state = _uiState.value
+        viewModelScope.launch {
+            _uiState.update { it.copy(isScanningFrame = true, isScanFrozen = true) }
+            val result = scannerPipeline.analyzeUri(
+                context = getApplication(),
+                uri = uri,
+                fallbackForeignCurrency = state.foreignCurrency,
+                homeCurrency = state.homeCurrency,
+                sourceLang = state.sourceLang,
+                targetLang = state.targetLang,
+                ratesFromUsd = state.rateSnapshot.ratesFromUsd
+            )
+            handleScanResult(result)
+        }
+    }
+
+    private fun handleScanResult(result: Result<SmartScannerPipeline.ScanOutput>) {
+        result.onSuccess { output ->
+            val msg = when {
+                output.items.isEmpty() -> "No prices detected — move closer or adjust angle"
+                output.usedTranslationFallback ->
+                    "Found ${output.items.size} items (download language pack for auto-translate)"
+                else -> "Found ${output.items.size} menu items"
+            }
+            _uiState.update {
+                it.copy(
+                    isScanningFrame = false,
+                    scannedItems = output.items,
+                    scanStatusMessage = msg
+                )
+            }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            _events.tryEmit(UiEvent.Announce(msg))
+        }.onFailure { err ->
+            val friendlyMessage = if (scannerPipeline.isModuleDownloadingError(err)) {
+                "Downloading on-device OCR module — try again shortly"
+            } else {
+                "Scan failed: ${err.localizedMessage ?: "try again"}"
+            }
+            _uiState.update {
+                it.copy(
+                    isScanningFrame = false,
+                    scanStatusMessage = friendlyMessage
+                )
+            }
+        }
+    }
+
+    fun resumeLiveScan() {
+        _uiState.update { it.copy(isScanFrozen = false, scanStatusMessage = null) }
+    }
+
+    fun logScannedItem(item: ScannedItem, splitWithGroup: Boolean) {
+        val state = _uiState.value
+        val group = state.activeGroup
+        viewModelScope.launch {
+            repository.addExpense(
+                title = item.translatedText,
+                originalAmount = item.detectedPrice,
+                originalCurrency = item.detectedCurrency,
+                homeCurrency = state.homeCurrency,
+                ratesFromUsd = state.rateSnapshot.ratesFromUsd,
+                category = ExpenseCategory.FOOD,
+                paidBy = "You",
+                splitWith = if (splitWithGroup && group?.isPersonal != true) state.effectiveGroupMembers else emptyList(),
+                groupId = group?.id ?: 1L
+            )
+            refreshWidgets()
+            _uiState.update { current ->
+                current.copy(
+                    scannedItems = current.scannedItems.map {
+                        if (it.id == item.id) it.copy(logged = true) else it
+                    }
+                )
+            }
+            _events.tryEmit(UiEvent.HapticConfirm)
+            val action = if (splitWithGroup) "Split" else "Logged"
+            _events.tryEmit(
+                UiEvent.Toast(
+                    "$action ${item.translatedText} (${QuickPocketRepository.formatMoney(item.convertedHomePrice, item.homeCurrency)})"
+                )
+            )
+        }
+    }
+
+    // ---- Settlement & Group Members ----
+
+    fun setSettlementSheetVisible(visible: Boolean) {
+        _uiState.update { it.copy(isSettlementSheetVisible = visible) }
+    }
+
+    fun setSettingsDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(isSettingsDialogVisible = visible) }
+    }
+
+    fun setAddExpenseDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(isAddExpenseDialogVisible = visible) }
+    }
+
+    fun addGroupMember(name: String) {
+        val clean = name.trim()
+        val group = _uiState.value.activeGroup ?: return
+        if (clean.isEmpty() || group.isPersonal) return
+        val current = group.members
+        if (current.any { it.equals(clean, ignoreCase = true) }) return
+        viewModelScope.launch {
+            repository.updateGroupMembers(group.id, current + clean)
+        }
+    }
+
+    fun removeGroupMember(name: String) {
+        val group = _uiState.value.activeGroup ?: return
+        val current = group.members
+        if (current.size <= 1 || name.equals("You", ignoreCase = true)) return
+        viewModelScope.launch {
+            repository.updateGroupMembers(group.id, current - name)
+        }
+    }
+
+    private fun refreshWidgets() {
+        viewModelScope.launch {
+            runCatching { QuickPocketWidget().updateAll(getApplication()) }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        scannerPipeline.close()
+        translatorEngine.close()
+        speechHelper.release()
+    }
+}

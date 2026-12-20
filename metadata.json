@@ -1,0 +1,6 @@
+{
+  "name": "PayPannu",
+  "description": "PayPannu — Split, Convert & Scan. An ultra-lightweight offline-first expense splitter for self and friend groups, live INR-default currency converter, on-device translator, and smart menu scanner.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

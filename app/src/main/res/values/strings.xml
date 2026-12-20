@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">PayPannu</string>
+    <string name="widget_label">PayPannu</string>
+    <string name="widget_description">One-tap expense presets and instant Scan, Translate, and Convert shortcuts.</string>
+
+    <!-- Modes -->
+    <string name="mode_split">Split</string>
+    <string name="mode_groups">Groups</string>
+    <string name="mode_convert">Convert</string>
+    <string name="mode_translate">Translate</string>
+    <string name="mode_scan">Scan</string>
+
+    <!-- Top status pill -->
+    <string name="daily_spend_label">Today</string>
+    <string name="status_offline_cache">Offline cache</string>
+    <string name="status_live_rates">Live rates</string>
+    <string name="status_syncing">Syncing…</string>
+
+    <!-- Split mode -->
+    <string name="split_hint_right">Swipe right to split</string>
+    <string name="split_hint_left">Swipe left to archive</string>
+    <string name="split_empty_title">Pocket is clear</string>
+    <string name="split_empty_subtitle">Tap a preset below, hold the mic, or scan a menu to log in one motion.</string>
+    <string name="action_load_sample">Try sample trip</string>
+    <string name="action_add_expense">Add</string>
+    <string name="action_hold_to_speak">Hold to log</string>
+    <string name="action_settle_up">Settle</string>
+    <string name="action_undo">Undo</string>
+    <string name="badge_split">SPLIT</string>
+    <string name="badge_archive">ARCHIVE</string>
+
+    <!-- Convert mode -->
+    <string name="convert_log_expense">Log as Expense</string>
+    <string name="convert_split_toggle">Split with group</string>
+    <string name="convert_swap_desc">Swap currencies</string>
+
+    <!-- Translate mode -->
+    <string name="translate_placeholder">Type or speak a phrase…</string>
+    <string name="translate_show_fullscreen">Show Fullscreen</string>
+    <string name="translate_speak_desc">Speak phrase aloud</string>
+    <string name="translate_voice_input_desc">Dictate text to translate</string>
+    <string name="translate_swap_desc">Swap languages</string>
+    <string name="translate_download_model">Download pack</string>
+    <string name="translate_offline_ready">On-device ready</string>
+
+    <!-- Scan mode -->
+    <string name="scan_permission_title">Camera access needed</string>
+    <string name="scan_permission_body">Point at any foreign menu or receipt to extract items, translate names, and convert prices on-device.</string>
+    <string name="scan_grant_camera">Enable Camera</string>
+    <string name="scan_pick_photo">Pick Photo</string>
+    <string name="scan_capture">Capture &amp; Read</string>
+    <string name="scan_resume_live">Resume Live</string>
+    <string name="scan_results_title">Detected items</string>
+    <string name="scan_empty_results">Point at prices on a menu or receipt and tap Capture</string>
+
+    <!-- Settlement -->
+    <string name="settlement_title">Group Settlement</string>
+    <string name="settlement_share">Share Summary</string>
+    <string name="settlement_qr_desc">Offline QR code containing the group settlement summary</string>
+    <string name="settlement_all_even">Everyone is settled up!</string>
+</resources>
