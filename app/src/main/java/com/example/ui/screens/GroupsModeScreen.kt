@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +23,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -48,12 +59,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.GroupEntity
 import com.example.data.model.GroupInviteCodec
+import com.example.data.model.MemberContactCodec
 import com.example.data.repository.QuickPocketRepository
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.GlassCard
@@ -69,6 +83,8 @@ fun GroupsModeScreen(
     groups: List<GroupEntity>,
     activeGroupId: Long,
     homeCurrency: String,
+    monthEndAutoEnabled: Boolean,
+    nextMonthEndLabel: String,
     balanceForGroup: (GroupEntity) -> Double,
     totalSpendForGroup: (Long) -> Double,
     expenseCountForGroup: (Long) -> Int,
@@ -78,9 +94,15 @@ fun GroupsModeScreen(
     onOpenSettlement: (Long) -> Unit,
     onDeleteGroup: (GroupEntity) -> Unit,
     onLoadSampleGroups: () -> Unit,
+    onExportPdf: () -> Unit,
+    onExportExcel: () -> Unit,
+    onToggleMonthEnd: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> onToggleMonthEnd(true) }
 
     Column(
         modifier = modifier
@@ -126,6 +148,100 @@ fun GroupsModeScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item(key = "month_end_report_card") {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    tintColor = MaterialTheme.colorScheme.primary,
+                    alpha = 0.08f,
+                    borderAlpha = 0.28f
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = "Month-End 11:59 PM Auto-Report",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (monthEndAutoEnabled) "Next: $nextMonthEndLabel · Email & WhatsApp ready"
+                                        else "Paused — turn on for month-end alert",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = monthEndAutoEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        val granted = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.POST_NOTIFICATIONS
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (!granted) {
+                                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            return@Switch
+                                        }
+                                    }
+                                    onToggleMonthEnd(enable)
+                                },
+                                modifier = Modifier.testTag("groups_month_end_switch")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onExportPdf,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("groups_export_pdf_button")
+                            ) {
+                                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Export PDF")
+                            }
+                            OutlinedButton(
+                                onClick = onExportExcel,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("groups_export_excel_button")
+                            ) {
+                                Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Export Excel")
+                            }
+                        }
+                    }
+                }
+            }
+
             items(groups, key = { it.id }) { group ->
                 val isSelected = group.id == activeGroupId
                 val total = totalSpendForGroup(group.id)
@@ -464,34 +580,88 @@ fun CreateGroupDialog(
 
 /**
  * Dialog letting users join a shared group by entering an invite code (e.g. QP-GOA4)
- * or pasting a friend's full offline invite payload.
+ * or pasting a friend's full offline invite payload, with MANDATORY Email & WhatsApp number
+ * for month-end PDF/Excel statements.
  */
 @Composable
 fun JoinGroupDialog(
-    onJoin: (String) -> Unit,
+    onJoin: (inviteInput: String, memberName: String, email: String, whatsapp: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    var memberName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var whatsapp by remember { mutableStateOf("") }
+
+    val validCode = input.trim().length >= 4
+    val validName = memberName.trim().isNotEmpty()
+    val validEmail = MemberContactCodec.isValidEmail(email)
+    val validWhatsApp = MemberContactCodec.isValidWhatsApp(whatsapp)
+    val canJoin = validCode && validName && validEmail && validWhatsApp
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Join a Group", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = "Enter a friend's invite code (like QP-GOA4) or paste a QuickPocket invite message:",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Email and WhatsApp number are required for month-end PDF & Excel reports sent after 11:59 PM.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("Invite code or payload") },
+                    label = { Text("Invite code or payload *") },
                     placeholder = { Text("QP-7K4M") },
+                    singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("join_group_code_input")
+                )
+                OutlinedTextField(
+                    value = memberName,
+                    onValueChange = { memberName = it },
+                    label = { Text("Your name *") },
+                    placeholder = { Text("e.g., Senthil") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("join_group_name_input")
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email address *") },
+                    placeholder = { Text("you@example.com") },
+                    isError = email.isNotBlank() && !validEmail,
+                    supportingText = if (email.isNotBlank() && !validEmail) {
+                        { Text("Enter a valid email address") }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("join_group_email_input")
+                )
+                OutlinedTextField(
+                    value = whatsapp,
+                    onValueChange = { whatsapp = it },
+                    label = { Text("WhatsApp number *") },
+                    placeholder = { Text("919876543210") },
+                    isError = whatsapp.isNotBlank() && !validWhatsApp,
+                    supportingText = if (whatsapp.isNotBlank() && !validWhatsApp) {
+                        { Text("Include country code (8–15 digits)") }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("join_group_whatsapp_input")
                 )
             }
         },
@@ -500,8 +670,8 @@ fun JoinGroupDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onJoin(input) },
-                enabled = input.trim().length >= 4,
+                onClick = { onJoin(input, memberName, email, whatsapp) },
+                enabled = canJoin,
                 modifier = Modifier.testTag("confirm_join_group_button")
             ) {
                 Text("Join")

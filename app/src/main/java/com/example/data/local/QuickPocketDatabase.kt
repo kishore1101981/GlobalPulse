@@ -12,7 +12,7 @@ import com.example.data.model.GroupEntity
  */
 @Database(
     entities = [GroupEntity::class, ExpenseEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class QuickPocketDatabase : RoomDatabase() {

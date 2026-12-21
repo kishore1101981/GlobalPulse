@@ -10,6 +10,8 @@ import com.example.data.model.ExpenseCategory
 import com.example.data.model.ExpenseEntity
 import com.example.data.model.GroupEntity
 import com.example.data.model.GroupInviteCodec
+import com.example.data.model.MemberContact
+import com.example.data.model.MemberContactCodec
 import com.example.data.model.RateSnapshot
 import com.example.data.remote.CurrencyApiClient
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +41,7 @@ class QuickPocketRepository(
     val groupMembersFlow: Flow<List<String>> = preferences.groupMembersFlow
     val appThemeFlow: Flow<String> = preferences.appThemeFlow
     val secretUnlockedFlow: Flow<Boolean> = preferences.secretUnlockedFlow
+    val monthEndAutoEnabledFlow: Flow<Boolean> = preferences.monthEndAutoEnabledFlow
 
     fun observeDailyTotal(): Flow<Double> = expenseDao.observeDailyTotal(startOfTodayMillis())
 
@@ -93,20 +96,95 @@ class QuickPocketRepository(
     }
 
     /**
-     * Parses a friend's invite code or full offline QR invite payload and adds it locally.
+     * Parses a friend's invite code or full offline QR invite payload and adds it locally,
+     * registering the joining member's mandatory Email and WhatsApp contact.
      */
-    suspend fun joinGroupByInvite(rawInput: String, fallbackCurrency: String): Result<GroupEntity> {
+    suspend fun joinGroupByInvite(
+        rawInput: String,
+        fallbackCurrency: String,
+        memberName: String,
+        email: String,
+        whatsapp: String
+    ): Result<GroupEntity> {
+        val cleanName = memberName.trim()
+        val cleanEmail = email.trim()
+        val cleanWa = MemberContactCodec.normalizeWhatsAppDigits(whatsapp)
+
+        if (cleanName.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Enter your name to join."))
+        }
+        if (!MemberContactCodec.isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Enter a valid email address for monthly reports."))
+        }
+        if (!MemberContactCodec.isValidWhatsApp(cleanWa)) {
+            return Result.failure(IllegalArgumentException("Enter a valid WhatsApp number (8–15 digits with country code)."))
+        }
+
         val parsed = GroupInviteCodec.parseJoinInput(rawInput, fallbackCurrency)
             ?: return Result.failure(IllegalArgumentException("Enter a valid invite code (e.g. QP-7K4M) or paste an invite link."))
 
+        val newContact = MemberContact(name = cleanName, email = cleanEmail, whatsapp = cleanWa)
         val existing = groupDao.findByJoinCode(parsed.joinCode)
         if (existing != null) {
+            val updatedMembers = (existing.members + cleanName).distinctBy { it.lowercase() }
+            val updatedContacts = MemberContactCodec.decode(existing.memberContactsJson)
+                .filterNot { it.name.equals(cleanName, ignoreCase = true) } + newContact
+            val encodedContacts = MemberContactCodec.encode(updatedContacts)
+            val membersCsv = updatedMembers.joinToString(",")
+            groupDao.updateMemberContacts(existing.id, membersCsv, encodedContacts)
             preferences.setActiveGroupId(existing.id)
-            return Result.success(existing)
+            return Result.success(existing.copy(membersCsv = membersCsv, memberContactsJson = encodedContacts))
         }
-        val id = groupDao.insertGroup(parsed)
+
+        val updatedMembers = (parsed.members + cleanName).distinctBy { it.lowercase() }
+        val encodedContacts = MemberContactCodec.encode(listOf(newContact))
+        val groupWithMember = parsed.copy(
+            membersCsv = updatedMembers.joinToString(","),
+            memberContactsJson = encodedContacts
+        )
+        val id = groupDao.insertGroup(groupWithMember)
         preferences.setActiveGroupId(id)
-        return Result.success(parsed.copy(id = id))
+        return Result.success(groupWithMember.copy(id = id))
+    }
+
+    suspend fun addMemberContact(group: GroupEntity, contact: MemberContact): Result<Unit> {
+        val cleanName = contact.name.trim()
+        val cleanEmail = contact.email.trim()
+        val cleanWa = MemberContactCodec.normalizeWhatsAppDigits(contact.whatsapp)
+
+        if (cleanName.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Member name is required."))
+        }
+        if (!MemberContactCodec.isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Valid email is required for monthly reports."))
+        }
+        if (!MemberContactCodec.isValidWhatsApp(cleanWa)) {
+            return Result.failure(IllegalArgumentException("Valid WhatsApp number (8–15 digits) is required."))
+        }
+
+        val updatedMembers = (group.members + cleanName).distinctBy { it.lowercase() }
+        val updatedContacts = MemberContactCodec.decode(group.memberContactsJson)
+            .filterNot { it.name.equals(cleanName, ignoreCase = true) } +
+            MemberContact(name = cleanName, email = cleanEmail, whatsapp = cleanWa)
+
+        groupDao.updateMemberContacts(
+            id = group.id,
+            membersCsv = updatedMembers.joinToString(","),
+            memberContactsJson = MemberContactCodec.encode(updatedContacts)
+        )
+        return Result.success(Unit)
+    }
+
+    suspend fun removeMemberContact(group: GroupEntity, memberName: String) {
+        val updatedMembers = group.members.filterNot { it.equals(memberName, ignoreCase = true) }
+            .ifEmpty { listOf("You") }
+        val updatedContacts = MemberContactCodec.decode(group.memberContactsJson)
+            .filterNot { it.name.equals(memberName, ignoreCase = true) }
+        groupDao.updateMemberContacts(
+            id = group.id,
+            membersCsv = updatedMembers.joinToString(","),
+            memberContactsJson = MemberContactCodec.encode(updatedContacts)
+        )
     }
 
     suspend fun updateGroupMembers(groupId: Long, members: List<String>) {
@@ -291,6 +369,7 @@ class QuickPocketRepository(
     suspend fun setGroupMembers(members: List<String>) = preferences.setGroupMembers(members)
     suspend fun setAppTheme(themeId: String) = preferences.setAppTheme(themeId)
     suspend fun unlockSecretTheme() = preferences.unlockSecretTheme()
+    suspend fun setMonthEndAutoEnabled(enabled: Boolean) = preferences.setMonthEndAutoEnabled(enabled)
 
     companion object {
         @Volatile

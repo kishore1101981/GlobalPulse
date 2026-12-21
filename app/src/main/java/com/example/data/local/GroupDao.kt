@@ -35,6 +35,9 @@ interface GroupDao {
     @Query("UPDATE expense_groups SET membersCsv = :membersCsv WHERE id = :id")
     suspend fun updateMembers(id: Long, membersCsv: String)
 
+    @Query("UPDATE expense_groups SET membersCsv = :membersCsv, memberContactsJson = :memberContactsJson WHERE id = :id")
+    suspend fun updateMemberContacts(id: Long, membersCsv: String, memberContactsJson: String)
+
     @Query("UPDATE expense_groups SET currency = :currency WHERE id = :id")
     suspend fun updateCurrency(id: Long, currency: String)
 

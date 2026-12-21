@@ -34,6 +34,7 @@ class CurrencyPreferences(private val context: Context) {
         val GROUP_MEMBERS = stringPreferencesKey("group_members_csv")
         val APP_THEME = stringPreferencesKey("app_theme_id")
         val SECRET_UNLOCKED = booleanPreferencesKey("secret_theme_unlocked")
+        val MONTH_END_AUTO_ENABLED = booleanPreferencesKey("month_end_auto_enabled")
     }
 
     val rateSnapshotFlow: Flow<RateSnapshot> = context.quickPocketDataStore.data.map { prefs ->
@@ -71,6 +72,10 @@ class CurrencyPreferences(private val context: Context) {
 
     val secretUnlockedFlow: Flow<Boolean> = context.quickPocketDataStore.data.map { prefs ->
         prefs[Keys.SECRET_UNLOCKED] ?: false
+    }
+
+    val monthEndAutoEnabledFlow: Flow<Boolean> = context.quickPocketDataStore.data.map { prefs ->
+        prefs[Keys.MONTH_END_AUTO_ENABLED] ?: true
     }
 
     suspend fun saveRates(ratesFromUsd: Map<String, Double>, sourceLabel: String) {
@@ -116,6 +121,10 @@ class CurrencyPreferences(private val context: Context) {
 
     suspend fun unlockSecretTheme() {
         context.quickPocketDataStore.edit { it[Keys.SECRET_UNLOCKED] = true }
+    }
+
+    suspend fun setMonthEndAutoEnabled(enabled: Boolean) {
+        context.quickPocketDataStore.edit { it[Keys.MONTH_END_AUTO_ENABLED] = enabled }
     }
 
     private fun decodeRateSnapshot(prefs: Preferences): RateSnapshot {

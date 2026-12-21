@@ -33,6 +33,111 @@ enum class ExpenseCategory(val label: String) {
 }
 
 /**
+ * Registered contact details required when a new member joins a group,
+ * used for month-end PDF/Excel Email & WhatsApp report distribution.
+ */
+data class MemberContact(
+    val name: String,
+    val email: String = "",
+    val whatsapp: String = ""
+) {
+    val hasValidEmail: Boolean
+        get() = MemberContactCodec.isValidEmail(email)
+
+    val hasValidWhatsApp: Boolean
+        get() = MemberContactCodec.isValidWhatsApp(whatsapp)
+}
+
+/**
+ * Lightweight zero-dependency JSON codec and validator for MemberContact lists.
+ */
+object MemberContactCodec {
+    private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$")
+
+    fun isValidEmail(email: String): Boolean =
+        EMAIL_REGEX.matches(email.trim())
+
+    fun normalizeWhatsAppDigits(raw: String): String =
+        raw.filter { it.isDigit() }
+
+    fun isValidWhatsApp(raw: String): Boolean =
+        normalizeWhatsAppDigits(raw).length in 8..15
+
+    fun encode(contacts: List<MemberContact>): String {
+        val sb = StringBuilder("[")
+        contacts.forEachIndexed { index, contact ->
+            if (index > 0) sb.append(",")
+            sb.append("{")
+                .append("\"name\":\"").append(escapeJson(contact.name.trim())).append("\",")
+                .append("\"email\":\"").append(escapeJson(contact.email.trim())).append("\",")
+                .append("\"whatsapp\":\"").append(escapeJson(normalizeWhatsAppDigits(contact.whatsapp))).append("\"")
+                .append("}")
+        }
+        sb.append("]")
+        return sb.toString()
+    }
+
+    fun decode(rawJson: String): List<MemberContact> {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty() || trimmed == "[]") return emptyList()
+        val results = mutableListOf<MemberContact>()
+        val objRegex = Regex("\\{([^{}]*)\\}")
+        val pairRegex = Regex("\"(name|email|whatsapp)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
+        for (match in objRegex.findAll(trimmed)) {
+            val fields = mutableMapOf<String, String>()
+            for (pair in pairRegex.findAll(match.groupValues[1])) {
+                fields[pair.groupValues[1]] = unescapeJson(pair.groupValues[2])
+            }
+            val name = fields["name"].orEmpty().trim()
+            if (name.isNotEmpty()) {
+                results.add(
+                    MemberContact(
+                        name = name,
+                        email = fields["email"].orEmpty().trim(),
+                        whatsapp = fields["whatsapp"].orEmpty().trim()
+                    )
+                )
+            }
+        }
+        return results
+    }
+
+    private fun escapeJson(value: String): String = buildString {
+        value.forEach { ch ->
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
+    }
+
+    private fun unescapeJson(value: String): String = buildString {
+        var i = 0
+        while (i < value.length) {
+            val ch = value[i]
+            if (ch == '\\' && i + 1 < value.length) {
+                when (value[i + 1]) {
+                    '\\' -> append('\\')
+                    '"' -> append('"')
+                    'n' -> append('\n')
+                    'r' -> append('\r')
+                    't' -> append('\t')
+                    else -> append(value[i + 1])
+                }
+                i += 2
+            } else {
+                append(ch)
+                i += 1
+            }
+        }
+    }
+}
+
+/**
  * Represents either a Personal ("Self") expense tracker or a shared Friends Group tracker
  * inspired by Splitwise, Settle Up, and Wexpense.
  */
@@ -46,6 +151,8 @@ data class GroupEntity(
     val currency: String = CurrencyMeta.DEFAULT_HOME_CURRENCY,
     /** Comma-separated members list (e.g., "You,Aarav,Priya"). */
     val membersCsv: String = "You",
+    /** JSON array of MemberContact records storing registered Email & WhatsApp numbers. */
+    val memberContactsJson: String = "[]",
     /** Shareable invite code (e.g., "QP-7K4M") used for joining groups offline. */
     val joinCode: String = GroupInviteCodec.generateCode(),
     val createdAt: Long = System.currentTimeMillis()
@@ -56,6 +163,19 @@ data class GroupEntity(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .ifEmpty { listOf("You") }
+
+    val memberContacts: List<MemberContact>
+        get() {
+            val decoded = MemberContactCodec.decode(memberContactsJson)
+            return members.map { memberName ->
+                decoded.firstOrNull { it.name.equals(memberName, ignoreCase = true) }
+                    ?: MemberContact(name = memberName)
+            }
+        }
+
+    fun contactFor(name: String): MemberContact? =
+        MemberContactCodec.decode(memberContactsJson)
+            .firstOrNull { it.name.equals(name, ignoreCase = true) }
 }
 
 /**

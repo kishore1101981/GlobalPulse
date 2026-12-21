@@ -174,9 +174,10 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     .padding(bottom = innerPadding.calculateBottomPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top-left PayPannu logo & name (5-tap Easter egg) + Theme Picker button
+                // Top-left enlarged PayPannu logo & name (3–4 tap random Tanglish Easter egg) + Theme Picker button
                 BrandHeaderBar(
                     tapCountHint = state.logoTapCount,
+                    tapTarget = state.logoTapTarget,
                     secretUnlocked = state.isSecretThemeUnlocked,
                     onLogoTap = viewModel::onBrandLogoTap,
                     onOpenThemePicker = { viewModel.setThemePickerVisible(true) },
@@ -236,6 +237,8 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                             groups = state.groups,
                             activeGroupId = state.activeGroup?.id ?: 0L,
                             homeCurrency = state.homeCurrency,
+                            monthEndAutoEnabled = state.monthEndAutoEnabled,
+                            nextMonthEndLabel = state.nextMonthEndLabel,
                             balanceForGroup = state::groupBalanceForYou,
                             totalSpendForGroup = state::groupTotalSpend,
                             expenseCountForGroup = state::groupExpenseCount,
@@ -247,7 +250,10 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                                 viewModel.setSettlementSheetVisible(true)
                             },
                             onDeleteGroup = viewModel::deleteGroup,
-                            onLoadSampleGroups = viewModel::loadSampleTrip
+                            onLoadSampleGroups = viewModel::loadSampleTrip,
+                            onExportPdf = { viewModel.exportActiveGroupPdf() },
+                            onExportExcel = { viewModel.exportActiveGroupExcel() },
+                            onToggleMonthEnd = viewModel::toggleMonthEndSchedule
                         )
 
                         AppMode.CONVERT -> ConvertModeScreen(
@@ -311,13 +317,21 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
 
     if (state.isSettlementSheetVisible) {
         SettlementSheet(
-            groupMembers = state.effectiveGroupMembers,
+            memberContacts = state.effectiveMemberContacts,
             transfers = state.settlementTransfers,
             totalSplitSpend = state.totalSplitSpend,
             homeCurrency = state.homeCurrency,
             summaryText = state.settlementSummaryText,
+            monthEndAutoEnabled = state.monthEndAutoEnabled,
+            nextMonthEndLabel = state.nextMonthEndLabel,
+            isExporting = state.isExportingReport,
             onAddMember = viewModel::addGroupMember,
             onRemoveMember = viewModel::removeGroupMember,
+            onExportPdf = { viewModel.exportActiveGroupPdf() },
+            onExportExcel = { viewModel.exportActiveGroupExcel() },
+            onEmailMembers = { viewModel.sendMonthlyReportEmail() },
+            onSendMemberWhatsApp = { contact -> viewModel.sendMemberWhatsApp(contact) },
+            onToggleMonthEnd = viewModel::toggleMonthEndSchedule,
             onDismiss = { viewModel.setSettlementSheetVisible(false) }
         )
     }

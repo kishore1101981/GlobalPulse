@@ -12,6 +12,7 @@ import com.example.data.model.ExpenseCategory
 import com.example.data.model.ExpenseEntity
 import com.example.data.model.GroupEntity
 import com.example.data.model.LanguageOption
+import com.example.data.model.MemberContact
 import com.example.data.model.RateSnapshot
 import com.example.data.model.ScannedItem
 import com.example.data.model.SettlementTransfer
@@ -21,8 +22,11 @@ import com.example.engine.OnDeviceTranslatorEngine
 import com.example.engine.PriceParser
 import com.example.engine.SmartScannerPipeline
 import com.example.engine.VoiceSpeechHelper
+import com.example.export.MonthEndReportScheduler
+import com.example.export.ReportExporter
 import com.example.ui.theme.AppThemeOption
 import com.example.widget.QuickPocketWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,6 +38,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 /**
  * Immutable UI state for QuickPocket's unified ColorOS 17 glass workspace.
@@ -82,6 +88,10 @@ data class QuickPocketUiState(
     val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
     val isSecretThemeUnlocked: Boolean = false,
     val logoTapCount: Int = 0,
+    val logoTapTarget: Int = Random.nextInt(3, 5),
+    val monthEndAutoEnabled: Boolean = true,
+    val nextMonthEndLabel: String = MonthEndReportScheduler.formatNextTriggerLabel(),
+    val isExportingReport: Boolean = false,
     val splitTargetExpense: ExpenseEntity? = null,
     val lastArchivedExpenseId: Long? = null
 ) {
@@ -90,6 +100,9 @@ data class QuickPocketUiState(
 
     val effectiveGroupMembers: List<String>
         get() = activeGroup?.members ?: listOf("You")
+
+    val effectiveMemberContacts: List<MemberContact>
+        get() = activeGroup?.memberContacts ?: listOf(MemberContact(name = "You"))
 
     val isCurrentTrackerPersonal: Boolean
         get() = activeGroup?.isPersonal == true
@@ -255,16 +268,25 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             combine(
                 repository.appThemeFlow,
-                repository.secretUnlockedFlow
-            ) { themeId, unlocked -> themeId to unlocked }
-                .collect { (themeId, unlocked) ->
-                    _uiState.update {
-                        it.copy(
-                            selectedTheme = AppThemeOption.fromId(themeId),
-                            isSecretThemeUnlocked = unlocked
-                        )
-                    }
+                repository.secretUnlockedFlow,
+                repository.monthEndAutoEnabledFlow
+            ) { themeId, unlocked, monthEndEnabled ->
+                Triple(themeId, unlocked, monthEndEnabled)
+            }.collect { (themeId, unlocked, monthEndEnabled) ->
+                _uiState.update {
+                    it.copy(
+                        selectedTheme = AppThemeOption.fromId(themeId),
+                        isSecretThemeUnlocked = unlocked,
+                        monthEndAutoEnabled = monthEndEnabled,
+                        nextMonthEndLabel = MonthEndReportScheduler.formatNextTriggerLabel()
+                    )
                 }
+                if (monthEndEnabled) {
+                    MonthEndReportScheduler.schedule(getApplication())
+                } else {
+                    MonthEndReportScheduler.cancel(getApplication())
+                }
+            }
         }
     }
 
@@ -282,19 +304,33 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onBrandLogoTap() {
-        val next = _uiState.value.logoTapCount + 1
-        if (next >= 5) {
-            _uiState.update { it.copy(logoTapCount = 0) }
-            val tanglishLines = listOf(
-                "Macha! Bill yaar pay pannuva? 😎",
-                "Kanakku correct-ah irukku bro! 🔥",
-                "PayPannu unlocked: Macha Gold! ✨"
+        val current = _uiState.value
+        val next = current.logoTapCount + 1
+        if (next >= current.logoTapTarget) {
+            val nextTarget = Random.nextInt(3, 5) // Random 3 or 4 taps every cycle
+            _uiState.update { it.copy(logoTapCount = 0, logoTapTarget = nextTarget) }
+            val tanglishWords = listOf(
+                "Semma macha! Bill settled-ah? 😎",
+                "Kanakku pakka bro! 🔥",
+                "Gethu! PayPannu pannita! 💸",
+                "Thalaivaa, split ready-ah? 🤝",
+                "Vera level savings! ✨",
+                "Kalakitta machi! 🚀",
+                "Mass da! Zero tension kanakku!",
+                "Chumma kizhi! Wallet safe-ah irukku!",
+                "Scene illa bro, elame equal split!",
+                "Aama saami, budget control-la irukku!",
+                "Dhamaka deal macha! 🤑",
+                "Superji! Next chai yaar treat?",
+                "Kudumi pudikkama settle pannalam!",
+                "Paisa vasool vibes! 🎉",
+                "Macha Gold theme glow check pannu! ✨"
             )
-            val line = tanglishLines.random()
+            val line = tanglishWords.random()
             viewModelScope.launch {
                 val firstUnlock = !_uiState.value.isSecretThemeUnlocked
                 repository.unlockSecretTheme()
-                if (firstUnlock || _uiState.value.selectedTheme != AppThemeOption.MACHA_GOLD) {
+                if (firstUnlock) {
                     repository.setAppTheme(AppThemeOption.MACHA_GOLD.id)
                 }
                 _events.tryEmit(UiEvent.HapticConfirm)
@@ -406,18 +442,24 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun joinGroup(inviteInput: String) {
+    fun joinGroup(inviteInput: String, memberName: String, email: String, whatsapp: String) {
         val home = _uiState.value.homeCurrency
         viewModelScope.launch {
-            val result = repository.joinGroupByInvite(inviteInput, home)
+            val result = repository.joinGroupByInvite(
+                rawInput = inviteInput,
+                fallbackCurrency = home,
+                memberName = memberName,
+                email = email,
+                whatsapp = whatsapp
+            )
             result.onSuccess { group ->
                 _uiState.update {
                     it.copy(isJoinGroupDialogVisible = false, activeMode = AppMode.SPLIT)
                 }
                 _events.tryEmit(UiEvent.HapticConfirm)
-                _events.tryEmit(UiEvent.Toast("Joined \"${group.name}\" (${group.joinCode})"))
+                _events.tryEmit(UiEvent.Toast("Joined \"${group.name}\" as $memberName"))
             }.onFailure { err ->
-                _events.tryEmit(UiEvent.Toast(err.localizedMessage ?: "Invalid invite code"))
+                _events.tryEmit(UiEvent.Toast(err.localizedMessage ?: "Check invite code, email & WhatsApp number"))
             }
         }
     }
@@ -908,14 +950,20 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(isAddExpenseDialogVisible = visible) }
     }
 
-    fun addGroupMember(name: String) {
-        val clean = name.trim()
+    fun addGroupMember(name: String, email: String, whatsapp: String) {
         val group = _uiState.value.activeGroup ?: return
-        if (clean.isEmpty() || group.isPersonal) return
-        val current = group.members
-        if (current.any { it.equals(clean, ignoreCase = true) }) return
+        if (group.isPersonal) return
         viewModelScope.launch {
-            repository.updateGroupMembers(group.id, current + clean)
+            val result = repository.addMemberContact(
+                group = group,
+                contact = MemberContact(name = name, email = email, whatsapp = whatsapp)
+            )
+            result.onSuccess {
+                _events.tryEmit(UiEvent.HapticConfirm)
+                _events.tryEmit(UiEvent.Toast("Added ${name.trim()} with Email & WhatsApp"))
+            }.onFailure { err ->
+                _events.tryEmit(UiEvent.Toast(err.localizedMessage ?: "Enter name, valid email & WhatsApp"))
+            }
         }
     }
 
@@ -924,7 +972,151 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val current = group.members
         if (current.size <= 1 || name.equals("You", ignoreCase = true)) return
         viewModelScope.launch {
-            repository.updateGroupMembers(group.id, current - name)
+            repository.removeMemberContact(group, name)
+        }
+    }
+
+    // ---- PDF / Excel Export, Email & WhatsApp, Month-End Scheduler ----
+
+    fun toggleMonthEndSchedule(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setMonthEndAutoEnabled(enabled)
+            val label = MonthEndReportScheduler.formatNextTriggerLabel()
+            if (enabled) {
+                MonthEndReportScheduler.schedule(getApplication())
+                _events.tryEmit(UiEvent.HapticConfirm)
+                _events.tryEmit(UiEvent.Toast("Auto month-end report scheduled ($label)"))
+            } else {
+                MonthEndReportScheduler.cancel(getApplication())
+                _events.tryEmit(UiEvent.Toast("Month-end auto report paused"))
+            }
+        }
+    }
+
+    fun exportActiveGroupPdf(groupOverride: GroupEntity? = null) {
+        val state = _uiState.value
+        val group = groupOverride ?: state.activeGroup ?: return
+        val groupExpenses = state.allExpenses.filter { it.groupId == group.id }
+        val transfers = if (group.isPersonal) emptyList() else {
+            SettlementCalculator.computeTransfers(groupExpenses, group.members, state.homeCurrency)
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExportingReport = true) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    ReportExporter.exportToPdf(
+                        context = getApplication(),
+                        group = group,
+                        expenses = groupExpenses,
+                        transfers = transfers,
+                        homeCurrency = state.homeCurrency
+                    )
+                }
+            }
+            _uiState.update { it.copy(isExportingReport = false) }
+            result.onSuccess { file ->
+                _events.tryEmit(UiEvent.HapticConfirm)
+                ReportExporter.shareSingleFile(
+                    context = getApplication(),
+                    file = file,
+                    mimeType = "application/pdf",
+                    chooserTitle = "Share ${group.name} PDF Report"
+                )
+            }.onFailure { err ->
+                _events.tryEmit(UiEvent.Toast("PDF export failed: ${err.localizedMessage ?: "error"}"))
+            }
+        }
+    }
+
+    fun exportActiveGroupExcel(groupOverride: GroupEntity? = null) {
+        val state = _uiState.value
+        val group = groupOverride ?: state.activeGroup ?: return
+        val groupExpenses = state.allExpenses.filter { it.groupId == group.id }
+        val transfers = if (group.isPersonal) emptyList() else {
+            SettlementCalculator.computeTransfers(groupExpenses, group.members, state.homeCurrency)
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExportingReport = true) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    ReportExporter.exportToExcel(
+                        context = getApplication(),
+                        group = group,
+                        expenses = groupExpenses,
+                        transfers = transfers,
+                        homeCurrency = state.homeCurrency
+                    )
+                }
+            }
+            _uiState.update { it.copy(isExportingReport = false) }
+            result.onSuccess { file ->
+                _events.tryEmit(UiEvent.HapticConfirm)
+                ReportExporter.shareSingleFile(
+                    context = getApplication(),
+                    file = file,
+                    mimeType = "application/vnd.ms-excel",
+                    chooserTitle = "Share ${group.name} Excel Report"
+                )
+            }.onFailure { err ->
+                _events.tryEmit(UiEvent.Toast("Excel export failed: ${err.localizedMessage ?: "error"}"))
+            }
+        }
+    }
+
+    fun sendMonthlyReportEmail(groupOverride: GroupEntity? = null) {
+        val state = _uiState.value
+        val group = groupOverride ?: state.activeGroup ?: return
+        val groupExpenses = state.allExpenses.filter { it.groupId == group.id }
+        val transfers = if (group.isPersonal) emptyList() else {
+            SettlementCalculator.computeTransfers(groupExpenses, group.members, state.homeCurrency)
+        }
+        val recipients = group.memberContacts.map { it.email }.filter { it.isNotBlank() }
+        val monthLabel = ReportExporter.currentMonthLabel()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExportingReport = true) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val pdf = ReportExporter.exportToPdf(getApplication(), group, groupExpenses, transfers, state.homeCurrency, monthLabel)
+                    val xls = ReportExporter.exportToExcel(getApplication(), group, groupExpenses, transfers, state.homeCurrency, monthLabel)
+                    listOf(pdf, xls)
+                }
+            }
+            _uiState.update { it.copy(isExportingReport = false) }
+            result.onSuccess { files ->
+                val subject = "PayPannu Monthly Report — ${group.name} ($monthLabel)"
+                val body = ReportExporter.buildSummaryMessage(
+                    group = group,
+                    transfers = transfers,
+                    totalSpend = groupExpenses.sumOf { it.homeAmount },
+                    homeCurrency = state.homeCurrency,
+                    monthLabel = monthLabel
+                )
+                if (recipients.isEmpty()) {
+                    _events.tryEmit(UiEvent.Toast("Add member emails to pre-fill recipients"))
+                }
+                ReportExporter.shareReportViaEmail(getApplication(), files, recipients, subject, body)
+            }.onFailure { err ->
+                _events.tryEmit(UiEvent.Toast("Report failed: ${err.localizedMessage ?: "error"}"))
+            }
+        }
+    }
+
+    fun sendMemberWhatsApp(contact: MemberContact, groupOverride: GroupEntity? = null) {
+        val state = _uiState.value
+        val group = groupOverride ?: state.activeGroup ?: return
+        val groupExpenses = state.allExpenses.filter { it.groupId == group.id }
+        val transfers = if (group.isPersonal) emptyList() else {
+            SettlementCalculator.computeTransfers(groupExpenses, group.members, state.homeCurrency)
+        }
+        val message = "Vanakkam ${contact.name}!\n" + ReportExporter.buildSummaryMessage(
+            group = group,
+            transfers = transfers,
+            totalSpend = groupExpenses.sumOf { it.homeAmount },
+            homeCurrency = state.homeCurrency
+        )
+        val launched = ReportExporter.openWhatsAppForMember(getApplication(), contact.whatsapp, message)
+        if (!launched) {
+            _events.tryEmit(UiEvent.Toast("Add a valid WhatsApp number for ${contact.name}"))
         }
     }
 
