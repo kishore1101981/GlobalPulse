@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,128 +131,184 @@ fun BrandHeaderBar(
         }
     }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        animatedAccent.copy(alpha = if (themeOption.isLight) 0.14f else 0.18f),
+                        animatedSecondary.copy(alpha = if (themeOption.isLight) 0.10f else 0.14f),
+                        animatedAccent.copy(alpha = if (themeOption.isLight) 0.08f else 0.10f)
+                    )
+                )
+            )
     ) {
-        // Top-left theme-adaptive flat-vector P-₹-P logo (no box/circle behind it, 3-tap Tanglish Easter egg)
         Row(
             modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    scope.launch {
-                        scale.snapTo(0.88f)
-                        rotation.snapTo(if (tapCountHint % 2 == 0) -6f else 6f)
-                        launch { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
-                        launch { rotation.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
-                    }
-                    onLogoTap()
-                }
-                .padding(end = 10.dp, top = 2.dp, bottom = 2.dp)
-                .testTag("brand_logo_easter_egg")
-                .semantics {
-                    contentDescription = "${themeOption.launcherLabel} logo. Tap 3 times for a Tanglish surprise."
-                },
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PayPannuMonogram(
-                letterColor = animatedLetter,
-                accentStart = animatedAccent,
-                accentEnd = animatedSecondary,
+            // Full-width responsive flat-vector P-₹-P logo & PayPannu wordmark (3-tap Tanglish Easter egg)
+            BoxWithConstraints(
                 modifier = Modifier
-                    .width(74.dp)
-                    .height(46.dp)
-                    .scale(scale.value)
-                    .rotate(rotation.value)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = wordmark,
-                        style = MaterialTheme.typography.headlineSmall
+                    .weight(1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch {
+                            scale.snapTo(0.92f)
+                            rotation.snapTo(if (tapCountHint % 2 == 0) -5f else 5f)
+                            launch { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
+                            launch { rotation.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
+                        }
+                        onLogoTap()
+                    }
+                    .testTag("brand_logo_easter_egg")
+                    .semantics {
+                        contentDescription = "${themeOption.launcherLabel} logo. Tap 3 times for a Tanglish surprise."
+                    }
+            ) {
+                val availableW = maxWidth
+                val logoWidth = (availableW * 0.31f).coerceIn(82.dp, 128.dp)
+                val logoHeight = logoWidth * (40f / 64f)
+                val gap = (availableW * 0.032f).coerceIn(8.dp, 14.dp)
+                val wordmarkSize = (availableW.value * 0.105f).coerceIn(24f, 38f).sp
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    PayPannuMonogram(
+                        letterColor = animatedLetter,
+                        accentStart = animatedAccent,
+                        accentEnd = animatedSecondary,
+                        modifier = Modifier
+                            .width(logoWidth)
+                            .height(logoHeight)
+                            .scale(scale.value)
+                            .rotate(rotation.value)
                     )
-                    if (secretUnlocked) {
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Secret galaxy unlocked",
-                            tint = animatedAccent,
-                            modifier = Modifier.size(16.dp)
+                    Spacer(modifier = Modifier.width(gap))
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = wordmark,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontSize = wordmarkSize,
+                                lineHeight = wordmarkSize * 1.05f,
+                                letterSpacing = (-0.5).sp
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        AnimatedVisibility(
+                            visible = tapCountHint in 1 until tapTarget,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            val remaining = (tapTarget - tapCountHint).coerceAtLeast(1)
+                            Text(
+                                text = if (remaining == 1) "Innum oru thadava thodu macha…" else "Innum $remaining thadava thodu da…",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = animatedAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = tapCountHint == 0,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = themeOption.brandBadge,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        letterSpacing = 2.0.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = animatedAccent.copy(alpha = 0.92f),
+                                    maxLines = 1
+                                )
+                                if (secretUnlocked) {
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = "Secret galaxy unlocked",
+                                        tint = animatedAccent,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-                AnimatedVisibility(
-                    visible = tapCountHint in 1 until tapTarget,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    val remaining = (tapTarget - tapCountHint).coerceAtLeast(1)
-                    Text(
-                        text = if (remaining == 1) "Innum oru thadava thodu macha…" else "Innum $remaining thadava thodu da…",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = animatedAccent
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Right-edge half-rounded galaxy glass theme picker button (48dp touch target)
+            Box(
+                modifier = Modifier
+                    .clip(pillShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)
+                            )
+                        )
                     )
-                }
-                AnimatedVisibility(
-                    visible = tapCountHint == 0,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Text(
-                        text = themeOption.brandBadge,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 1.6.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.6f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            )
                         ),
-                        color = animatedAccent.copy(alpha = 0.88f)
+                        shape = pillShape
+                    )
+            ) {
+                IconButton(
+                    onClick = onOpenThemePicker,
+                    modifier = Modifier.testTag("open_theme_picker_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "Open Galaxy Glass Themes",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
         }
 
-        // Top-right half-rounded galaxy glass theme picker button (48dp touch target)
+        // Crisp subtle full-width shimmer line separating the filled header from page content
         Box(
             modifier = Modifier
-                .clip(pillShape)
+                .fillMaxWidth()
+                .height(1.dp)
                 .background(
-                    Brush.linearGradient(
+                    Brush.horizontalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)
+                            Color.Transparent,
+                            animatedAccent.copy(alpha = 0.45f),
+                            animatedSecondary.copy(alpha = 0.45f),
+                            Color.Transparent
                         )
                     )
                 )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        )
-                    ),
-                    shape = pillShape
-                )
-        ) {
-            IconButton(
-                onClick = onOpenThemePicker,
-                modifier = Modifier.testTag("open_theme_picker_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = "Open Galaxy Glass Themes",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-        }
+        )
     }
 }
 
