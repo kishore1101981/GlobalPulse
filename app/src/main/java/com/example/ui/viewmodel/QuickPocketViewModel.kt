@@ -26,6 +26,7 @@ import com.example.export.MonthEndReportScheduler
 import com.example.export.ReportExporter
 import com.example.ui.components.TanglishEasterEggs
 import com.example.ui.theme.AppThemeOption
+import com.example.update.AppUpdateNotifier
 import com.example.widget.QuickPocketWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,7 +85,6 @@ data class QuickPocketUiState(
     val isAddExpenseDialogVisible: Boolean = false,
     val isCreateGroupDialogVisible: Boolean = false,
     val isJoinGroupDialogVisible: Boolean = false,
-    val isThemePickerVisible: Boolean = false,
     val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
     val isSecretThemeUnlocked: Boolean = false,
     val logoTapCount: Int = 0,
@@ -210,6 +210,10 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
         observeLocalStreams()
         refreshRates()
+        AppUpdateNotifier.schedulePeriodicChecks(getApplication())
+        viewModelScope.launch {
+            AppUpdateNotifier.checkAndNotify(getApplication())
+        }
     }
 
     private fun observeLocalStreams() {
@@ -291,39 +295,37 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun setThemePickerVisible(visible: Boolean) {
-        _uiState.update { it.copy(isThemePickerVisible = visible) }
-    }
-
-    fun selectTheme(option: AppThemeOption) {
-        viewModelScope.launch {
-            repository.setAppTheme(option.id)
-            _uiState.update { it.copy(isThemePickerVisible = false) }
-            _events.tryEmit(UiEvent.HapticConfirm)
-            _events.tryEmit(UiEvent.Toast("${option.launcherLabel} • ${option.displayName} applied"))
-        }
-    }
-
     fun onBrandLogoTap() {
         val current = _uiState.value
-        val next = current.logoTapCount + 1
-        if (next >= 3) {
+        val nextTap = current.logoTapCount + 1
+        val isEasterEggTap = nextTap >= 3
+        val pool = if (current.isSecretThemeUnlocked) {
+            AppThemeOption.entries
+        } else {
+            AppThemeOption.entries.filterNot { it.isSecret }
+        }
+        val currentIndex = pool.indexOf(current.selectedTheme).takeIf { it >= 0 } ?: 0
+        val nextTheme = pool[(currentIndex + 1) % pool.size]
+
+        if (isEasterEggTap) {
             _uiState.update { it.copy(logoTapCount = 0, logoTapTarget = 3) }
             val (chosenIndex, line) = TanglishEasterEggs.pickNext(lastEasterEggIndex)
             lastEasterEggIndex = chosenIndex
             viewModelScope.launch {
                 val firstUnlock = !_uiState.value.isSecretThemeUnlocked
                 repository.unlockSecretTheme()
-                if (firstUnlock) {
-                    repository.setAppTheme(AppThemeOption.MACHA_GOLD.id)
-                }
+                val appliedTheme = if (firstUnlock) AppThemeOption.MACHA_GOLD else nextTheme
+                repository.setAppTheme(appliedTheme.id)
                 _events.tryEmit(UiEvent.HapticConfirm)
-                _events.tryEmit(
-                    UiEvent.Toast(if (firstUnlock) "🎉 $line" else "✨ $line")
-                )
+                val prefix = if (firstUnlock) "🎉" else "✨"
+                _events.tryEmit(UiEvent.Toast("$prefix ${appliedTheme.displayName} • $line"))
             }
         } else {
-            _uiState.update { it.copy(logoTapCount = next) }
+            _uiState.update { it.copy(logoTapCount = nextTap) }
+            viewModelScope.launch {
+                repository.setAppTheme(nextTheme.id)
+                _events.tryEmit(UiEvent.Toast("${nextTheme.launcherLabel} • ${nextTheme.displayName}"))
+            }
         }
     }
 

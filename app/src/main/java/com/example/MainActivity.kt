@@ -1,11 +1,16 @@
 package com.example
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -36,9 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.AppMode
 import com.example.ui.components.AddExpenseDialog
@@ -47,7 +54,6 @@ import com.example.ui.components.CurrencySettingsDialog
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
-import com.example.ui.components.ThemePickerDialog
 import com.example.ui.components.ThumbModeSwitcher
 import com.example.ui.components.TopStatusPill
 import com.example.ui.screens.ConvertModeScreen
@@ -102,6 +108,23 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
     val view = LocalView.current
+    val context = LocalContext.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Graceful no-op if denied; update alerts simply stay silent */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     BackHandler(enabled = state.activeMode != AppMode.GROUPS) {
         viewModel.selectMode(AppMode.GROUPS)
@@ -153,14 +176,13 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     .padding(bottom = innerPadding.calculateBottomPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top-left theme-adaptive PayPannu logo & name (3-tap random Tanglish Easter egg) + Theme Picker button
+                // Full-width theme-adaptive PayPannu logo & name (single tap cycles theme; 3rd tap gives Tanglish Easter egg)
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     tapCountHint = state.logoTapCount,
                     tapTarget = state.logoTapTarget,
                     secretUnlocked = state.isSecretThemeUnlocked,
                     onLogoTap = viewModel::onBrandLogoTap,
-                    onOpenThemePicker = { viewModel.setThemePickerVisible(true) },
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
@@ -351,15 +373,6 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
         JoinGroupDialog(
             onJoin = viewModel::joinGroup,
             onDismiss = { viewModel.setJoinGroupDialogVisible(false) }
-        )
-    }
-
-    if (state.isThemePickerVisible) {
-        ThemePickerDialog(
-            selectedTheme = state.selectedTheme,
-            secretUnlocked = state.isSecretThemeUnlocked,
-            onSelectTheme = viewModel::selectTheme,
-            onDismiss = { viewModel.setThemePickerVisible(false) }
         )
     }
 

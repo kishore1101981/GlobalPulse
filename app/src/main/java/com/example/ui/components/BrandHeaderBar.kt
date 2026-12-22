@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -62,10 +58,9 @@ import com.example.ui.theme.AppThemeOption
 import kotlinx.coroutines.launch
 
 /**
- * Top brand bar featuring the theme-adaptive flat-vector P-₹-P pill monogram
- * (no extra outer icon/box around it, 3-tap Tanglish Easter egg!),
- * theme-styled PayPannu wordmark with active theme badge, and the
- * half-rounded galaxy glass Theme Picker button on the top right.
+ * Full-width top brand header featuring the theme-adaptive flat-vector P-₹-P pill monogram
+ * and PayPannu wordmark. Single tap on the logo cycles Galaxy Glass themes; every 3rd tap
+ * unlocks/triggers a pure-Tanglish Easter egg.
  */
 @Composable
 fun BrandHeaderBar(
@@ -74,14 +69,12 @@ fun BrandHeaderBar(
     tapTarget: Int,
     secretUnlocked: Boolean,
     onLogoTap: () -> Unit,
-    onOpenThemePicker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
     val rotation = remember { Animatable(0f) }
-    val pillShape = RoundedCornerShape(percent = 50)
 
     val targetAccent = if (themeOption == AppThemeOption.DYNAMIC) {
         MaterialTheme.colorScheme.primary
@@ -169,7 +162,7 @@ fun BrandHeaderBar(
                     }
                     .testTag("brand_logo_easter_egg")
                     .semantics {
-                        contentDescription = "${themeOption.launcherLabel} logo. Tap 3 times for a Tanglish surprise."
+                        contentDescription = "${themeOption.launcherLabel} logo. Tap to change theme; every 3rd tap gives a Tanglish surprise."
                     }
             ) {
                 val availableW = maxWidth
@@ -251,44 +244,6 @@ fun BrandHeaderBar(
                             }
                         }
                     }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Right-edge half-rounded galaxy glass theme picker button (48dp touch target)
-            Box(
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)
-                            )
-                        )
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.6f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                            )
-                        ),
-                        shape = pillShape
-                    )
-            ) {
-                IconButton(
-                    onClick = onOpenThemePicker,
-                    modifier = Modifier.testTag("open_theme_picker_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Open Galaxy Glass Themes",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(21.dp)
-                    )
                 }
             }
         }

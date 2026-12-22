@@ -26,6 +26,7 @@
 -keep class androidx.glance.** { *; }
 -keep class com.example.widget.** { *; }
 -keep class com.example.export.MonthEndReportReceiver { *; }
+-keep class com.example.update.AppUpdateReceiver { *; }
 
 # ZXing QR matrix encoder (shrink unused barcode formats)
 -keep class com.google.zxing.qrcode.** { *; }

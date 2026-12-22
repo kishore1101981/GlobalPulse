@@ -22,8 +22,9 @@ import java.util.UUID
 class SmartScannerPipeline(
     private val translatorEngine: OnDeviceTranslatorEngine
 ) {
-    // Lazily created only when Scan mode actually runs. Bundled ML Kit OCR needs no
-    // Play Services optional module download, preventing MobileVisionBase preload errors.
+    // Lazily created strictly when the user captures or picks a photo to scan.
+    // Avoiding early TextRecognition.getClient() prevents MobileVisionBase preload errors
+    // while Google Play Services finishes downloading the optional OCR module.
     private var recognizer: TextRecognizer? = null
 
     private fun getOrCreateRecognizer(): TextRecognizer {
@@ -32,7 +33,8 @@ class SmartScannerPipeline(
     }
 
     /**
-     * Bundled on-device OCR is packaged directly with the app and is always ready offline.
+     * Avoids eagerly instantiating TextRecognition.getClient() when entering Scan mode so
+     * Play Services does not log MobileVisionBase preload errors before the module is ready.
      */
     suspend fun ensureOcrModuleReady(@Suppress("UNUSED_PARAMETER") context: Context): Boolean = true
 

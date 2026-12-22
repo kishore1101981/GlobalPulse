@@ -43,6 +43,10 @@ android {
       isCrunchPngs = true
       isMinifyEnabled = true
       isShrinkResources = true
+      ndk {
+        // Ship arm64-v8a only in release APKs (debug remains unfiltered for x86_64 emulators)
+        abiFilters += "arm64-v8a"
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -66,6 +70,10 @@ android {
   }
 
   packaging {
+    jniLibs {
+      // Compress native .so libraries inside the APK so ML Kit Translate downloads at ~6 MB instead of 15+ MB
+      useLegacyPackaging = true
+    }
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
       excludes += "/META-INF/DEPENDENCIES"
@@ -114,8 +122,8 @@ dependencies {
   implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.camera.view)
 
-  // Bundled offline ML Kit OCR (no Play Services optional module download delay) + on-demand Translate
-  implementation(libs.mlkit.text.recognition)
+  // Zero-bloat ML Kit: unbundled OCR via Play Services (~200 KB) + on-demand Translate models
+  implementation(libs.play.services.mlkit.text.recognition)
   implementation(libs.mlkit.translate)
 
   // Home-screen widget (Jetpack Glance)
