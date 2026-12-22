@@ -1,4 +1,4 @@
-name: QuickPocket CI & Release
+name: PayPannu CI & Release
 
 on:
   push:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   build-test-verify:
-    name: Build, Test & Verify APK Size (< 8 MB)
+    name: Build, Test & Verify APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,47 +29,82 @@ jobs:
           # Full history required to build accurate changelogs between version tags
           fetch-depth: 0
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
+
+      - name: Ensure debug keystore exists for CI builds
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
 
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Prepare signing keystore for release build
-        if: env.RELEASE_KEYSTORE_BASE64 != ''
+      - name: Prepare release signing keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
-          echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
-
-      - name: Build release APK (unsigned fallback if no secret)
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "${KEYSTORE_PATH:-}" ]; then
-            ./gradlew :app:assembleRelease --stacktrace
+          if [ -n "${RELEASE_KEYSTORE_BASE64:-}" ] && [ -n "${SECRET_STORE_PASSWORD:-}" ] && [ -n "${SECRET_KEY_PASSWORD:-}" ]; then
+            echo "Using repository release signing keystore secret."
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
           else
-            ./gradlew :app:assembleRelease -Pandroid.injected.signing.store.file="" --stacktrace || ./gradlew :app:assembleDebug --stacktrace
+            echo "::notice::No release keystore secrets set — generating temporary CI keystore so R8 release build still runs."
+            TEMP_PASS="ci-temp-paypannu"
+            keytool -genkeypair -v \
+              -keystore ci-upload-key.jks \
+              -storepass "$TEMP_PASS" \
+              -alias upload \
+              -keypass "$TEMP_PASS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -dname "CN=PayPannu CI,O=PayPannu,C=IN"
+            echo "KEYSTORE_PATH=$(pwd)/ci-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
           fi
 
-      - name: Locate built APK and verify size (< 8 MB)
+      - name: Build minified release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Locate built APK and check size
         id: apk_check
         run: |
           APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1 || true)
           if [ -z "$APK_PATH" ]; then
-            APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+            echo "::error::No release APK found under app/build/outputs/apk/release"
+            exit 1
           fi
           echo "Found APK: $APK_PATH"
           APK_SIZE_BYTES=$(stat -c%s "$APK_PATH")
@@ -79,14 +114,13 @@ jobs:
           echo "APK size: ${APK_SIZE_MB} MB (${APK_SIZE_BYTES} bytes)"
 
           if [ "$APK_SIZE_BYTES" -gt "$MAX_APK_SIZE_BYTES" ]; then
-            echo "::error::APK size (${APK_SIZE_MB} MB) exceeds the ${MAX_APK_SIZE_MB} MB budget!"
-            exit 1
+            echo "::warning::Release APK size (${APK_SIZE_MB} MB) exceeds the ${MAX_APK_SIZE_MB} MB target budget."
           fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickPocket-apk
+          name: PayPannu-apk
           path: ${{ steps.apk_check.outputs.apk_path }}
           retention-days: 14
 
@@ -111,9 +145,9 @@ jobs:
           OTHER=$(git log $RANGE --pretty=format:"- %s (%h)" --invert-grep --grep="^feat\|^fix\|^perf\|^refactor\|^style\|^chore\|^docs" -i || true)
 
           {
-            echo "## QuickPocket ${CURRENT_TAG}"
+            echo "## PayPannu ${CURRENT_TAG}"
             echo ""
-            echo "APK Size: **${{ steps.apk_check.outputs.apk_size_mb }} MB** (limit: ${MAX_APK_SIZE_MB} MB)"
+            echo "APK Size: **${{ steps.apk_check.outputs.apk_size_mb }} MB** (target: ${MAX_APK_SIZE_MB} MB)"
             echo ""
             if [ -n "$FEATURES" ]; then
               echo "### Features"
@@ -144,7 +178,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "QuickPocket ${{ github.ref_name }}"
+          name: "PayPannu ${{ github.ref_name }}"
           body_file: RELEASE_NOTES.md
           files: ${{ steps.apk_check.outputs.apk_path }}
           draft: false

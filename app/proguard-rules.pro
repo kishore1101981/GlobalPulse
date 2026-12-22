@@ -1,4 +1,4 @@
-# QuickPocket R8 / ProGuard Optimization Rules
+# PayPannu R8 / ProGuard Optimization Rules
 
 # Keep line numbers for crash stack traces
 -keepattributes SourceFile,LineNumberTable
@@ -22,9 +22,10 @@
 -keep class androidx.camera.** { *; }
 -dontwarn androidx.camera.**
 
-# Jetpack Glance widgets
+# Jetpack Glance widgets & Month-End receiver
 -keep class androidx.glance.** { *; }
 -keep class com.example.widget.** { *; }
+-keep class com.example.export.MonthEndReportReceiver { *; }
 
 # ZXing QR matrix encoder (shrink unused barcode formats)
 -keep class com.google.zxing.qrcode.** { *; }
