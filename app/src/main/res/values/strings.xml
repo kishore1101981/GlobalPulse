@@ -1,5 +1,12 @@
 <resources>
     <string name="app_name">PayPannu</string>
+    <string name="launcher_label_sapphire">PayPannu</string>
+    <string name="launcher_label_aqua">PayPannu Aurora</string>
+    <string name="launcher_label_violet">PayPannu Orion</string>
+    <string name="launcher_label_sunset">PayPannu Solar</string>
+    <string name="launcher_label_daylight">PayPannu Mist</string>
+    <string name="launcher_label_dynamic">PayPannu Flex</string>
+    <string name="launcher_label_macha_gold">PayPannu Gold</string>
     <string name="widget_label">PayPannu</string>
     <string name="widget_description">One-tap expense presets and instant Scan, Translate, and Convert shortcuts.</string>
 

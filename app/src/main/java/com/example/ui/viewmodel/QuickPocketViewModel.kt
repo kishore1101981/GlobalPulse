@@ -24,6 +24,7 @@ import com.example.engine.SmartScannerPipeline
 import com.example.engine.VoiceSpeechHelper
 import com.example.export.MonthEndReportScheduler
 import com.example.export.ReportExporter
+import com.example.ui.components.TanglishEasterEggs
 import com.example.ui.theme.AppThemeOption
 import com.example.widget.QuickPocketWidget
 import kotlinx.coroutines.Dispatchers
@@ -39,13 +40,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 /**
  * Immutable UI state for QuickPocket's unified ColorOS 17 glass workspace.
  */
 data class QuickPocketUiState(
-    val activeMode: AppMode = AppMode.SPLIT,
+    val activeMode: AppMode = AppMode.GROUPS,
     val groups: List<GroupEntity> = emptyList(),
     val activeGroupId: Long = 0L,
     val expenses: List<ExpenseEntity> = emptyList(),
@@ -88,7 +88,7 @@ data class QuickPocketUiState(
     val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
     val isSecretThemeUnlocked: Boolean = false,
     val logoTapCount: Int = 0,
-    val logoTapTarget: Int = Random.nextInt(3, 5),
+    val logoTapTarget: Int = 3,
     val monthEndAutoEnabled: Boolean = true,
     val nextMonthEndLabel: String = MonthEndReportScheduler.formatNextTriggerLabel(),
     val isExportingReport: Boolean = false,
@@ -202,6 +202,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var translateDebounceJob: Job? = null
+    private var lastEasterEggIndex: Int = -1
 
     init {
         viewModelScope.launch {
@@ -299,34 +300,17 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             repository.setAppTheme(option.id)
             _uiState.update { it.copy(isThemePickerVisible = false) }
             _events.tryEmit(UiEvent.HapticConfirm)
-            _events.tryEmit(UiEvent.Toast("Theme: ${option.displayName}"))
+            _events.tryEmit(UiEvent.Toast("${option.launcherLabel} • ${option.displayName} applied"))
         }
     }
 
     fun onBrandLogoTap() {
         val current = _uiState.value
         val next = current.logoTapCount + 1
-        if (next >= current.logoTapTarget) {
-            val nextTarget = Random.nextInt(3, 5) // Random 3 or 4 taps every cycle
-            _uiState.update { it.copy(logoTapCount = 0, logoTapTarget = nextTarget) }
-            val tanglishWords = listOf(
-                "Semma macha! Bill settled-ah? 😎",
-                "Kanakku pakka bro! 🔥",
-                "Gethu! PayPannu pannita! 💸",
-                "Thalaivaa, split ready-ah? 🤝",
-                "Vera level savings! ✨",
-                "Kalakitta machi! 🚀",
-                "Mass da! Zero tension kanakku!",
-                "Chumma kizhi! Wallet safe-ah irukku!",
-                "Scene illa bro, elame equal split!",
-                "Aama saami, budget control-la irukku!",
-                "Dhamaka deal macha! 🤑",
-                "Superji! Next chai yaar treat?",
-                "Kudumi pudikkama settle pannalam!",
-                "Paisa vasool vibes! 🎉",
-                "Macha Gold theme glow check pannu! ✨"
-            )
-            val line = tanglishWords.random()
+        if (next >= 3) {
+            _uiState.update { it.copy(logoTapCount = 0, logoTapTarget = 3) }
+            val (chosenIndex, line) = TanglishEasterEggs.pickNext(lastEasterEggIndex)
+            lastEasterEggIndex = chosenIndex
             viewModelScope.launch {
                 val firstUnlock = !_uiState.value.isSecretThemeUnlocked
                 repository.unlockSecretTheme()
@@ -335,7 +319,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 }
                 _events.tryEmit(UiEvent.HapticConfirm)
                 _events.tryEmit(
-                    UiEvent.Toast(if (firstUnlock) "🎉 Easter Egg! $line" else "✨ $line")
+                    UiEvent.Toast(if (firstUnlock) "🎉 $line" else "✨ $line")
                 )
             }
         } else {

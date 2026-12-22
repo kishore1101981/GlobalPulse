@@ -7,8 +7,6 @@ import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageProxy
 import com.example.data.model.ScannedItem
 import com.example.data.repository.QuickPocketRepository
-import com.google.android.gms.common.moduleinstall.ModuleInstall
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -24,8 +22,8 @@ import java.util.UUID
 class SmartScannerPipeline(
     private val translatorEngine: OnDeviceTranslatorEngine
 ) {
-    // Lazily created only when Scan mode actually runs so app startup never triggers
-    // MobileVisionBase preload errors while Play Services downloads the optional OCR module.
+    // Lazily created only when Scan mode actually runs. Bundled ML Kit OCR needs no
+    // Play Services optional module download, preventing MobileVisionBase preload errors.
     private var recognizer: TextRecognizer? = null
 
     private fun getOrCreateRecognizer(): TextRecognizer {
@@ -34,27 +32,9 @@ class SmartScannerPipeline(
     }
 
     /**
-     * Checks whether the unbundled Play Services OCR module is installed and requests
-     * an install if missing. Returns true when ready to scan immediately.
+     * Bundled on-device OCR is packaged directly with the app and is always ready offline.
      */
-    suspend fun ensureOcrModuleReady(context: Context): Boolean {
-        return runCatching {
-            val moduleInstallClient = ModuleInstall.getClient(context)
-            val optionalApi = getOrCreateRecognizer()
-            val availability = moduleInstallClient
-                .areModulesAvailable(optionalApi)
-                .awaitTask()
-            if (availability.areModulesAvailable()) {
-                true
-            } else {
-                val request = ModuleInstallRequest.newBuilder()
-                    .addApi(optionalApi)
-                    .build()
-                moduleInstallClient.installModules(request).awaitTask()
-                false
-            }
-        }.getOrDefault(false)
-    }
+    suspend fun ensureOcrModuleReady(@Suppress("UNUSED_PARAMETER") context: Context): Boolean = true
 
     fun isModuleDownloadingError(throwable: Throwable): Boolean {
         return throwable is MlKitException && (

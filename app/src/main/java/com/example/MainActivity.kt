@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,9 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -50,6 +46,7 @@ import com.example.ui.components.BrandHeaderBar
 import com.example.ui.components.CurrencySettingsDialog
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
+import com.example.ui.components.ThemeAnimatedBackdrop
 import com.example.ui.components.ThemePickerDialog
 import com.example.ui.components.ThumbModeSwitcher
 import com.example.ui.components.TopStatusPill
@@ -61,6 +58,7 @@ import com.example.ui.screens.ScanModeScreen
 import com.example.ui.screens.SplitModeScreen
 import com.example.ui.screens.TranslateModeScreen
 import com.example.ui.theme.QuickPocketTheme
+import com.example.ui.theme.ThemeLauncherIconManager
 import com.example.ui.viewmodel.QuickPocketViewModel
 import com.example.ui.viewmodel.UiEvent
 
@@ -86,6 +84,16 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         viewModel.handleDeepLink(intent.data)
     }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            ThemeLauncherIconManager.applyIfNeeded(
+                context = this,
+                themeOption = viewModel.uiState.value.selectedTheme
+            )
+        }
+    }
 }
 
 @Composable
@@ -95,8 +103,8 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
     val haptic = LocalHapticFeedback.current
     val view = LocalView.current
 
-    BackHandler(enabled = state.activeMode != AppMode.SPLIT) {
-        viewModel.selectMode(AppMode.SPLIT)
+    BackHandler(enabled = state.activeMode != AppMode.GROUPS) {
+        viewModel.selectMode(AppMode.GROUPS)
     }
 
     LaunchedEffect(Unit) {
@@ -118,42 +126,13 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
         }
     }
 
-    val aquaGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-    val cyanGlow = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
-    val amberGlow = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
+    val themeOption = state.selectedTheme
 
     // Hide the spend/currency header on Convert, Translate, and Scan for a clean utility focus
     val showTopSpendHeader = state.activeMode == AppMode.SPLIT || state.activeMode == AppMode.GROUPS
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                // ColorOS 17 layered aurora backdrop so frosted glass surfaces catch luminous depth
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(aquaGlow, Color.Transparent),
-                        center = Offset(size.width * 0.14f, size.height * 0.10f),
-                        radius = size.width * 0.85f
-                    )
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(cyanGlow, Color.Transparent),
-                        center = Offset(size.width * 0.90f, size.height * 0.36f),
-                        radius = size.width * 0.72f
-                    )
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(amberGlow, Color.Transparent),
-                        center = Offset(size.width * 0.78f, size.height * 0.88f),
-                        radius = size.width * 0.65f
-                    )
-                )
-            }
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        ThemeAnimatedBackdrop(themeOption = themeOption)
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -174,8 +153,9 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     .padding(bottom = innerPadding.calculateBottomPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top-left enlarged PayPannu logo & name (3–4 tap random Tanglish Easter egg) + Theme Picker button
+                // Top-left theme-adaptive PayPannu logo & name (3-tap random Tanglish Easter egg) + Theme Picker button
                 BrandHeaderBar(
+                    themeOption = state.selectedTheme,
                     tapCountHint = state.logoTapCount,
                     tapTarget = state.logoTapTarget,
                     secretUnlocked = state.isSecretThemeUnlocked,
@@ -236,6 +216,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                         AppMode.GROUPS -> GroupsModeScreen(
                             groups = state.groups,
                             activeGroupId = state.activeGroup?.id ?: 0L,
+                            activeTrackerName = state.activeGroup?.name ?: "Personal",
                             homeCurrency = state.homeCurrency,
                             monthEndAutoEnabled = state.monthEndAutoEnabled,
                             nextMonthEndLabel = state.nextMonthEndLabel,
@@ -243,6 +224,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                             totalSpendForGroup = state::groupTotalSpend,
                             expenseCountForGroup = state::groupExpenseCount,
                             onSelectGroup = { id -> viewModel.selectGroup(id, openSplitMode = true) },
+                            onOpenSplit = { viewModel.selectMode(AppMode.SPLIT) },
                             onOpenCreateGroup = { viewModel.setCreateGroupDialogVisible(true) },
                             onOpenJoinGroup = { viewModel.setJoinGroupDialogVisible(true) },
                             onOpenSettlement = { id ->

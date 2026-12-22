@@ -1,13 +1,16 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -16,19 +19,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -36,24 +39,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.example.R
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.AppThemeOption
 import kotlinx.coroutines.launch
 
 /**
- * Top brand bar featuring an enlarged PayPannu P₹P logo & wordmark on the top left
- * (with a playful 3–4 tap random Tanglish Easter egg!) and a quick Theme Picker icon on the top right.
+ * Top brand bar featuring the theme-adaptive flat-vector P-₹-P pill monogram
+ * (no extra outer icon/box around it, 3-tap Tanglish Easter egg!),
+ * theme-styled PayPannu wordmark with active theme badge, and the
+ * half-rounded galaxy glass Theme Picker button on the top right.
  */
 @Composable
 fun BrandHeaderBar(
+    themeOption: AppThemeOption,
     tapCountHint: Int,
     tapTarget: Int,
     secretUnlocked: Boolean,
@@ -65,6 +79,55 @@ fun BrandHeaderBar(
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
     val rotation = remember { Animatable(0f) }
+    val pillShape = RoundedCornerShape(percent = 50)
+
+    val targetAccent = if (themeOption == AppThemeOption.DYNAMIC) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        themeOption.logoAccentColor
+    }
+    val targetSecondary = if (themeOption == AppThemeOption.DYNAMIC) {
+        MaterialTheme.colorScheme.secondary
+    } else {
+        themeOption.swatchSecondary
+    }
+    val targetLetter = if (themeOption == AppThemeOption.DYNAMIC) {
+        MaterialTheme.colorScheme.onBackground
+    } else {
+        themeOption.logoLetterColor
+    }
+
+    val animatedAccent by animateColorAsState(
+        targetValue = targetAccent,
+        animationSpec = tween(320),
+        label = "logo_accent"
+    )
+    val animatedSecondary by animateColorAsState(
+        targetValue = targetSecondary,
+        animationSpec = tween(320),
+        label = "logo_secondary"
+    )
+    val animatedLetter by animateColorAsState(
+        targetValue = targetLetter,
+        animationSpec = tween(320),
+        label = "logo_letter"
+    )
+
+    val wordmark = remember(animatedLetter, animatedAccent, animatedSecondary) {
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = animatedLetter, fontWeight = FontWeight.ExtraBold)) {
+                append("Pay")
+            }
+            withStyle(
+                SpanStyle(
+                    brush = Brush.horizontalGradient(listOf(animatedAccent, animatedSecondary)),
+                    fontWeight = FontWeight.ExtraBold
+                )
+            ) {
+                append("Pannu")
+            }
+        }
+    }
 
     Row(
         modifier = modifier
@@ -73,18 +136,17 @@ fun BrandHeaderBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Top-left enlarged PayPannu app icon + name (3–4 tap random Tanglish Easter egg)
+        // Top-left theme-adaptive flat-vector P-₹-P logo (no box/circle behind it, 3-tap Tanglish Easter egg)
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(18.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     scope.launch {
-                        scale.snapTo(0.86f)
-                        rotation.snapTo(if (tapCountHint % 2 == 0) -10f else 10f)
+                        scale.snapTo(0.88f)
+                        rotation.snapTo(if (tapCountHint % 2 == 0) -6f else 6f)
                         launch { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
                         launch { rotation.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
                     }
@@ -93,44 +155,33 @@ fun BrandHeaderBar(
                 .padding(end = 10.dp, top = 2.dp, bottom = 2.dp)
                 .testTag("brand_logo_easter_egg")
                 .semantics {
-                    contentDescription = "PayPannu logo. Tap 3 to 4 times for a Tanglish surprise."
+                    contentDescription = "${themeOption.launcherLabel} logo. Tap 3 times for a Tanglish surprise."
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                shadowElevation = 4.dp,
+            PayPannuMonogram(
+                letterColor = animatedLetter,
+                accentStart = animatedAccent,
+                accentEnd = animatedSecondary,
                 modifier = Modifier
-                    .size(54.dp)
+                    .width(74.dp)
+                    .height(46.dp)
                     .scale(scale.value)
                     .rotate(rotation.value)
-            ) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(15.dp))) {
-                    Image(
-                        painter = painterResource(id = R.drawable.paypannu_prp_logo_1797792491572),
-                        contentDescription = "PayPannu P rupee P logo",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                }
-            }
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "PayPannu",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = wordmark,
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     if (secretUnlocked) {
                         Spacer(modifier = Modifier.width(5.dp))
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Secret theme unlocked",
-                            tint = MaterialTheme.colorScheme.primary,
+                            contentDescription = "Secret galaxy unlocked",
+                            tint = animatedAccent,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -142,26 +193,59 @@ fun BrandHeaderBar(
                 ) {
                     val remaining = (tapTarget - tapCountHint).coerceAtLeast(1)
                     Text(
-                        text = if (remaining == 1) "1 more tap macha…" else "$remaining more taps…",
+                        text = if (remaining == 1) "Innum oru thadava thodu macha…" else "Innum $remaining thadava thodu da…",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = animatedAccent
+                    )
+                }
+                AnimatedVisibility(
+                    visible = tapCountHint == 0,
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Text(
+                        text = themeOption.brandBadge,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 1.6.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp
+                        ),
+                        color = animatedAccent.copy(alpha = 0.88f)
                     )
                 }
             }
         }
 
-        // Top-right theme picker button (48dp touch target)
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+        // Top-right half-rounded galaxy glass theme picker button (48dp touch target)
+        Box(
+            modifier = Modifier
+                .clip(pillShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.6f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                        )
+                    ),
+                    shape = pillShape
+                )
         ) {
             IconButton(
                 onClick = onOpenThemePicker,
                 modifier = Modifier.testTag("open_theme_picker_button")
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Palette,
-                    contentDescription = "Change app theme",
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = "Open Galaxy Glass Themes",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(21.dp)
                 )
@@ -169,3 +253,79 @@ fun BrandHeaderBar(
         }
     }
 }
+
+/**
+ * Pure flat-vector P-₹-P monogram framed by a thick pill-shaped oval outline.
+ * Transparent center and background so it blends seamlessly onto every theme.
+ */
+@Composable
+fun PayPannuMonogram(
+    letterColor: Color,
+    accentStart: Color,
+    accentEnd: Color,
+    modifier: Modifier = Modifier
+) {
+    val paths = remember {
+        MonogramPaths(
+            pillRing = PathParser().parsePathString(
+                "M42,34 L66,34 A20,20 0 0 1 86,54 A20,20 0 0 1 66,74 " +
+                    "L42,74 A20,20 0 0 1 22,54 A20,20 0 0 1 42,34 Z " +
+                    "M42,38 L66,38 A16,16 0 0 1 82,54 A16,16 0 0 1 66,70 " +
+                    "L42,70 A16,16 0 0 1 26,54 A16,16 0 0 1 42,38 Z"
+            ).toPath().apply { fillType = PathFillType.EvenOdd },
+            leftP = PathParser().parsePathString(
+                "M32.5,44 L39.4,44 A5.8,5.8 0 0 1 45.2,49.8 A5.8,5.8 0 0 1 39.4,55.6 " +
+                    "L36.5,55.6 L36.5,64 L32.5,64 Z " +
+                    "M36.5,47.4 L36.5,52.2 L39.1,52.2 A2.4,2.4 0 0 0 41.5,49.8 A2.4,2.4 0 0 0 39.1,47.4 Z"
+            ).toPath().apply { fillType = PathFillType.EvenOdd },
+            rightP = PathParser().parsePathString(
+                "M62.8,44 L69.7,44 A5.8,5.8 0 0 1 75.5,49.8 A5.8,5.8 0 0 1 69.7,55.6 " +
+                    "L66.8,55.6 L66.8,64 L62.8,64 Z " +
+                    "M66.8,47.4 L66.8,52.2 L69.4,52.2 A2.4,2.4 0 0 0 71.8,49.8 A2.4,2.4 0 0 0 69.4,47.4 Z"
+            ).toPath().apply { fillType = PathFillType.EvenOdd },
+            inrTop = PathParser().parsePathString("M48.0,44 L60.2,44 L59.0,46.9 L48.0,46.9 Z").toPath(),
+            inrMid = PathParser().parsePathString("M48.0,48.9 L59.6,48.9 L58.4,51.7 L48.0,51.7 Z").toPath(),
+            inrLeg = PathParser().parsePathString(
+                "M52.0,46.2 C53.9,46.6 54.9,48.0 54.9,50.0 C54.9,52.7 53.0,54.4 49.4,54.4 " +
+                    "L48.0,54.4 L48.0,56.8 L54.2,64.0 L58.8,64.0 L52.4,56.7 " +
+                    "C56.1,56.0 58.2,53.5 58.2,50.0 C58.2,47.0 56.4,44.7 53.4,44.0 L49.8,44.0 Z"
+            ).toPath()
+        )
+    }
+
+    Canvas(modifier = modifier) {
+        // Source art occupies x:[22..86] (width=64), y:[34..74] (height=40)
+        val scaleX = size.width / 64f
+        val scaleY = size.height / 40f
+        val uniformScale = minOf(scaleX, scaleY)
+        val offsetX = (size.width - 64f * uniformScale) / 2f - 22f * uniformScale
+        val offsetY = (size.height - 40f * uniformScale) / 2f - 34f * uniformScale
+
+        val accentBrush = Brush.linearGradient(
+            colors = listOf(accentStart, accentEnd),
+            start = Offset(22f, 34f),
+            end = Offset(86f, 74f)
+        )
+
+        withTransform({
+            translate(left = offsetX, top = offsetY)
+            scale(scaleX = uniformScale, scaleY = uniformScale, pivot = Offset.Zero)
+        }) {
+            drawPath(path = paths.pillRing, brush = accentBrush)
+            drawPath(path = paths.leftP, color = letterColor)
+            drawPath(path = paths.rightP, color = letterColor)
+            drawPath(path = paths.inrTop, brush = accentBrush)
+            drawPath(path = paths.inrMid, brush = accentBrush)
+            drawPath(path = paths.inrLeg, brush = accentBrush)
+        }
+    }
+}
+
+private data class MonogramPaths(
+    val pillRing: androidx.compose.ui.graphics.Path,
+    val leftP: androidx.compose.ui.graphics.Path,
+    val rightP: androidx.compose.ui.graphics.Path,
+    val inrTop: androidx.compose.ui.graphics.Path,
+    val inrMid: androidx.compose.ui.graphics.Path,
+    val inrLeg: androidx.compose.ui.graphics.Path
+)

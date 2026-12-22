@@ -30,22 +30,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QuickPocket">
 
-        <!-- Auto-download unbundled ML Kit OCR model via Google Play Services -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.QuickPocket">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!-- Deep links from Jetpack Glance home-screen widget -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -56,6 +46,105 @@
                     android:host="mode" />
             </intent-filter>
         </activity>
+
+        <!-- Dynamic themed launcher aliases (switched cleanly on MainActivity.onStop) -->
+        <activity-alias
+            android:name=".LauncherSapphire"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_sapphire"
+            android:label="@string/launcher_label_sapphire"
+            android:roundIcon="@mipmap/ic_launcher_theme_sapphire_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherAqua"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_aqua"
+            android:label="@string/launcher_label_aqua"
+            android:roundIcon="@mipmap/ic_launcher_theme_aqua_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherViolet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_violet"
+            android:label="@string/launcher_label_violet"
+            android:roundIcon="@mipmap/ic_launcher_theme_violet_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSunset"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_sunset"
+            android:label="@string/launcher_label_sunset"
+            android:roundIcon="@mipmap/ic_launcher_theme_sunset_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDaylight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_daylight"
+            android:label="@string/launcher_label_daylight"
+            android:roundIcon="@mipmap/ic_launcher_theme_daylight_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDynamic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_dynamic"
+            android:label="@string/launcher_label_dynamic"
+            android:roundIcon="@mipmap/ic_launcher_theme_dynamic_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMachaGold"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_theme_macha_gold"
+            android:label="@string/launcher_label_macha_gold"
+            android:roundIcon="@mipmap/ic_launcher_theme_macha_gold_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Jetpack Glance Home-Screen Widget -->
         <receiver

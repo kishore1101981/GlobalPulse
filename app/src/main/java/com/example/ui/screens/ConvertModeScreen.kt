@@ -176,7 +176,7 @@ fun ConvertModeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(percent = 50),
                             color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
                             onClick = { pickingForeign = true },
                             modifier = Modifier.testTag("convert_foreign_picker")
@@ -213,7 +213,7 @@ fun ConvertModeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(percent = 50),
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                             onClick = { pickingHome = true },
                             modifier = Modifier.testTag("convert_home_picker")
@@ -274,7 +274,7 @@ fun ConvertModeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassCard(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(percent = 50),
                 alpha = 0.08f,
                 borderAlpha = 0.3f
             ) {
@@ -297,7 +297,7 @@ fun ConvertModeScreen(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLogAsExpense()
                 },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .weight(1f)
                     .height(54.dp)
@@ -336,7 +336,7 @@ fun ConvertModeScreen(
                                     onKeypadTap(key)
                                 }
                                 .testTag("calc_key_${if (key == "⌫") "back" else key}"),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(percent = 50),
                             tintColor = if (key == "⌫") MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.tertiary,
                             alpha = if (key == "⌫") 0.14f else 0.08f,
@@ -371,7 +371,7 @@ fun ConvertModeScreen(
                     .height(48.dp)
                     .clickable { onKeypadTap("C") }
                     .testTag("calc_key_clear"),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(percent = 50),
                 alpha = 0.06f,
                 borderAlpha = 0.22f
             ) {

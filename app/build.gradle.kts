@@ -114,8 +114,8 @@ dependencies {
   implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.camera.view)
 
-  // Zero-bloat ML Kit: unbundled OCR via Play Services + on-demand Translate models
-  implementation(libs.play.services.mlkit.text.recognition)
+  // Bundled offline ML Kit OCR (no Play Services optional module download delay) + on-demand Translate
+  implementation(libs.mlkit.text.recognition)
   implementation(libs.mlkit.translate)
 
   // Home-screen widget (Jetpack Glance)

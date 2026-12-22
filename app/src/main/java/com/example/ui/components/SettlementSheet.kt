@@ -308,7 +308,7 @@ fun SettlementSheet(
                         OutlinedButton(
                             onClick = onExportPdf,
                             enabled = !isExporting,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(percent = 50),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -321,7 +321,7 @@ fun SettlementSheet(
                         OutlinedButton(
                             onClick = onExportExcel,
                             enabled = !isExporting,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(percent = 50),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -336,7 +336,7 @@ fun SettlementSheet(
                     Button(
                         onClick = onEmailMembers,
                         enabled = !isExporting,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(percent = 50),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -475,7 +475,7 @@ fun SettlementSheet(
                     newMemberWhatsApp = ""
                 },
                 enabled = canAddMember,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -499,7 +499,7 @@ fun SettlementSheet(
                     .fillMaxWidth()
                     .height(50.dp)
                     .testTag("share_settlement_button"),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(percent = 50)
             ) {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))

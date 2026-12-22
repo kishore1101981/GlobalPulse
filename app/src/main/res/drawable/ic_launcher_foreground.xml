@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/paypannu_prp_logo_1797792491572"
+        android:drawable="@drawable/paypannu_emerald_prp_logo_1797931413541"
         android:gravity="center" />
 </layer-list>

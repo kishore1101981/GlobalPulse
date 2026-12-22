@@ -8,15 +8,15 @@ import kotlin.random.Random
  * The five thumb-reachable glass modes of QuickPocket's unified workspace.
  */
 enum class AppMode(val routeKey: String) {
-    SPLIT("split"),
     GROUPS("groups"),
+    SPLIT("split"),
     CONVERT("convert"),
     TRANSLATE("translate"),
     SCAN("scan");
 
     companion object {
         fun fromKey(key: String?): AppMode =
-            entries.firstOrNull { it.routeKey.equals(key, ignoreCase = true) } ?: SPLIT
+            entries.firstOrNull { it.routeKey.equals(key, ignoreCase = true) } ?: GROUPS
     }
 }
 

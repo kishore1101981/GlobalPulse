@@ -58,15 +58,15 @@ private data class ModeTabSpec(
 )
 
 private val ModeSpecs = listOf(
-    ModeTabSpec(AppMode.SPLIT, R.string.mode_split, Icons.Rounded.Style, Icons.Outlined.Style, "mode_split"),
     ModeTabSpec(AppMode.GROUPS, R.string.mode_groups, Icons.Rounded.Groups, Icons.Outlined.Groups, "mode_groups"),
+    ModeTabSpec(AppMode.SPLIT, R.string.mode_split, Icons.Rounded.Style, Icons.Outlined.Style, "mode_split"),
     ModeTabSpec(AppMode.CONVERT, R.string.mode_convert, Icons.Rounded.CurrencyExchange, Icons.Outlined.CurrencyExchange, "mode_convert"),
     ModeTabSpec(AppMode.TRANSLATE, R.string.mode_translate, Icons.Rounded.Translate, Icons.Outlined.Translate, "mode_translate"),
     ModeTabSpec(AppMode.SCAN, R.string.mode_scan, Icons.Rounded.CameraAlt, Icons.Outlined.CameraAlt, "mode_scan")
 )
 
 /**
- * Floating ColorOS 17 Liquid Glass bottom dock: Split | Groups | Convert | Translate | Scan.
+ * Floating Liquid Glass bottom dock: Groups | Split | Convert | Translate | Scan.
  * Respects navigation bar insets and maintains accessible >= 48dp touch targets.
  */
 @Composable
@@ -75,7 +75,7 @@ fun ThumbModeSwitcher(
     onSelectMode: (AppMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dockShape = RoundedCornerShape(30.dp)
+    val dockShape = RoundedCornerShape(percent = 50)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -129,7 +129,7 @@ fun ThumbModeSwitcher(
                         label = "mode_pill_fg"
                     )
                     val label = stringResource(spec.labelRes)
-                    val itemShape = RoundedCornerShape(22.dp)
+                    val itemShape = RoundedCornerShape(percent = 50)
 
                     Box(
                         modifier = Modifier

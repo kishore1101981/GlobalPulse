@@ -139,7 +139,7 @@ fun TranslateModeScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(percent = 50),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
@@ -174,7 +174,7 @@ fun TranslateModeScreen(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(percent = 50),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                 modifier = Modifier
@@ -218,7 +218,7 @@ fun TranslateModeScreen(
             }
             if (!isSourceModelReady) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     onClick = onDownloadPack,
                     enabled = !isDownloadingModel
@@ -399,7 +399,7 @@ fun TranslateModeScreen(
                 onSetFullscreenVisible(true)
             },
             enabled = translatedOutput.isNotBlank(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(percent = 50),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp)

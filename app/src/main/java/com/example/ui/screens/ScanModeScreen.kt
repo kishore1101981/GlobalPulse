@@ -273,7 +273,7 @@ fun ScanModeScreen(
                     }
                 },
                 enabled = !isScanning,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .weight(1f)
                     .height(52.dp)
@@ -293,7 +293,7 @@ fun ScanModeScreen(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(percent = 50),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
@@ -389,7 +389,7 @@ private fun ScannedItemChip(
     onLogSplit: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(percent = 50),
         color = if (item.logged) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
         else MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(

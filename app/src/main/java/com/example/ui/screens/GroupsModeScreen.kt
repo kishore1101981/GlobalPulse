@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +84,7 @@ import kotlin.math.abs
 fun GroupsModeScreen(
     groups: List<GroupEntity>,
     activeGroupId: Long,
+    activeTrackerName: String,
     homeCurrency: String,
     monthEndAutoEnabled: Boolean,
     nextMonthEndLabel: String,
@@ -89,6 +92,7 @@ fun GroupsModeScreen(
     totalSpendForGroup: (Long) -> Double,
     expenseCountForGroup: (Long) -> Int,
     onSelectGroup: (Long) -> Unit,
+    onOpenSplit: () -> Unit,
     onOpenCreateGroup: () -> Unit,
     onOpenJoinGroup: () -> Unit,
     onOpenSettlement: (Long) -> Unit,
@@ -117,7 +121,7 @@ fun GroupsModeScreen(
         ) {
             Button(
                 onClick = onOpenCreateGroup,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -130,7 +134,7 @@ fun GroupsModeScreen(
 
             OutlinedButton(
                 onClick = onOpenJoinGroup,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(percent = 50),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .weight(1f)
@@ -143,105 +147,11 @@ fun GroupsModeScreen(
             }
         }
 
-        // Scrollable list of Personal & Friend trackers
+        // Scrollable Home feed: Groups first, followed by Split shortcut and Month-End report
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item(key = "month_end_report_card") {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    tintColor = MaterialTheme.colorScheme.primary,
-                    alpha = 0.08f,
-                    borderAlpha = 0.28f
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "Month-End 11:59 PM Auto-Report",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = if (monthEndAutoEnabled) "Next: $nextMonthEndLabel · Email & WhatsApp ready"
-                                        else "Paused — turn on for month-end alert",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Switch(
-                                checked = monthEndAutoEnabled,
-                                onCheckedChange = { enable ->
-                                    if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        val granted = ContextCompat.checkSelfPermission(
-                                            context,
-                                            Manifest.permission.POST_NOTIFICATIONS
-                                        ) == PackageManager.PERMISSION_GRANTED
-                                        if (!granted) {
-                                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                            return@Switch
-                                        }
-                                    }
-                                    onToggleMonthEnd(enable)
-                                },
-                                modifier = Modifier.testTag("groups_month_end_switch")
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onExportPdf,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("groups_export_pdf_button")
-                            ) {
-                                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Export PDF")
-                            }
-                            OutlinedButton(
-                                onClick = onExportExcel,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("groups_export_excel_button")
-                            ) {
-                                Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Export Excel")
-                            }
-                        }
-                    }
-                }
-            }
-
             items(groups, key = { it.id }) { group ->
                 val isSelected = group.id == activeGroupId
                 val total = totalSpendForGroup(group.id)
@@ -274,7 +184,7 @@ fun GroupsModeScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(percent = 50),
                                     color = if (group.isPersonal) MaterialTheme.colorScheme.secondaryContainer
                                     else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                                 ) {
@@ -405,7 +315,7 @@ fun GroupsModeScreen(
 
             // Helpful reference card for Splitwise/Settle Up/Wexpense examples
             if (groups.size <= 1) {
-                item {
+                item(key = "sample_groups_card") {
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         alpha = 0.05f,
@@ -430,9 +340,168 @@ fun GroupsModeScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             OutlinedButton(
                                 onClick = onLoadSampleGroups,
+                                shape = RoundedCornerShape(percent = 50),
                                 modifier = Modifier.testTag("load_sample_groups_button")
                             ) {
                                 Text("Load Example Groups")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quick Split entry card directly following Groups on the Home page
+            item(key = "quick_split_follow_card") {
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenSplit)
+                        .testTag("home_open_split_card"),
+                    tintColor = MaterialTheme.colorScheme.secondary,
+                    alpha = 0.10f,
+                    borderAlpha = 0.36f
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Style,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Split · $activeTrackerName",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Swipe expenses, add quick bills & settle up",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Button(
+                            onClick = onOpenSplit,
+                            shape = RoundedCornerShape(percent = 50),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("home_open_split_button")
+                        ) {
+                            Text("Split")
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Open Split",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Month-End 11:59 PM Auto-Report card tucked cleanly at the bottom
+            item(key = "month_end_report_card") {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    tintColor = MaterialTheme.colorScheme.primary,
+                    alpha = 0.08f,
+                    borderAlpha = 0.28f
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = "Month-End 11:59 PM Auto-Report",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (monthEndAutoEnabled) "Next: $nextMonthEndLabel · Email & WhatsApp ready"
+                                        else "Paused — turn on for month-end alert",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = monthEndAutoEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        val granted = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.POST_NOTIFICATIONS
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (!granted) {
+                                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            return@Switch
+                                        }
+                                    }
+                                    onToggleMonthEnd(enable)
+                                },
+                                modifier = Modifier.testTag("groups_month_end_switch")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onExportPdf,
+                                shape = RoundedCornerShape(percent = 50),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("groups_export_pdf_button")
+                            ) {
+                                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Export PDF")
+                            }
+                            OutlinedButton(
+                                onClick = onExportExcel,
+                                shape = RoundedCornerShape(percent = 50),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("groups_export_excel_button")
+                            ) {
+                                Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Export Excel")
                             }
                         }
                     }

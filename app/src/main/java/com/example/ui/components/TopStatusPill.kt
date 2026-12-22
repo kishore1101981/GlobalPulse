@@ -124,44 +124,56 @@ fun TopStatusPill(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            IconButton(
-                onClick = onRefreshRates,
-                modifier = Modifier.testTag("refresh_rates_button")
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
             ) {
-                if (isSyncing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh live rates",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(21.dp)
-                    )
+                IconButton(
+                    onClick = onRefreshRates,
+                    modifier = Modifier.testTag("refresh_rates_button")
+                ) {
+                    if (isSyncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Refresh live rates",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
             Box(contentAlignment = Alignment.TopEnd) {
-                IconButton(
-                    onClick = onOpenSettlement,
-                    modifier = Modifier.testTag("open_settlement_button")
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Group,
-                        contentDescription = stringResource(R.string.settlement_title),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(21.dp)
-                    )
+                    IconButton(
+                        onClick = onOpenSettlement,
+                        modifier = Modifier.testTag("open_settlement_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Group,
+                            contentDescription = stringResource(R.string.settlement_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 if (pendingTransfersCount > 0) {
                     Box(
                         modifier = Modifier
-                            .padding(top = 8.dp, end = 8.dp)
+                            .padding(top = 6.dp, end = 6.dp)
                             .size(9.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.secondary)
@@ -169,16 +181,22 @@ fun TopStatusPill(
                 }
             }
 
-            IconButton(
-                onClick = onOpenCurrencySettings,
-                modifier = Modifier.testTag("open_settings_button")
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Tune,
-                    contentDescription = "Change currency",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(21.dp)
-                )
+                IconButton(
+                    onClick = onOpenCurrencySettings,
+                    modifier = Modifier.testTag("open_settings_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Change currency",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

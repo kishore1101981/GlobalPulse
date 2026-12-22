@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Coffee
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.rounded.Fastfood
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Hotel
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Wallet
@@ -61,7 +61,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -253,7 +255,7 @@ fun SplitModeScreen(
             DefaultPresets.forEach { preset ->
                 val amount = if (isInr) preset.amountInr else preset.amountOther
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
                     onClick = {
@@ -308,13 +310,13 @@ fun SplitModeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .height(54.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(micBg)
                     .border(
                         width = 1.dp,
                         color = if (isListeningVoice) MaterialTheme.colorScheme.secondary
                         else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(percent = 50)
                     )
                     .pointerInput(Unit) {
                         detectTapGestures(
@@ -358,7 +360,7 @@ fun SplitModeScreen(
 
             Button(
                 onClick = onOpenAddDialog,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .height(54.dp)
                     .testTag("open_add_expense_button"),
@@ -393,13 +395,22 @@ private fun SwipeableExpenseCard(
     val rotation = if (isTopCard) (offsetX.value / 28f).coerceIn(-12f, 12f) else 0f
     val progress = (offsetX.value / swipeThreshold).coerceIn(-1f, 1f)
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val cardShape = RoundedCornerShape(30.dp)
     val glassBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xD614333E),
-            Color(0xBF0B1E26),
-            Color(0xCC112A33)
-        )
+        colors = if (isLight) {
+            listOf(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+            )
+        } else {
+            listOf(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                MaterialTheme.colorScheme.background.copy(alpha = 0.90f)
+            )
+        }
     )
 
     Box(
@@ -569,7 +580,7 @@ private fun SwipeableExpenseCard(
 
                 OutlinedButton(
                     onClick = onTapSplitDetails,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier.testTag("card_customize_split_button")
                 ) {
                     Text("Edit split")
@@ -618,23 +629,30 @@ private fun EmptyPocketCard(
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = if (isPersonal) "$trackerName is clear" else "$trackerName has no bills",
-                style = MaterialTheme.typography.headlineMedium
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Tap a preset below, hold the mic, or load Splitwise-style sample groups (Goa Weekend & Flatmates).",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = onLoadSample,
+                    shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier.testTag("load_sample_trip_button")
                 ) {
                     Text(stringResource(R.string.action_load_sample))
                 }
-                Button(onClick = onAddManual) {
+                Button(
+                    onClick = onAddManual,
+                    shape = RoundedCornerShape(percent = 50)
+                ) {
                     Text(stringResource(R.string.action_add_expense))
                 }
             }
@@ -648,5 +666,5 @@ private fun categoryIcon(category: String): ImageVector = when (category) {
     ExpenseCategory.TRANSIT.name -> Icons.Rounded.DirectionsTransit
     ExpenseCategory.STAY.name -> Icons.Rounded.Hotel
     ExpenseCategory.SHOPPING.name -> Icons.Rounded.ShoppingBag
-    else -> Icons.Rounded.ReceiptLong
+    else -> Icons.AutoMirrored.Rounded.ReceiptLong
 }
