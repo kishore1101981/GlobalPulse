@@ -139,13 +139,13 @@ fun BrandHeaderBar(
     }
 
     val watermarkBrush = remember(animatedAccent, animatedSecondary, animatedLetter, themeOption.isLight) {
-        val alphaEdge = if (themeOption.isLight) 0.055f else 0.085f
-        val alphaCenter = if (themeOption.isLight) 0.11f else 0.15f
+        val alphaLeft = if (themeOption.isLight) 0.18f else 0.22f
+        val alphaRight = if (themeOption.isLight) 0.42f else 0.48f
         Brush.horizontalGradient(
             colors = listOf(
-                animatedAccent.copy(alpha = alphaEdge),
-                animatedLetter.copy(alpha = alphaCenter),
-                animatedSecondary.copy(alpha = alphaEdge)
+                animatedSecondary.copy(alpha = alphaLeft),
+                animatedAccent.copy(alpha = alphaRight),
+                animatedLetter.copy(alpha = alphaRight * 0.85f)
             )
         )
     }
@@ -174,34 +174,34 @@ fun BrandHeaderBar(
             val gap = (availableW * 0.024f).coerceIn(8.dp, 16.dp)
             val remainingW = (availableW - logoWidth - gap).coerceAtLeast(120.dp)
             val wordmarkSize = (remainingW.value / 4.85f).coerceIn(24f, 54f).sp
-            val watermarkSize = (availableW.value * 0.115f).coerceIn(28f, 54f).sp
 
-            // Translucent / transparent galaxy theme name floating behind the logo & app name
-            Text(
-                text = themeOption.brandBadge,
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontSize = watermarkSize,
-                    lineHeight = watermarkSize,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 6.sp,
-                    brush = watermarkBrush
-                ),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center)
-                    .padding(top = 8.dp)
-                    .testTag("theme_watermark_label")
-            )
+            // Translucent galaxy theme name tucked cleanly at the bottom-right side of logo & app name
+            if (easterEggMessage.isNullOrBlank() && tapCountHint == 0) {
+                Text(
+                    text = themeOption.brandBadge,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.2.sp,
+                        brush = watermarkBrush
+                    ),
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 2.dp)
+                        .testTag("theme_watermark_label")
+                )
+            }
 
             // Foreground full-width 3D glass pill logo + PayPannu wordmark
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp)
+                    .padding(top = 12.dp, bottom = 12.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null

@@ -5,7 +5,7 @@ All notable changes to **PayPannu** are documented in this file.
 ## v1.0.4 (2026-12-23)
 - Upgraded all **16** themed adaptive launcher icons (and the default app icon) to a **3D liquid-glass frosted pill** style with refractive rim highlights, soft galaxy glow, and high-contrast `P ₹ P` text tailored to every theme.
 - Expanded the **3D glass logo** and **PayPannu** wordmark to fill the full width of the screen cleanly across phones and tablets.
-- Moved the active **galaxy theme name** into a subtle **translucent/transparent background watermark** behind the logo and app name.
+- Placed the active **galaxy theme name** as a subtle **translucent label** at the bottom-right side of the logo and app name.
 - Removed the legacy unused 280 KB logo JPEG to keep the release APK compact and lightweight.
 
 ## v1.0.3 (2026-12-23)
