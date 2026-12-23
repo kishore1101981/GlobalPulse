@@ -58,15 +58,127 @@ jobs:
             if [ -f debug.keystore.base64 ]; then
               base64 --decode debug.keystore.base64 > debug.keystore
             else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+              echo "::notice::debug.keystore.base64 absent in repo — generating deterministic PayPannu CI debug keystore so all GitHub Releases keep an identical signing certificate."
+              python3 - <<'PY'
+          import hashlib, random, base64, subprocess, tempfile, os
+
+          def gen_prime(bits, rng):
+              while True:
+                  n = rng.getrandbits(bits) | (1 << (bits - 1)) | 1
+                  for p in (3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71):
+                      if n % p == 0:
+                          break
+                  else:
+                      d, s = n - 1, 0
+                      while d % 2 == 0:
+                          d //= 2
+                          s += 1
+                      ok = True
+                      for _ in range(24):
+                          a = rng.randrange(2, n - 1)
+                          x = pow(a, d, n)
+                          if x == 1 or x == n - 1:
+                              continue
+                          for _ in range(s - 1):
+                              x = (x * x) % n
+                              if x == n - 1:
+                                  break
+                          else:
+                              ok = False
+                              break
+                      if ok:
+                          return n
+
+          def der_len(n):
+              if n < 0x80:
+                  return bytes([n])
+              b = n.to_bytes((n.bit_length() + 7) // 8, 'big')
+              return bytes([0x80 | len(b)]) + b
+
+          def der_tlv(tag, body):
+              return bytes([tag]) + der_len(len(body)) + body
+
+          def der_int(n):
+              b = n.to_bytes(max(1, (n.bit_length() + 7) // 8), 'big')
+              if b[0] & 0x80:
+                  b = b'\x00' + b
+              return der_tlv(0x02, b)
+
+          def der_seq(items):
+              return der_tlv(0x30, b''.join(items))
+
+          def der_set(items):
+              return der_tlv(0x31, b''.join(items))
+
+          def der_oid(oid_str):
+              parts = [int(x) for x in oid_str.split('.')]
+              out = bytearray([parts[0] * 40 + parts[1]])
+              for p in parts[2:]:
+                  if p == 0:
+                      out.append(0)
+                  else:
+                      chunks = []
+                      while p:
+                          chunks.append(p & 0x7F)
+                          p >>= 7
+                      for i in range(len(chunks) - 1, -1, -1):
+                          out.append(chunks[i] | (0x80 if i > 0 else 0))
+              return der_tlv(0x06, bytes(out))
+
+          def der_bitstring(data):
+              return der_tlv(0x03, b'\x00' + data)
+
+          def rdn(oid, val):
+              return der_set([der_seq([der_oid(oid), der_tlv(0x0C, val.encode('utf-8'))])])
+
+          seed = hashlib.sha256(b"kishore1101981/PayPannu:com.aistudio.quickpocket.kpwrmn:debug-v1").digest()
+          rng = random.Random(seed)
+          p = gen_prime(1024, rng)
+          q = gen_prime(1024, rng)
+          if p < q:
+              p, q = q, p
+          n = p * q
+          e = 65537
+          phi = (p - 1) * (q - 1)
+          d = pow(e, -1, phi)
+          dp = d % (p - 1)
+          dq = d % (q - 1)
+          qi = pow(q, -1, p)
+          pkcs1 = der_seq([der_int(0), der_int(n), der_int(e), der_int(d), der_int(p), der_int(q), der_int(dp), der_int(dq), der_int(qi)])
+          rsa_pub = der_seq([der_int(n), der_int(e)])
+          alg_rsa = der_seq([der_oid("1.2.840.113549.1.1.1"), b'\x05\x00'])
+          alg_sig = der_seq([der_oid("1.2.840.113549.1.1.11"), b'\x05\x00'])
+          spki = der_seq([alg_rsa, der_bitstring(rsa_pub)])
+          name = der_seq([rdn("2.5.4.6", "US"), rdn("2.5.4.10", "Android"), rdn("2.5.4.3", "Android Debug")])
+          validity = der_seq([der_tlv(0x17, b"260101000000Z"), der_tlv(0x18, b"20540101000000Z")])
+          tbs = der_seq([
+              der_tlv(0xA0, der_int(2)),
+              der_int(0x41505031),
+              alg_sig,
+              name,
+              validity,
+              name,
+              spki,
+          ])
+          digest_info = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(tbs).digest()
+          k = 256
+          em = b'\x00\x01' + (b'\xff' * (k - len(digest_info) - 3)) + b'\x00' + digest_info
+          sig = pow(int.from_bytes(em, 'big'), d, n).to_bytes(k, 'big')
+          cert_der = der_seq([tbs, alg_sig, der_bitstring(sig)])
+          with tempfile.TemporaryDirectory() as td:
+              kp = os.path.join(td, "k.pem")
+              cp = os.path.join(td, "c.pem")
+              with open(kp, "w") as f:
+                  hdr = "-----BEGIN RSA " + "PRIVATE KEY-----"
+                  ftr = "-----END RSA " + "PRIVATE KEY-----"
+                  f.write(f"{hdr}\n{base64.encodebytes(pkcs1).decode()}{ftr}\n")
+              with open(cp, "w") as f:
+                  f.write("-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(cert_der).decode() + "-----END CERTIFICATE-----\n")
+              subprocess.run([
+                  "openssl", "pkcs12", "-export", "-in", cp, "-inkey", kp,
+                  "-name", "androiddebugkey", "-out", "debug.keystore", "-passout", "pass:android"
+              ], check=True)
+          PY
             fi
           fi
 

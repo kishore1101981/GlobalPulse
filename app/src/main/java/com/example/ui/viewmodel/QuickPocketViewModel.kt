@@ -396,7 +396,8 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             host.equals("mode", ignoreCase = true) -> {
                 val modeKey = uri.pathSegments.firstOrNull()
                 if (modeKey.equals("update", ignoreCase = true)) {
-                    openUpdateScreenFromNotification()
+                    val autoInstall = uri.getQueryParameter("auto") == "1"
+                    openUpdateScreenFromNotification(autoInstall = autoInstall)
                 } else {
                     selectMode(AppMode.fromKey(modeKey))
                 }
@@ -436,10 +437,14 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    private fun openUpdateScreenFromNotification() {
-        val cached = _uiState.value.availableRelease
-        if (cached != null) {
+    private fun openUpdateScreenFromNotification(autoInstall: Boolean = false) {
+        val cachedRelease = _uiState.value.availableRelease
+        if (cachedRelease != null) {
             _uiState.update { it.copy(isUpdateScreenVisible = true) }
+            if (autoInstall && _uiState.value.updateStage !is AppUpdateStage.Downloading) {
+                startDownloadAndInstall(cachedRelease)
+                return
+            }
         }
         viewModelScope.launch {
             val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
@@ -451,7 +456,10 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                         updateStage = if (state.updateStage is AppUpdateStage.Downloading) state.updateStage else AppUpdateStage.Ready
                     )
                 }
-            } else if (cached == null) {
+                if (autoInstall && _uiState.value.updateStage !is AppUpdateStage.Downloading) {
+                    startDownloadAndInstall(newer)
+                }
+            } else if (cachedRelease == null) {
                 _events.tryEmit(UiEvent.Toast("You're already on the latest version"))
             }
         }
@@ -462,45 +470,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val release = state.availableRelease ?: return
         when (val stage = state.updateStage) {
             is AppUpdateStage.Ready, is AppUpdateStage.Error -> {
-                if (!release.isDirectApk) {
-                    AppUpdateNotifier.openInBrowser(getApplication(), release.downloadUrl)
-                    return
-                }
-                viewModelScope.launch {
-                    _uiState.update {
-                        it.copy(updateStage = AppUpdateStage.Downloading(0L, release.assetSizeBytes))
-                    }
-                    val result = AppUpdateNotifier.downloadApk(
-                        context = getApplication(),
-                        release = release,
-                        onProgress = { downloaded, total ->
-                            _uiState.update {
-                                it.copy(updateStage = AppUpdateStage.Downloading(downloaded, total))
-                            }
-                        }
-                    )
-                    result.onSuccess { apkFile ->
-                        if (AppUpdateNotifier.canInstallPackages(getApplication())) {
-                            _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(apkFile)) }
-                            val launched = AppUpdateNotifier.launchApkInstaller(getApplication(), apkFile)
-                            if (!launched) {
-                                _uiState.update {
-                                    it.copy(updateStage = AppUpdateStage.Error("Could not launch installer — try Download in browser"))
-                                }
-                            }
-                        } else {
-                            _uiState.update { it.copy(updateStage = AppUpdateStage.PermissionRequired(apkFile)) }
-                        }
-                    }.onFailure { err ->
-                        _uiState.update {
-                            it.copy(
-                                updateStage = AppUpdateStage.Error(
-                                    err.localizedMessage ?: "Check your connection and retry"
-                                )
-                            )
-                        }
-                    }
-                }
+                startDownloadAndInstall(release)
             }
             is AppUpdateStage.PermissionRequired -> {
                 if (AppUpdateNotifier.canInstallPackages(getApplication())) {
@@ -524,6 +494,58 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             is AppUpdateStage.Downloading -> Unit
+        }
+    }
+
+    private fun startDownloadAndInstall(release: AppUpdateNotifier.ReleaseInfo) {
+        if (!release.isDirectApk) {
+            AppUpdateNotifier.openInBrowser(getApplication(), release.downloadUrl)
+            return
+        }
+        val cachedApk = AppUpdateNotifier.getCachedApkIfValid(getApplication(), release)
+        if (cachedApk != null) {
+            proceedToSystemInstaller(cachedApk)
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(updateStage = AppUpdateStage.Downloading(0L, release.assetSizeBytes))
+            }
+            val result = AppUpdateNotifier.downloadApk(
+                context = getApplication(),
+                release = release,
+                onProgress = { downloaded, total ->
+                    _uiState.update {
+                        it.copy(updateStage = AppUpdateStage.Downloading(downloaded, total))
+                    }
+                }
+            )
+            result.onSuccess { apkFile ->
+                proceedToSystemInstaller(apkFile)
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updateStage = AppUpdateStage.Error(
+                            err.localizedMessage ?: "Check your connection and retry"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun proceedToSystemInstaller(apkFile: java.io.File) {
+        if (AppUpdateNotifier.canInstallPackages(getApplication())) {
+            _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(apkFile)) }
+            val launched = AppUpdateNotifier.launchApkInstaller(getApplication(), apkFile)
+            if (!launched) {
+                _uiState.update {
+                    it.copy(updateStage = AppUpdateStage.Error("Could not launch installer — try Download in browser"))
+                }
+            }
+        } else {
+            _uiState.update { it.copy(updateStage = AppUpdateStage.PermissionRequired(apkFile)) }
+            AppUpdateNotifier.openInstallPermissionSettings(getApplication())
         }
     }
 

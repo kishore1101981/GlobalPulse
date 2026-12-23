@@ -2,6 +2,11 @@
 
 All notable changes to **PayPannu** are documented in this file.
 
+## v1.0.6 (2026-12-23)
+- Fixed GitHub Release **"App not installed"** errors permanently by ensuring every CI build uses a consistent signing certificate even without repository secrets.
+- Added OS-managed **JobScheduler** (`UpdateCheckJobService`) every 15 minutes when online so automatic update notifications appear reliably even when the app is closed.
+- Tapping an update notification now automatically downloads (or reuses cached APK) and opens Android's **system install popup** directly.
+
 ## v1.0.5 (2026-12-23)
 - Fixed GitHub Releases missing release notes (`body_path` instead of `body_file` in CI workflow) so "What's new" and notification previews populate cleanly.
 - Fixed update parser showing literal `"null"` when a GitHub Release has an empty body.

@@ -4,6 +4,9 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,14 +38,18 @@ object AppUpdateNotifier {
 
     const val ACTION_CHECK_UPDATE = "com.example.action.CHECK_APP_UPDATE"
     const val DEEP_LINK_UPDATE = "quickpocket://mode/update"
+    const val DEEP_LINK_UPDATE_INSTALL = "quickpocket://mode/update?auto=1"
     private const val CHANNEL_ID = "paypannu_app_updates"
     private const val NOTIFICATION_ID = 9901
     private const val REQUEST_CODE_ALARM = 9902
+    private const val REQUEST_CODE_INSTALL_ACTION = 9903
+    private const val JOB_ID_UPDATE_CHECK = 9904
     private const val PREFS_NAME = "paypannu_update_prefs"
     private const val KEY_LAST_NOTIFIED_TAG = "last_notified_tag"
     private const val KEY_LAST_CHECK_MS = "last_check_ms"
-    private const val RESUME_CHECK_COOLDOWN_MS = 2 * 60 * 1000L
-    private const val PERIODIC_INTERVAL_MS = AlarmManager.INTERVAL_HALF_HOUR
+    private const val RESUME_CHECK_COOLDOWN_MS = 45 * 1000L
+    private const val PERIODIC_INTERVAL_MS = 15 * 60 * 1000L
+    private const val MIN_VALID_APK_BYTES = 100_000L
     private const val LATEST_RELEASE_API =
         "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest"
     private const val TAG = "AppUpdateNotifier"
@@ -60,6 +67,7 @@ object AppUpdateNotifier {
     )
 
     fun schedulePeriodicChecks(context: Context, forceReschedule: Boolean = false) {
+        scheduleJobCheck(context, forceReschedule)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, AppUpdateReceiver::class.java).apply {
             action = ACTION_CHECK_UPDATE
@@ -88,6 +96,21 @@ object AppUpdateNotifier {
         )
     }
 
+    private fun scheduleJobCheck(context: Context, forceReschedule: Boolean) {
+        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+        val existing = scheduler.allPendingJobs.any { it.id == JOB_ID_UPDATE_CHECK }
+        if (existing && !forceReschedule) return
+        val job = JobInfo.Builder(
+            JOB_ID_UPDATE_CHECK,
+            ComponentName(context, UpdateCheckJobService::class.java)
+        )
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPeriodic(PERIODIC_INTERVAL_MS)
+            .setPersisted(true)
+            .build()
+        runCatching { scheduler.schedule(job) }
+    }
+
     fun shouldRunResumeCheck(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastCheck = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
@@ -103,6 +126,11 @@ object AppUpdateNotifier {
                 return@withContext null
             }
 
+            // Wait until the APK asset is attached before marking notified or posting the alert
+            if (!release.isDirectApk) {
+                return@withContext release
+            }
+
             val alreadyNotified = prefs.getString(KEY_LAST_NOTIFIED_TAG, null)
             if (!forceCheck && alreadyNotified.equals(release.tagName, ignoreCase = true)) {
                 return@withContext release
@@ -114,15 +142,29 @@ object AppUpdateNotifier {
             release
         }
 
+    fun getCachedApkIfValid(context: Context, release: ReleaseInfo): File? {
+        if (!release.isDirectApk) return null
+        val updatesDir = File(context.cacheDir, "updates")
+        val safeTag = release.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val file = File(updatesDir, "PayPannu-$safeTag.apk")
+        if (!file.exists() || !file.isFile) return null
+        val len = file.length()
+        if (len < MIN_VALID_APK_BYTES) return null
+        if (release.assetSizeBytes > 0L && len != release.assetSizeBytes) return null
+        return file
+    }
+
     fun fetchLatestRelease(): ReleaseInfo? {
         var connection: HttpURLConnection? = null
         return try {
             val url = URL(LATEST_RELEASE_API)
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
+                useCaches = false
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("Cache-Control", "no-cache")
                 setRequestProperty("User-Agent", "PayPannu-Android/${BuildConfig.VERSION_NAME}")
             }
             if (connection.responseCode !in 200..299) {
@@ -339,6 +381,7 @@ object AppUpdateNotifier {
     }
 
     fun launchApkInstaller(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists() || apkFile.length() < MIN_VALID_APK_BYTES) return false
         return runCatching {
             val uri = FileProvider.getUriForFile(
                 context,
@@ -414,7 +457,7 @@ object AppUpdateNotifier {
         ensureChannel(context)
         val openIntent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
-            data = Uri.parse(DEEP_LINK_UPDATE)
+            data = Uri.parse(DEEP_LINK_UPDATE_INSTALL)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val contentPendingIntent = PendingIntent.getActivity(
@@ -423,10 +466,21 @@ object AppUpdateNotifier {
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val installActionIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(DEEP_LINK_UPDATE_INSTALL)
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val installPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_INSTALL_ACTION,
+            installActionIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val sizeText = formatMegabytes(release.assetSizeBytes).takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
         val message = release.notes.ifBlank {
-            "Tap to review what's new and update PayPannu$sizeText right inside the app."
+            "Tap to download & open the install popup for PayPannu$sizeText."
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -436,6 +490,7 @@ object AppUpdateNotifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentPendingIntent)
+            .addAction(0, "Install update", installPendingIntent)
             .setAutoCancel(true)
             .build()
 

@@ -1,5 +1,7 @@
 package com.example
 
+import android.app.job.JobScheduler
+import androidx.test.core.app.ApplicationProvider
 import com.example.update.AppUpdateNotifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -103,6 +106,37 @@ class AppUpdateNotifierTest {
         assertNotNull(release)
         assertEquals("", release!!.notes)
         assertTrue(release.changelogItems.isEmpty())
+    }
+
+    @Test
+    fun getCachedApkIfValidRequiresDirectApkAndMatchingSize() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val updatesDir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val apkFile = File(updatesDir, "PayPannu-v1.0.6.apk")
+        apkFile.writeBytes(ByteArray(120_000) { 1 })
+
+        val matching = AppUpdateNotifier.ReleaseInfo(
+            tagName = "v1.0.6",
+            htmlUrl = "https://example.com",
+            downloadUrl = "https://example.com/app.apk",
+            notes = "",
+            assetSizeBytes = 120_000L,
+            isDirectApk = true
+        )
+        assertNotNull(AppUpdateNotifier.getCachedApkIfValid(ctx, matching))
+
+        val mismatched = matching.copy(assetSizeBytes = 250_000L)
+        assertNull(AppUpdateNotifier.getCachedApkIfValid(ctx, mismatched))
+        apkFile.delete()
+    }
+
+    @Test
+    fun schedulePeriodicChecksRegistersJobSchedulerJob() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AppUpdateNotifier.schedulePeriodicChecks(ctx, forceReschedule = true)
+        val scheduler = ctx.getSystemService(JobScheduler::class.java)
+        assertNotNull(scheduler)
+        assertTrue(scheduler!!.allPendingJobs.isNotEmpty())
     }
 
     @Test
