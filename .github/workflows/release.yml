@@ -85,8 +85,9 @@ jobs:
             echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "USE_STABLE_DEBUG_RESIGN=false" >> "$GITHUB_ENV"
           else
-            echo "::notice::No release keystore secrets set — generating temporary CI keystore so R8 release build still runs."
+            echo "::notice::No release keystore secrets set — building with temp key, then re-signing with stable debug.keystore so updates install cleanly."
             TEMP_PASS="ci-temp-paypannu"
             keytool -genkeypair -v \
               -keystore ci-upload-key.jks \
@@ -100,12 +101,13 @@ jobs:
             echo "KEYSTORE_PATH=$(pwd)/ci-upload-key.jks" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "USE_STABLE_DEBUG_RESIGN=true" >> "$GITHUB_ENV"
           fi
 
       - name: Build minified release APK
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Locate built APK and check size
+      - name: Locate built APK, ensure stable signing & check size
         id: apk_check
         run: |
           APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1 || true)
@@ -114,6 +116,67 @@ jobs:
             exit 1
           fi
           echo "Found APK: $APK_PATH"
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          ZIPALIGN="$(find "$SDK_ROOT/build-tools" -name zipalign -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
+
+          if [ "${USE_STABLE_DEBUG_RESIGN:-false}" = "true" ]; then
+            echo "Re-signing release APK with consistent repo debug.keystore so future GitHub updates install cleanly..."
+            UNSIGNED_APK="$(dirname "$APK_PATH")/app-release-unsigned.apk"
+            ALIGNED_APK="$(dirname "$APK_PATH")/app-release-aligned.apk"
+            SIGNED_APK="$(dirname "$APK_PATH")/app-release-signed.apk"
+
+            cp "$APK_PATH" "$UNSIGNED_APK"
+            # Remove temporary CI v1 signature files before re-signing
+            python3 -c '
+          import sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          skip_ext = (".SF", ".RSA", ".DSA", ".EC")
+          with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(dst, "w") as zout:
+              for item in zin.infolist():
+                  name = item.filename
+                  if name.startswith("META-INF/") and (name.upper().endswith(skip_ext) or name.upper() == "META-INF/MANIFEST.MF"):
+                      continue
+                  data = zin.read(name)
+                  zout.writestr(item, data)
+          ' "$UNSIGNED_APK" "$ALIGNED_APK.tmp"
+
+            if [ -n "$ZIPALIGN" ]; then
+              "$ZIPALIGN" -f -p 4 "$ALIGNED_APK.tmp" "$ALIGNED_APK"
+              rm -f "$ALIGNED_APK.tmp"
+            else
+              mv "$ALIGNED_APK.tmp" "$ALIGNED_APK"
+            fi
+
+            "$APKSIGNER" sign \
+              --ks debug.keystore \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$SIGNED_APK" \
+              "$ALIGNED_APK"
+
+            mv "$SIGNED_APK" "$APK_PATH"
+            rm -f "$UNSIGNED_APK" "$ALIGNED_APK"
+          fi
+
+          echo "Verifying APK signature..."
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+
+          if [ -n "$ZIPALIGN" ]; then
+            echo "Verifying zip alignment..."
+            "$ZIPALIGN" -c 4 "$APK_PATH"
+          fi
+
           APK_SIZE_BYTES=$(stat -c%s "$APK_PATH")
           APK_SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $APK_SIZE_BYTES/1048576}")
           echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
