@@ -209,7 +209,7 @@ fun AppUpdateScreen(
                         letterColor = Color.White,
                         accentStart = accent,
                         accentEnd = accentSecondary,
-                        modifier = Modifier.size(width = 30.dp, height = 19.dp)
+                        modifier = Modifier.size(width = 33.dp, height = 18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -650,7 +650,7 @@ private fun OrbitalLogoHero(
                 letterColor = Color.White,
                 accentStart = accentStart,
                 accentEnd = accentEnd,
-                modifier = Modifier.size(width = 62.dp, height = 39.dp)
+                modifier = Modifier.size(width = 66.dp, height = 36.dp)
             )
         }
     }
