@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.ui.theme.AppThemeOption
 import kotlinx.coroutines.launch
 
@@ -137,16 +141,16 @@ fun BrandHeaderBar(
                 )
             )
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             // Full-width responsive flat-vector P-₹-P logo & PayPannu wordmark (3-tap Tanglish Easter egg)
             BoxWithConstraints(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -245,6 +249,40 @@ fun BrandHeaderBar(
                         }
                     }
                 }
+            }
+
+            // Subtle top-right app version badge
+            val versionPillShape = RoundedCornerShape(percent = 50)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(versionPillShape)
+                    .background(
+                        animatedAccent.copy(alpha = if (themeOption.isLight) 0.12f else 0.16f)
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = animatedAccent.copy(alpha = if (themeOption.isLight) 0.35f else 0.42f),
+                        shape = versionPillShape
+                    )
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                    .testTag("app_version_badge")
+                    .semantics {
+                        contentDescription = "App version ${BuildConfig.VERSION_NAME}"
+                    }
+            ) {
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.4.sp
+                    ),
+                    color = animatedLetter.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 

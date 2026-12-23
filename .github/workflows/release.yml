@@ -131,18 +131,36 @@ jobs:
           path: ${{ steps.apk_check.outputs.apk_path }}
           retention-days: 14
 
+      - name: Resolve release version tag
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+          else
+            APP_VERSION=$(sed -n 's/.*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+            if [ -z "$APP_VERSION" ]; then
+              echo "::error::Could not determine versionName from app/build.gradle.kts"
+              exit 1
+            fi
+            RELEASE_TAG="v${APP_VERSION}"
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $RELEASE_TAG"
+
       - name: Generate structured Changelog
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         id: changelog
         run: |
-          CURRENT_TAG="${GITHUB_REF#refs/tags/}"
-          PREV_TAG=$(git describe --tags --abbrev=0 "${CURRENT_TAG}^" 2>/dev/null || true)
+          CURRENT_TAG="${{ steps.version.outputs.tag }}"
+          TARGET_REF="HEAD"
+          PREV_TAG=$(git tag --sort=-v:refname | grep -E '^v[0-9]' | grep -vx "$CURRENT_TAG" | head -n 1 || true)
 
           if [ -n "$PREV_TAG" ]; then
-            RANGE="${PREV_TAG}..${CURRENT_TAG}"
+            RANGE="${PREV_TAG}..${TARGET_REF}"
             COMPARE_LINE="**Full Changelog:** ${PREV_TAG}...${CURRENT_TAG}"
           else
-            RANGE="${CURRENT_TAG}"
+            RANGE="${TARGET_REF}"
             COMPARE_LINE="**Initial Release:** ${CURRENT_TAG}"
           fi
 
@@ -182,13 +200,16 @@ jobs:
           cat RELEASE_NOTES.md
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
-          name: "PayPannu ${{ github.ref_name }}"
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: "PayPannu ${{ steps.version.outputs.tag }}"
           body_file: RELEASE_NOTES.md
           files: ${{ steps.apk_check.outputs.apk_path }}
           draft: false
           prerelease: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
