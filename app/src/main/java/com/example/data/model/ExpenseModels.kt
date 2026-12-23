@@ -266,9 +266,33 @@ object GroupInviteCodec {
         return "QP1|$safeName|${group.currency}|$safeMembers|${group.joinCode}|${group.emoji}"
     }
 
+    const val JOIN_LINK_BASE = "https://paypannu.app/join?code="
+
+    fun buildJoinLink(group: GroupEntity): String {
+        val encoded = java.net.URLEncoder.encode(encodeInvite(group), "UTF-8")
+        return "$JOIN_LINK_BASE$encoded"
+    }
+
     fun parseJoinInput(rawInput: String, fallbackCurrency: String): GroupEntity? {
-        val clean = rawInput.trim()
+        var clean = rawInput.trim()
         if (clean.isEmpty()) return null
+
+        // Unwrap shareable https://paypannu.app/join?code=... or quickpocket://join?code=... links
+        if (clean.startsWith("http://", ignoreCase = true) ||
+            clean.startsWith("https://", ignoreCase = true) ||
+            clean.startsWith("quickpocket://", ignoreCase = true)
+        ) {
+            val queryPart = clean.substringAfter("?", "")
+            val codeParam = queryPart.split("&")
+                .firstOrNull { it.startsWith("code=", ignoreCase = true) }
+                ?.substringAfter("=")
+                .orEmpty()
+            if (codeParam.isNotEmpty()) {
+                clean = runCatching { java.net.URLDecoder.decode(codeParam, "UTF-8") }
+                    .getOrDefault(codeParam)
+                    .trim()
+            }
+        }
 
         // Full shareable payload pasted from friend's message or QR scan
         if (clean.startsWith("QP1|")) {
@@ -334,7 +358,8 @@ data class LanguageOption(
             LanguageOption("it", "Italian", "IT", "it-IT"),
             LanguageOption("ko", "Korean", "KO", "ko-KR"),
             LanguageOption("zh", "Chinese", "ZH", "zh-CN"),
-            LanguageOption("pt", "Portuguese", "PT", "pt-PT")
+            LanguageOption("pt", "Portuguese", "PT", "pt-PT"),
+            LanguageOption("th", "Thai", "TH", "th-TH")
         )
 
         fun byCode(code: String): LanguageOption =

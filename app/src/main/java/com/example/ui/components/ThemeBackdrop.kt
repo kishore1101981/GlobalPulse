@@ -117,22 +117,31 @@ fun ThemeAnimatedBackdrop(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (themeOption) {
-                AppThemeOption.SAPPHIRE -> drawAndromedaOrbit(
+                AppThemeOption.SAPPHIRE,
+                AppThemeOption.SMC,
+                AppThemeOption.SOMBRERO -> drawAndromedaOrbit(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppThemeOption.AQUA -> drawAuroraRibbons(
+                AppThemeOption.AQUA,
+                AppThemeOption.DRACO,
+                AppThemeOption.SCULPTOR -> drawAuroraRibbons(
                     glowA, glowB, glowC, starColor, orbitProgress, driftProgress, pulseProgress, stars
                 )
-                AppThemeOption.VIOLET -> drawOrionConstellation(
+                AppThemeOption.VIOLET,
+                AppThemeOption.CARINA,
+                AppThemeOption.URSA_MINOR -> drawOrionConstellation(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppThemeOption.SUNSET -> drawSolarFlareEmbers(
+                AppThemeOption.SUNSET,
+                AppThemeOption.CANIS_MAJOR,
+                AppThemeOption.FORNAX -> drawSolarFlareEmbers(
                     glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress
                 )
                 AppThemeOption.DAYLIGHT -> drawMilkyWayMist(
                     glowA, glowB, glowC, orbitProgress, pulseProgress
                 )
-                AppThemeOption.DYNAMIC -> drawDynamicWaves(
+                AppThemeOption.DYNAMIC,
+                AppThemeOption.BARNARDS -> drawDynamicWaves(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
                 AppThemeOption.MACHA_GOLD -> drawSupernovaGold(

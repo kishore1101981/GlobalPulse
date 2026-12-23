@@ -42,7 +42,7 @@
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.QuickPocket">
-            <!-- Deep links from Jetpack Glance home-screen widget -->
+            <!-- Deep links from Jetpack Glance home-screen widget & update notifications -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -50,6 +50,24 @@
                 <data
                     android:scheme="quickpocket"
                     android:host="mode" />
+            </intent-filter>
+            <!-- Shareable Group Join links -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="quickpocket"
+                    android:host="join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="paypannu.app"
+                    android:pathPrefix="/join" />
             </intent-filter>
         </activity>
 

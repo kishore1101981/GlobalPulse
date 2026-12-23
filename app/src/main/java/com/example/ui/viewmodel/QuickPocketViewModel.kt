@@ -98,7 +98,10 @@ data class QuickPocketUiState(
     // In-app update experience
     val availableRelease: AppUpdateNotifier.ReleaseInfo? = null,
     val isUpdateScreenVisible: Boolean = false,
-    val updateStage: AppUpdateStage = AppUpdateStage.Ready
+    val updateStage: AppUpdateStage = AppUpdateStage.Ready,
+    val isCheckingUpdates: Boolean = false,
+    val easterEggMessage: String? = null,
+    val prefillJoinInput: String = ""
 ) {
     val activeGroup: GroupEntity?
         get() = groups.firstOrNull { it.id == activeGroupId } ?: groups.firstOrNull()
@@ -207,6 +210,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var translateDebounceJob: Job? = null
+    private var easterEggClearJob: Job? = null
     private var lastEasterEggIndex: Int = -1
 
     init {
@@ -309,6 +313,12 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun selectTheme(option: AppThemeOption) {
+        viewModelScope.launch {
+            repository.setAppTheme(option.id)
+        }
+    }
+
     fun onBrandLogoTap() {
         val current = _uiState.value
         val nextTap = current.logoTapCount + 1
@@ -322,23 +332,36 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val nextTheme = pool[(currentIndex + 1) % pool.size]
 
         if (isEasterEggTap) {
-            _uiState.update { it.copy(logoTapCount = 0, logoTapTarget = 3) }
             val (chosenIndex, line) = TanglishEasterEggs.pickNext(lastEasterEggIndex)
             lastEasterEggIndex = chosenIndex
+            _uiState.update {
+                it.copy(
+                    logoTapCount = 0,
+                    logoTapTarget = 3,
+                    easterEggMessage = line
+                )
+            }
+            easterEggClearJob?.cancel()
+            easterEggClearJob = viewModelScope.launch {
+                delay(4_500L)
+                _uiState.update { it.copy(easterEggMessage = null) }
+            }
             viewModelScope.launch {
                 val firstUnlock = !_uiState.value.isSecretThemeUnlocked
                 repository.unlockSecretTheme()
                 val appliedTheme = if (firstUnlock) AppThemeOption.MACHA_GOLD else nextTheme
                 repository.setAppTheme(appliedTheme.id)
-                _events.tryEmit(UiEvent.HapticConfirm)
-                val prefix = if (firstUnlock) "🎉" else "✨"
-                _events.tryEmit(UiEvent.Toast("$prefix ${appliedTheme.displayName} • $line"))
             }
         } else {
-            _uiState.update { it.copy(logoTapCount = nextTap) }
+            easterEggClearJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    logoTapCount = nextTap,
+                    easterEggMessage = null
+                )
+            }
             viewModelScope.launch {
                 repository.setAppTheme(nextTheme.id)
-                _events.tryEmit(UiEvent.Toast("${nextTheme.launcherLabel} • ${nextTheme.displayName}"))
             }
         }
     }
@@ -366,13 +389,49 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun handleDeepLink(uri: Uri?) {
-        val host = uri?.host ?: return
-        if (host.equals("mode", ignoreCase = true)) {
-            val modeKey = uri.pathSegments.firstOrNull()
-            if (modeKey.equals("update", ignoreCase = true)) {
-                openUpdateScreenFromNotification()
+        if (uri == null) return
+        val host = uri.host ?: return
+        val path = uri.path.orEmpty()
+        when {
+            host.equals("mode", ignoreCase = true) -> {
+                val modeKey = uri.pathSegments.firstOrNull()
+                if (modeKey.equals("update", ignoreCase = true)) {
+                    openUpdateScreenFromNotification()
+                } else {
+                    selectMode(AppMode.fromKey(modeKey))
+                }
+            }
+            host.equals("join", ignoreCase = true) ||
+                (host.equals("paypannu.app", ignoreCase = true) && path.startsWith("/join", ignoreCase = true)) -> {
+                val codeParam = uri.getQueryParameter("code").orEmpty().ifBlank { uri.toString() }
+                _uiState.update {
+                    it.copy(
+                        activeMode = AppMode.GROUPS,
+                        prefillJoinInput = codeParam,
+                        isJoinGroupDialogVisible = true
+                    )
+                }
+            }
+        }
+    }
+
+    fun checkForUpdatesManually() {
+        if (_uiState.value.isCheckingUpdates) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdates = true) }
+            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            _uiState.update { it.copy(isCheckingUpdates = false) }
+            if (newer != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        availableRelease = newer,
+                        isSettingsDialogVisible = false,
+                        isUpdateScreenVisible = true,
+                        updateStage = AppUpdateStage.Ready
+                    )
+                }
             } else {
-                selectMode(AppMode.fromKey(modeKey))
+                _events.tryEmit(UiEvent.Toast("PayPannu v${com.example.BuildConfig.VERSION_NAME} is up to date"))
             }
         }
     }
@@ -526,7 +585,12 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setJoinGroupDialogVisible(visible: Boolean) {
-        _uiState.update { it.copy(isJoinGroupDialogVisible = visible) }
+        _uiState.update {
+            it.copy(
+                isJoinGroupDialogVisible = visible,
+                prefillJoinInput = if (visible) it.prefillJoinInput else ""
+            )
+        }
     }
 
     fun createGroup(

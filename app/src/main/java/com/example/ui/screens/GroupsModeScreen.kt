@@ -273,20 +273,21 @@ fun GroupsModeScreen(
                                 if (!group.isPersonal) {
                                     IconButton(
                                         onClick = {
-                                            val invite = GroupInviteCodec.encodeInvite(group)
+                                            val joinLink = GroupInviteCodec.buildJoinLink(group)
                                             val shareText = "Join my PayPannu group \"${group.name}\"!\n" +
-                                                "Code: ${group.joinCode}\n\n" +
-                                                "Or paste this invite inside PayPannu → Groups → Join:\n$invite"
+                                                "Tap this link to join:\n$joinLink\n\n" +
+                                                "Or enter code ${group.joinCode} inside PayPannu → Groups → Join."
                                             val intent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, shareText)
                                             }
-                                            context.startActivity(Intent.createChooser(intent, "Share Group Invite"))
-                                        }
+                                            context.startActivity(Intent.createChooser(intent, "Share Join Group Link"))
+                                        },
+                                        modifier = Modifier.testTag("share_join_link_${group.id}")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Share,
-                                            contentDescription = "Share invite code for ${group.name}",
+                                            contentDescription = "Share join link for ${group.name}",
                                             tint = MaterialTheme.colorScheme.tertiary
                                         )
                                     }
@@ -654,10 +655,11 @@ fun CreateGroupDialog(
  */
 @Composable
 fun JoinGroupDialog(
+    initialInput: String = "",
     onJoin: (inviteInput: String, memberName: String, email: String, whatsapp: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var input by remember { mutableStateOf("") }
+    var input by remember(initialInput) { mutableStateOf(initialInput) }
     var memberName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var whatsapp by remember { mutableStateOf("") }
@@ -678,15 +680,15 @@ fun JoinGroupDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Email and WhatsApp number are required for month-end PDF & Excel reports sent after 11:59 PM.",
+                    text = "Paste a join link or invite code. Email and WhatsApp are saved for month-end PDF & Excel reports.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("Invite code or payload *") },
-                    placeholder = { Text("QP-7K4M") },
+                    label = { Text("Join link or invite code *") },
+                    placeholder = { Text("QP-7K4M or link") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

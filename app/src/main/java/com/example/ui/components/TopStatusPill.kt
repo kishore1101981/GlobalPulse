@@ -192,7 +192,7 @@ fun TopStatusPill(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Change currency",
+                        contentDescription = "Open Settings and app details",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )

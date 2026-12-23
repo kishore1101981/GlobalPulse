@@ -14,8 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 /**
- * Curated Galaxy Glass themes bundled into PayPannu.
- * Each theme defines its cosmic nebula glows, starlight tint, and glass UI identity.
+ * Curated Local Group & neighboring Galaxy Glass themes bundled into PayPannu.
+ * Preserves all original theme IDs so existing saved user preferences remain compatible.
  */
 enum class AppThemeOption(
     val id: String,
@@ -36,8 +36,8 @@ enum class AppThemeOption(
 ) {
     SAPPHIRE(
         id = "sapphire",
-        displayName = "Andromeda Glass",
-        subtitle = "Cosmic sapphire & cyan nebula",
+        displayName = "Andromeda (M31)",
+        subtitle = "Closest major spiral · 2.5M ly",
         brandBadge = "ANDROMEDA",
         launcherLabel = "PayPannu",
         swatchPrimary = Color(0xFF57D7FF),
@@ -51,9 +51,9 @@ enum class AppThemeOption(
     ),
     AQUA(
         id = "aqua",
-        displayName = "Aurora Borealis",
-        subtitle = "Emerald & mint polar starlight",
-        brandBadge = "AURORA",
+        displayName = "Triangulum (M33)",
+        subtitle = "Emerald spiral neighbor · 2.7M ly",
+        brandBadge = "TRIANGULUM",
         launcherLabel = "PayPannu Aurora",
         swatchPrimary = Color(0xFF38F2C6),
         swatchSecondary = Color(0xFF60A5FA),
@@ -66,10 +66,10 @@ enum class AppThemeOption(
     ),
     VIOLET(
         id = "violet",
-        displayName = "Orion Nebula",
-        subtitle = "Deep indigo, violet & rose",
-        brandBadge = "ORION",
-        launcherLabel = "PayPannu Orion",
+        displayName = "Large Magellanic Cloud",
+        subtitle = "Milky Way satellite · 163k ly",
+        brandBadge = "LMC",
+        launcherLabel = "PayPannu LMC",
         swatchPrimary = Color(0xFFC09BFF),
         swatchSecondary = Color(0xFFFF7AC6),
         swatchBg = Color(0xFF0D0720),
@@ -79,11 +79,41 @@ enum class AppThemeOption(
         nebulaGlowB = Color(0xFFEC4899),
         nebulaGlowC = Color(0xFF38BDF8)
     ),
+    SMC(
+        id = "smc",
+        displayName = "Small Magellanic Cloud",
+        subtitle = "Misty lavender dwarf · 200k ly",
+        brandBadge = "SMC",
+        launcherLabel = "PayPannu SMC",
+        swatchPrimary = Color(0xFF93C5FD),
+        swatchSecondary = Color(0xFFD8B4FE),
+        swatchBg = Color(0xFF090B1E),
+        logoLetterColor = Color(0xFFF5F3FF),
+        logoAccentColor = Color(0xFF93C5FD),
+        nebulaGlowA = Color(0xFF6366F1),
+        nebulaGlowB = Color(0xFFC084FC),
+        nebulaGlowC = Color(0xFF7DD3FC)
+    ),
+    CANIS_MAJOR(
+        id = "canis_major",
+        displayName = "Canis Major Dwarf",
+        subtitle = "Nearest dwarf galaxy · 25k ly",
+        brandBadge = "CANIS MAJOR",
+        launcherLabel = "PayPannu Canis",
+        swatchPrimary = Color(0xFFFF8A65),
+        swatchSecondary = Color(0xFFE57373),
+        swatchBg = Color(0xFF16090B),
+        logoLetterColor = Color(0xFFFFF5F2),
+        logoAccentColor = Color(0xFFFF8A65),
+        nebulaGlowA = Color(0xFFEA580C),
+        nebulaGlowB = Color(0xFFBE123C),
+        nebulaGlowC = Color(0xFFFDBA74)
+    ),
     SUNSET(
         id = "sunset",
-        displayName = "Solar Flare",
-        subtitle = "Warm amber & crimson cosmos",
-        brandBadge = "SOLAR FLARE",
+        displayName = "Sagittarius Dwarf",
+        subtitle = "Orbiting dwarf stream · 65k ly",
+        brandBadge = "SAGITTARIUS",
         launcherLabel = "PayPannu Solar",
         swatchPrimary = Color(0xFFFFAE52),
         swatchSecondary = Color(0xFFFF6B81),
@@ -94,10 +124,115 @@ enum class AppThemeOption(
         nebulaGlowB = Color(0xFFE11D48),
         nebulaGlowC = Color(0xFFFACC15)
     ),
+    URSA_MINOR(
+        id = "ursa_minor",
+        displayName = "Ursa Minor Dwarf",
+        subtitle = "Polar ice-blue dwarf · 225k ly",
+        brandBadge = "URSA MINOR",
+        launcherLabel = "PayPannu Ursa",
+        swatchPrimary = Color(0xFF7DD3FC),
+        swatchSecondary = Color(0xFFE0F2FE),
+        swatchBg = Color(0xFF060E18),
+        logoLetterColor = Color(0xFFF0F9FF),
+        logoAccentColor = Color(0xFF7DD3FC),
+        nebulaGlowA = Color(0xFF0284C7),
+        nebulaGlowB = Color(0xFF38BDF8),
+        nebulaGlowC = Color(0xFFBAE6FD)
+    ),
+    DRACO(
+        id = "draco",
+        displayName = "Draco Dwarf",
+        subtitle = "Deep jade satellite · 260k ly",
+        brandBadge = "DRACO",
+        launcherLabel = "PayPannu Draco",
+        swatchPrimary = Color(0xFF4ADE80),
+        swatchSecondary = Color(0xFF2DD4BF),
+        swatchBg = Color(0xFF05130E),
+        logoLetterColor = Color(0xFFF0FDF4),
+        logoAccentColor = Color(0xFF4ADE80),
+        nebulaGlowA = Color(0xFF16A34A),
+        nebulaGlowB = Color(0xFF0D9488),
+        nebulaGlowC = Color(0xFF86EFAC)
+    ),
+    SCULPTOR(
+        id = "sculptor",
+        displayName = "Sculptor Dwarf",
+        subtitle = "Teal & copper neighbor · 290k ly",
+        brandBadge = "SCULPTOR",
+        launcherLabel = "PayPannu Sculptor",
+        swatchPrimary = Color(0xFF2DD4BF),
+        swatchSecondary = Color(0xFFFBBF24),
+        swatchBg = Color(0xFF061314),
+        logoLetterColor = Color(0xFFF0FDFA),
+        logoAccentColor = Color(0xFF2DD4BF),
+        nebulaGlowA = Color(0xFF0F766E),
+        nebulaGlowB = Color(0xFFD97706),
+        nebulaGlowC = Color(0xFF5EEAD4)
+    ),
+    CARINA(
+        id = "carina",
+        displayName = "Carina Dwarf",
+        subtitle = "Rose-violet satellite · 330k ly",
+        brandBadge = "CARINA",
+        launcherLabel = "PayPannu Carina",
+        swatchPrimary = Color(0xFFF472B6),
+        swatchSecondary = Color(0xFFA78BFA),
+        swatchBg = Color(0xFF160814),
+        logoLetterColor = Color(0xFFFDF2F8),
+        logoAccentColor = Color(0xFFF472B6),
+        nebulaGlowA = Color(0xFFDB2777),
+        nebulaGlowB = Color(0xFF7C3AED),
+        nebulaGlowC = Color(0xFFF9A8D4)
+    ),
+    FORNAX(
+        id = "fornax",
+        displayName = "Fornax Dwarf",
+        subtitle = "Desert gold dwarf · 460k ly",
+        brandBadge = "FORNAX",
+        launcherLabel = "PayPannu Fornax",
+        swatchPrimary = Color(0xFFFCD34D),
+        swatchSecondary = Color(0xFFFB923C),
+        swatchBg = Color(0xFF150F06),
+        logoLetterColor = Color(0xFFFFFBEB),
+        logoAccentColor = Color(0xFFFCD34D),
+        nebulaGlowA = Color(0xFFD97706),
+        nebulaGlowB = Color(0xFFB45309),
+        nebulaGlowC = Color(0xFFFDE68A)
+    ),
+    BARNARDS(
+        id = "barnards",
+        displayName = "Barnard's Galaxy",
+        subtitle = "Irregular lime dwarf · 1.6M ly",
+        brandBadge = "BARNARD",
+        launcherLabel = "PayPannu Barnard",
+        swatchPrimary = Color(0xFFA3E635),
+        swatchSecondary = Color(0xFF38BDF8),
+        swatchBg = Color(0xFF0A120A),
+        logoLetterColor = Color(0xFFF7FEE7),
+        logoAccentColor = Color(0xFFA3E635),
+        nebulaGlowA = Color(0xFF65A30D),
+        nebulaGlowB = Color(0xFF0284C7),
+        nebulaGlowC = Color(0xFFBEF264)
+    ),
+    SOMBRERO(
+        id = "sombrero",
+        displayName = "Sombrero (M104)",
+        subtitle = "Indigo & molten gold · 29M ly",
+        brandBadge = "SOMBRERO",
+        launcherLabel = "PayPannu M104",
+        swatchPrimary = Color(0xFFEAB308),
+        swatchSecondary = Color(0xFF818CF8),
+        swatchBg = Color(0xFF08091A),
+        logoLetterColor = Color(0xFFFEFCE8),
+        logoAccentColor = Color(0xFFEAB308),
+        nebulaGlowA = Color(0xFF4F46E5),
+        nebulaGlowB = Color(0xFFCA8A04),
+        nebulaGlowC = Color(0xFFFDE047)
+    ),
     DAYLIGHT(
         id = "daylight",
-        displayName = "Milky Way Mist",
-        subtitle = "Bright frosted starlight glass",
+        displayName = "Milky Way",
+        subtitle = "Our home galaxy · frosted light",
         brandBadge = "MILKY WAY",
         launcherLabel = "PayPannu Mist",
         swatchPrimary = Color(0xFF0B5FFF),
@@ -147,6 +282,38 @@ enum class AppThemeOption(
             entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SAPPHIRE
     }
 }
+
+private fun galaxyDarkScheme(option: AppThemeOption): ColorScheme = darkColorScheme(
+    primary = option.swatchPrimary,
+    onPrimary = Color(0xFF081018),
+    primaryContainer = option.swatchPrimary.copy(alpha = 0.22f),
+    onPrimaryContainer = option.logoLetterColor,
+    secondary = option.swatchSecondary,
+    onSecondary = Color(0xFF110A20),
+    secondaryContainer = option.swatchSecondary.copy(alpha = 0.22f),
+    onSecondaryContainer = option.logoLetterColor,
+    tertiary = option.nebulaGlowC,
+    error = Color(0xFFFF7285),
+    onError = option.swatchBg,
+    errorContainer = Color(0x30FF7285),
+    onErrorContainer = Color(0xFFFFABB6),
+    background = option.swatchBg,
+    onBackground = option.logoLetterColor,
+    surface = Color(
+        red = (option.swatchBg.red + 0.045f).coerceAtMost(1f),
+        green = (option.swatchBg.green + 0.045f).coerceAtMost(1f),
+        blue = (option.swatchBg.blue + 0.065f).coerceAtMost(1f)
+    ),
+    onSurface = option.logoLetterColor,
+    surfaceVariant = Color(
+        red = (option.swatchBg.red + 0.09f).coerceAtMost(1f),
+        green = (option.swatchBg.green + 0.09f).coerceAtMost(1f),
+        blue = (option.swatchBg.blue + 0.12f).coerceAtMost(1f)
+    ),
+    onSurfaceVariant = option.logoLetterColor.copy(alpha = 0.72f),
+    outline = option.swatchPrimary.copy(alpha = 0.32f),
+    outlineVariant = option.logoLetterColor.copy(alpha = 0.14f)
+)
 
 private val AndromedaGlassScheme = darkColorScheme(
     primary = Color(0xFF57D7FF),
@@ -320,6 +487,15 @@ fun QuickPocketTheme(
                 AndromedaGlassScheme
             }
         }
+        AppThemeOption.SMC,
+        AppThemeOption.CANIS_MAJOR,
+        AppThemeOption.URSA_MINOR,
+        AppThemeOption.DRACO,
+        AppThemeOption.SCULPTOR,
+        AppThemeOption.CARINA,
+        AppThemeOption.FORNAX,
+        AppThemeOption.BARNARDS,
+        AppThemeOption.SOMBRERO -> galaxyDarkScheme(themeOption)
     }
 
     MaterialTheme(

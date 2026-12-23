@@ -13,11 +13,14 @@ android {
     applicationId = "com.aistudio.quickpocket.kpwrmn"
     minSdk = 24
     targetSdk = 37
-    versionCode = 3
-    versionName = "1.0.2"
+    versionCode = 4
+    versionName = "1.0.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
+    androidResources {
+      localeFilters += listOf("en", "ta", "hi", "th")
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

@@ -3,6 +3,8 @@ package com.example
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.GroupEntity
 import com.example.data.model.GroupInviteCodec
+import com.example.data.model.LanguageOption
+import com.example.ui.theme.AppThemeOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -39,10 +41,45 @@ class GroupInviteCodecTest {
     }
 
     @Test
+    fun buildJoinLink_roundTripsThroughParseJoinInput() {
+        val original = GroupEntity(
+            name = "Bangkok Trip",
+            emoji = "🇹🇭",
+            isPersonal = false,
+            currency = "THB",
+            membersCsv = "You,Karthik,Senthil",
+            joinCode = "QP-BKK9"
+        )
+        val link = GroupInviteCodec.buildJoinLink(original)
+        assertTrue(link.startsWith(GroupInviteCodec.JOIN_LINK_BASE))
+
+        val decoded = GroupInviteCodec.parseJoinInput(link, fallbackCurrency = "INR")
+        assertNotNull(decoded)
+        assertEquals("Bangkok Trip", decoded!!.name)
+        assertEquals("THB", decoded.currency)
+        assertEquals("QP-BKK9", decoded.joinCode)
+        assertTrue(decoded.members.contains("Karthik"))
+    }
+
+    @Test
     fun parseJoinInput_acceptsShortInviteCode() {
         val decoded = GroupInviteCodec.parseJoinInput("flt2ab", fallbackCurrency = "INR")
         assertNotNull(decoded)
         assertEquals("QP-FLT2AB", decoded!!.joinCode)
         assertEquals("INR", decoded.currency)
+    }
+
+    @Test
+    fun translateLanguagesIncludeThai() {
+        val thai = LanguageOption.supported.firstOrNull { it.code == "th" }
+        assertNotNull(thai)
+        assertEquals("Thai", thai!!.label)
+        assertEquals("th-TH", thai.bcp47)
+    }
+
+    @Test
+    fun galaxyThemesIncludeLocalGroupNeighbors() {
+        assertTrue("Expected at least 15 galaxy themes", AppThemeOption.entries.size >= 15)
+        assertEquals(AppThemeOption.entries.size, AppThemeOption.entries.map { it.id }.toSet().size)
     }
 }

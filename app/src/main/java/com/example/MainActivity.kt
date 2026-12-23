@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.AppMode
+import com.example.data.model.GroupInviteCodec
 import com.example.ui.components.AddExpenseDialog
 import com.example.ui.components.BrandHeaderBar
 import com.example.ui.components.CurrencySettingsDialog
@@ -189,6 +190,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     tapTarget = state.logoTapTarget,
                     secretUnlocked = state.isSecretThemeUnlocked,
                     onLogoTap = viewModel::onBrandLogoTap,
+                    easterEggMessage = state.easterEggMessage,
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
@@ -326,6 +328,12 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
     }
 
     if (state.isSettlementSheetVisible) {
+        val activeGroup = state.activeGroup
+        val shareableLink = if (activeGroup != null && !activeGroup.isPersonal) {
+            GroupInviteCodec.buildJoinLink(activeGroup)
+        } else {
+            ""
+        }
         SettlementSheet(
             memberContacts = state.effectiveMemberContacts,
             transfers = state.settlementTransfers,
@@ -342,7 +350,10 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             onEmailMembers = { viewModel.sendMonthlyReportEmail() },
             onSendMemberWhatsApp = { contact -> viewModel.sendMemberWhatsApp(contact) },
             onToggleMonthEnd = viewModel::toggleMonthEndSchedule,
-            onDismiss = { viewModel.setSettlementSheetVisible(false) }
+            onDismiss = { viewModel.setSettlementSheetVisible(false) },
+            groupName = activeGroup?.name ?: "Group",
+            joinCode = activeGroup?.joinCode.orEmpty(),
+            joinLink = shareableLink
         )
     }
 
@@ -351,8 +362,17 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             homeCurrency = state.homeCurrency,
             foreignCurrency = state.foreignCurrency,
             rateSnapshot = state.rateSnapshot,
+            selectedTheme = state.selectedTheme,
+            secretUnlocked = state.isSecretThemeUnlocked,
+            groupsCount = state.groups.size,
+            totalExpensesCount = state.allExpenses.size,
+            monthEndAutoEnabled = state.monthEndAutoEnabled,
+            nextMonthEndLabel = state.nextMonthEndLabel,
+            isCheckingUpdates = state.isCheckingUpdates,
             onSelectHome = viewModel::setHomeCurrency,
             onSelectForeign = viewModel::setForeignCurrency,
+            onSelectTheme = viewModel::selectTheme,
+            onCheckUpdates = viewModel::checkForUpdatesManually,
             onDismiss = { viewModel.setSettingsDialogVisible(false) }
         )
     }
@@ -377,6 +397,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
 
     if (state.isJoinGroupDialogVisible) {
         JoinGroupDialog(
+            initialInput = state.prefillJoinInput,
             onJoin = viewModel::joinGroup,
             onDismiss = { viewModel.setJoinGroupDialogVisible(false) }
         )

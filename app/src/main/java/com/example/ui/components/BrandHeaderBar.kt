@@ -73,6 +73,7 @@ fun BrandHeaderBar(
     tapTarget: Int,
     secretUnlocked: Boolean,
     onLogoTap: () -> Unit,
+    easterEggMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -207,7 +208,23 @@ fun BrandHeaderBar(
                             overflow = TextOverflow.Ellipsis
                         )
                         AnimatedVisibility(
-                            visible = tapCountHint in 1 until tapTarget,
+                            visible = !easterEggMessage.isNullOrBlank(),
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            Text(
+                                text = "✨ ${easterEggMessage.orEmpty()}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 10.sp
+                                ),
+                                color = animatedAccent,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = easterEggMessage.isNullOrBlank() && tapCountHint in 1 until tapTarget,
                             enter = fadeIn(),
                             exit = fadeOut()
                         ) {
@@ -221,7 +238,7 @@ fun BrandHeaderBar(
                             )
                         }
                         AnimatedVisibility(
-                            visible = tapCountHint == 0,
+                            visible = easterEggMessage.isNullOrBlank() && tapCountHint == 0,
                             enter = fadeIn(),
                             exit = fadeOut()
                         ) {

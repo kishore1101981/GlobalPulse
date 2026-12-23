@@ -2,6 +2,14 @@
 
 All notable changes to **PayPannu** are documented in this file.
 
+## v1.0.3 (2026-12-23)
+- Expanded galaxy themes to **16** including Milky Way and major neighboring Local Group galaxies (Andromeda, Triangulum, Large & Small Magellanic Clouds, Canis Major, Sagittarius, Ursa Minor, Draco, Sculptor, Carina, Fornax, Barnard's Galaxy, Sombrero, Dynamic Galaxy, and secret Supernova Gold).
+- Removed bottom popup notifications when tapping the app logo; single taps switch galaxies silently and 3rd-tap Tanglish Easter eggs now display inline in the header.
+- Added **Thai (`TH`)** language support to the on-device translator menu and voice controls.
+- Added shareable **Join Group links** with **Copy link** and **Share link** buttons plus deep-link auto-fill in Join Group.
+- Upgraded **Settings & Guide** with live app version, manual update checker, all 16 galaxy swatches, month-end auto report instructions, feature overview, and privacy summary.
+- Restricted packaged third-party locale resources to English, Tamil, Hindi, and Thai to reduce APK & installed size with zero UI impact.
+
 ## v1.0.2 (2026-12-23)
 - Added full-screen **System Upgrade** update screen with animated concentric rings orbiting the PayPannu logo.
 - Added live 3-step update progress tracker (`Ready` → `Download` → `Install`), version/size/date chips, and scrollable "What's new" release notes.
