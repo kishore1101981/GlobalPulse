@@ -24,6 +24,7 @@ import com.example.engine.SmartScannerPipeline
 import com.example.engine.VoiceSpeechHelper
 import com.example.export.MonthEndReportScheduler
 import com.example.export.ReportExporter
+import com.example.ui.components.BrandLogoModel
 import com.example.ui.components.TanglishEasterEggs
 import com.example.ui.screens.AppUpdateStage
 import com.example.ui.theme.AppThemeOption
@@ -87,6 +88,7 @@ data class QuickPocketUiState(
     val isCreateGroupDialogVisible: Boolean = false,
     val isJoinGroupDialogVisible: Boolean = false,
     val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
+    val selectedLogoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     val isSecretThemeUnlocked: Boolean = false,
     val logoTapCount: Int = 0,
     val logoTapTarget: Int = 3,
@@ -331,11 +333,14 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val currentIndex = pool.indexOf(current.selectedTheme).takeIf { it >= 0 } ?: 0
         val nextTheme = pool[(currentIndex + 1) % pool.size]
 
+        val nextLogoModel = (BrandLogoModel.entries - current.selectedLogoModel).random()
+
         if (isEasterEggTap) {
             val (chosenIndex, line) = TanglishEasterEggs.pickNext(lastEasterEggIndex)
             lastEasterEggIndex = chosenIndex
             _uiState.update {
                 it.copy(
+                    selectedLogoModel = nextLogoModel,
                     logoTapCount = 0,
                     logoTapTarget = 3,
                     easterEggMessage = line
@@ -356,6 +361,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             easterEggClearJob?.cancel()
             _uiState.update {
                 it.copy(
+                    selectedLogoModel = nextLogoModel,
                     logoTapCount = nextTap,
                     easterEggMessage = null
                 )

@@ -2,6 +2,20 @@
 
 All notable changes to **PayPannu** are documented in this file.
 
+## v1.0.9 (2026-12-23)
+- Arranged the app logo and **PayPannu** app name **side-by-side** in the top header with a clean horizontal layout and auto-fitting text scaling.
+
+## v1.0.8 (2026-12-23)
+- Kept both **`P`** letters crisp, upright, and steady across **all 4 logo models** while animating **only the central `₹` INR logo** (pulsing aura, shimmer sweep, and dynamic halo).
+- Single-tapping the logo now **randomly cycles among all 4 logo models** (Classic 3D Pill, Neon Rings, Crystal Prism Shield, and Kinetic Halo) with a smooth glass crossfade alongside theme switching.
+- Updated all **16** theme adaptive launcher icons and fallback raster icons to match the steady upright `P — ₹ — P` layout.
+
+## v1.0.7 (2026-12-23)
+- Upgraded to the **Model 4 Kinetic 3D Glass Pill** logo: both `P` letters rotate continuously inside counter-rotating orbital halo rings flanking a pulsing, shimmering `₹` core inside the app, paired with matching Model 4 adaptive launcher icons across all **16** galaxy themes.
+- Redesigned the top brand header into **Line 1 (animated logo)** and **Line 2 (full `PayPannu` wordmark)** with dynamic `TextMeasurer` auto-fitting so the app title never truncates (`PayPa...`) regardless of screen size or system font scaling.
+- Standardized the Android home-screen app name to **`PayPannu`** only across all 16 galaxy themes (removing theme name suffixes).
+- Renamed GitHub Release APK downloads to **`PayPannu-v1.0.7.apk`**.
+
 ## v1.0.6 (2026-12-23)
 - Fixed GitHub Release **"App not installed"** errors permanently by ensuring every CI build uses a consistent signing certificate even without repository secrets.
 - Added OS-managed **JobScheduler** (`UpdateCheckJobService`) every 15 minutes when online so automatic update notifications appear reliably even when the app is closed.

@@ -8,7 +8,7 @@ Designed to stay **under 8 MB** initial APK download size with zero bundled ML m
 
 ## Architecture Overview
 
-QuickPocket replaces traditional tabs and navigation drawers with a single-screen, thumb-friendly architecture:
+PayPannu replaces traditional tabs and navigation drawers with a single-screen, thumb-friendly architecture:
 
 - **Top Status Pill:** Live daily spend total, home currency indicator, offline/cached rate badge, and quick access to group settlement & settings.
 - **Dynamic Contextual Canvas:** Smoothly morphs between four modes via the bottom **Thumb Mode Switcher**:
@@ -90,9 +90,9 @@ Use Conventional Commits so `.github/workflows/release.yml` automatically groups
 ```bash
 git init
 git add .
-git commit -m "feat: initial QuickPocket MVP with Split, Convert, Translate, Scan, and Glance widget"
+git commit -m "feat: initial PayPannu release with Split, Convert, Translate, Scan, and Glance widget"
 git branch -M main
-git remote add origin https://github.com/<your-username>/QuickPocket.git
+git remote add origin https://github.com/kishore1101981/PayPannu.git
 git push -u origin main
 
 # Tag and trigger automated GitHub Release + APK attachment

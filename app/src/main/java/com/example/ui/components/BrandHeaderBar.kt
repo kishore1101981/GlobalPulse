@@ -3,7 +3,13 @@ package com.example.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,16 +56,22 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -67,13 +80,31 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.ui.theme.AppThemeOption
 import kotlinx.coroutines.launch
+import androidx.compose.animation.Crossfade
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Full-width top brand header featuring the 3D liquid-glass P-₹-P pill monogram
- * and PayPannu wordmark spanning edge-to-edge, with the active galaxy theme name
- * rendered as a translucent watermark in the background.
- * Single tap on the logo cycles Galaxy Glass themes silently; every 3rd tap shows
- * a pure-Tanglish Easter egg inline (no bottom popup).
+ * The four selectable PayPannu 3D glass emblem styles.
+ * Single-tapping the brand logo randomly switches among all 4 models while keeping
+ * left/right P letters upright and steady and animating only the central INR ₹ core.
+ */
+enum class BrandLogoModel {
+    MODEL_1_CLASSIC_PILL,
+    MODEL_2_NEON_RINGS,
+    MODEL_3_PRISM_SHIELD,
+    MODEL_4_KINETIC_HALO
+}
+
+/**
+ * Top brand header arranged cleanly on two centered lines:
+ * - Line 1: Animated PayPannu logo (rotates randomly across all 4 logo models on single tap;
+ *   left & right `P` letters remain upright and steady while only the `₹` core animates)
+ * - Line 2: Auto-fitted full "PayPannu" wordmark (measured dynamically via TextMeasurer
+ *   against the device width & OS fontScale so it never clips or truncates to "PayPa...")
+ * - Top-right: subtle version pill (vX.Y.Z)
+ * - Bottom-right: subtle translucent active galaxy theme badge
  */
 @Composable
 fun BrandHeaderBar(
@@ -83,12 +114,13 @@ fun BrandHeaderBar(
     secretUnlocked: Boolean,
     onLogoTap: () -> Unit,
     easterEggMessage: String? = null,
+    logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val scale = remember { Animatable(1f) }
-    val rotation = remember { Animatable(0f) }
+    val scaleAnim = remember { Animatable(1f) }
+    val rotationAnim = remember { Animatable(0f) }
 
     val targetAccent = if (themeOption == AppThemeOption.DYNAMIC) {
         MaterialTheme.colorScheme.primary
@@ -139,8 +171,8 @@ fun BrandHeaderBar(
     }
 
     val watermarkBrush = remember(animatedAccent, animatedSecondary, animatedLetter, themeOption.isLight) {
-        val alphaLeft = if (themeOption.isLight) 0.18f else 0.22f
-        val alphaRight = if (themeOption.isLight) 0.42f else 0.48f
+        val alphaLeft = if (themeOption.isLight) 0.20f else 0.24f
+        val alphaRight = if (themeOption.isLight) 0.44f else 0.50f
         Brush.horizontalGradient(
             colors = listOf(
                 animatedSecondary.copy(alpha = alphaLeft),
@@ -149,6 +181,10 @@ fun BrandHeaderBar(
             )
         )
     }
+
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val baseDisplayStyle = MaterialTheme.typography.displaySmall
 
     Column(
         modifier = modifier
@@ -166,14 +202,44 @@ fun BrandHeaderBar(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             val availableW = maxWidth
-            val logoWidth = (availableW * 0.35f).coerceIn(104.dp, 186.dp)
-            val logoHeight = logoWidth * (36f / 66f)
-            val gap = (availableW * 0.024f).coerceIn(8.dp, 16.dp)
-            val remainingW = (availableW - logoWidth - gap).coerceAtLeast(120.dp)
-            val wordmarkSize = (remainingW.value / 4.85f).coerceIn(24f, 54f).sp
+            val logoWidth = (availableW * 0.36f).coerceIn(118.dp, 166.dp)
+            val logoHeight = logoWidth * (38f / 66f)
+
+            val showSecretBadge = secretUnlocked && easterEggMessage.isNullOrBlank() && tapCountHint == 0
+            val reservedForBadgeDp = if (showSecretBadge) 24.dp else 0.dp
+            val maxWordmarkPx = with(density) {
+                (availableW - 24.dp - reservedForBadgeDp).coerceAtLeast(110.dp).roundToPx()
+            }
+
+            // Guaranteed no-clipping auto-fit across every phone width & OS fontScale
+            val fittedWordmarkSizeSp = remember(
+                maxWordmarkPx,
+                density.fontScale,
+                baseDisplayStyle.fontFamily,
+                baseDisplayStyle.letterSpacing
+            ) {
+                var candidate = 34f
+                while (candidate > 14f) {
+                    val measured = textMeasurer.measure(
+                        text = "PayPannu",
+                        style = baseDisplayStyle.copy(
+                            fontSize = candidate.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.6).sp
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (!measured.hasVisualOverflow && measured.size.width <= maxWordmarkPx) {
+                        break
+                    }
+                    candidate -= 1f
+                }
+                candidate.coerceAtLeast(14f).sp
+            }
 
             // Translucent galaxy theme name tucked cleanly at the bottom-right side of logo & app name
             if (easterEggMessage.isNullOrBlank() && tapCountHint == 0) {
@@ -183,7 +249,7 @@ fun BrandHeaderBar(
                         fontSize = 10.sp,
                         lineHeight = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.2.sp,
+                        letterSpacing = 2.0.sp,
                         brush = watermarkBrush
                     ),
                     textAlign = TextAlign.End,
@@ -197,79 +263,81 @@ fun BrandHeaderBar(
                 )
             }
 
-            // Foreground full-width 3D glass pill logo + PayPannu wordmark
-            Column(
+            // Foreground side-by-side identity: Animated Logo + Auto-fitted PayPannu wordmark
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 12.dp)
+                    .padding(top = 4.dp, bottom = 12.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         scope.launch {
-                            scale.snapTo(0.93f)
-                            rotation.snapTo(if (tapCountHint % 2 == 0) -4f else 4f)
-                            launch { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
-                            launch { rotation.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
+                            scaleAnim.snapTo(0.93f)
+                            rotationAnim.snapTo(if (tapCountHint % 2 == 0) -4f else 4f)
+                            launch { scaleAnim.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
+                            launch { rotationAnim.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
                         }
                         onLogoTap()
                     }
                     .testTag("brand_logo_easter_egg")
                     .semantics {
-                        contentDescription = "${themeOption.launcherLabel} logo. ${themeOption.displayName} theme. Tap to change theme; every 3rd tap gives a Tanglish surprise."
+                        contentDescription = "PayPannu logo. ${themeOption.displayName} theme. Tap to switch theme and randomize logo style."
                     },
-                horizontalAlignment = Alignment.CenterHorizontally
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
+                PayPannuMonogram(
+                    letterColor = animatedLetter,
+                    accentStart = animatedAccent,
+                    accentEnd = animatedSecondary,
+                    isLight = themeOption.isLight,
+                    glassTintA = themeOption.nebulaGlowA,
+                    glassTintB = themeOption.nebulaGlowB,
+                    logoModel = logoModel,
+                    modifier = Modifier
+                        .width(logoWidth)
+                        .height(logoHeight)
+                        .scale(scaleAnim.value)
+                        .rotate(rotationAnim.value)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PayPannuMonogram(
-                        letterColor = animatedLetter,
-                        accentStart = animatedAccent,
-                        accentEnd = animatedSecondary,
-                        isLight = themeOption.isLight,
-                        glassTintA = themeOption.nebulaGlowA,
-                        glassTintB = themeOption.nebulaGlowB,
-                        modifier = Modifier
-                            .width(logoWidth)
-                            .height(logoHeight)
-                            .scale(scale.value)
-                            .rotate(rotation.value)
+                    Text(
+                        text = wordmark,
+                        style = baseDisplayStyle.copy(
+                            fontSize = fittedWordmarkSizeSp,
+                            lineHeight = fittedWordmarkSizeSp * 1.05f,
+                            letterSpacing = (-0.6).sp
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.testTag("brand_title_paypannu")
                     )
-                    Spacer(modifier = Modifier.width(gap))
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = wordmark,
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = wordmarkSize,
-                                lineHeight = wordmarkSize * 1.02f,
-                                letterSpacing = (-0.8).sp
-                            ),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    if (secretUnlocked && easterEggMessage.isNullOrBlank() && tapCountHint == 0) {
+                    if (showSecretBadge) {
+                        Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = "Secret galaxy unlocked",
-                            tint = animatedAccent.copy(alpha = 0.85f),
-                            modifier = Modifier
-                                .padding(start = 2.dp)
-                                .size(15.dp)
+                            tint = animatedAccent.copy(alpha = 0.90f),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
+            }
 
-                // Inline 3rd-tap Tanglish Easter egg (no bottom popup)
+            // Inline 3rd-tap Tanglish Easter egg / counter
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 AnimatedVisibility(
                     visible = !easterEggMessage.isNullOrBlank(),
                     enter = fadeIn(),
@@ -284,10 +352,7 @@ fun BrandHeaderBar(
                         color = animatedAccent,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 AnimatedVisibility(
@@ -302,10 +367,7 @@ fun BrandHeaderBar(
                         color = animatedAccent,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -365,9 +427,8 @@ fun BrandHeaderBar(
 }
 
 /**
- * 3D liquid-glass frosted capsule monogram framing P-₹-P with translucent galaxy tint,
- * curved dome sheen, dark refractive edge bevel, bright white specular rim arcs,
- * and crisp high-contrast lettering per theme.
+ * Animated PayPannu monogram rendering all 4 selectable logo models with steady upright
+ * left & right `P` letters and continuous INR `₹` animation.
  */
 @Composable
 fun PayPannuMonogram(
@@ -377,174 +438,406 @@ fun PayPannuMonogram(
     modifier: Modifier = Modifier,
     isLight: Boolean = false,
     glassTintA: Color = accentStart,
-    glassTintB: Color = accentEnd
+    glassTintB: Color = accentEnd,
+    logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "paypannu_inr_animation")
+    val inrHaloOrbit by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "inr_halo_orbit"
+    )
+    val inrPulse by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.09f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "inr_pulse"
+    )
+    val inrGlowPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "inr_glow_phase"
+    )
+
     val paths = remember {
         MonogramPaths(
             leftP = PathParser().parsePathString(
-                "M32.0,44 L39.2,44 A5.8,5.8 0 0 1 45.0,49.8 A5.8,5.8 0 0 1 39.2,55.6 " +
-                    "L36.1,55.6 L36.1,64 L32.0,64 Z " +
-                    "M36.1,47.4 L36.1,52.2 L38.9,52.2 A2.4,2.4 0 0 0 41.3,49.8 A2.4,2.4 0 0 0 38.9,47.4 Z"
+                "M29.6,46.6 L35.0,46.6 A4.4,4.4 0 0 1 39.4,51.0 A4.4,4.4 0 0 1 35.0,55.4 " +
+                    "L32.8,55.4 L32.8,61.4 L29.6,61.4 Z " +
+                    "M32.8,49.3 L32.8,52.7 L34.8,52.7 A1.7,1.7 0 0 0 36.5,51.0 A1.7,1.7 0 0 0 34.8,49.3 Z"
             ).toPath().apply { fillType = PathFillType.EvenOdd },
             rightP = PathParser().parsePathString(
-                "M63.0,44 L70.2,44 A5.8,5.8 0 0 1 76.0,49.8 A5.8,5.8 0 0 1 70.2,55.6 " +
-                    "L67.1,55.6 L67.1,64 L63.0,64 Z " +
-                    "M67.1,47.4 L67.1,52.2 L69.9,52.2 A2.4,2.4 0 0 0 72.3,49.8 A2.4,2.4 0 0 0 69.9,47.4 Z"
+                "M69.0,46.6 L74.4,46.6 A4.4,4.4 0 0 1 78.8,51.0 A4.4,4.4 0 0 1 74.4,55.4 " +
+                    "L72.2,55.4 L72.2,61.4 L69.0,61.4 Z " +
+                    "M72.2,49.3 L72.2,52.7 L74.2,52.7 A1.7,1.7 0 0 0 75.9,51.0 A1.7,1.7 0 0 0 74.2,49.3 Z"
             ).toPath().apply { fillType = PathFillType.EvenOdd },
-            inrTop = PathParser().parsePathString("M47.8,44 L60.4,44 L59.1,46.9 L47.8,46.9 Z").toPath(),
-            inrMid = PathParser().parsePathString("M47.8,48.9 L59.8,48.9 L58.5,51.7 L47.8,51.7 Z").toPath(),
+            inrTop = PathParser().parsePathString("M48.4,45.0 L59.8,45.0 L58.6,47.6 L48.4,47.6 Z").toPath(),
+            inrMid = PathParser().parsePathString("M48.4,49.5 L59.3,49.5 L58.1,52.0 L48.4,52.0 Z").toPath(),
             inrLeg = PathParser().parsePathString(
-                "M51.9,46.2 C53.8,46.6 54.8,48.0 54.8,50.0 C54.8,52.7 52.9,54.4 49.3,54.4 " +
-                    "L47.8,54.4 L47.8,56.8 L54.1,64.0 L58.9,64.0 L52.3,56.7 " +
-                    "C56.1,56.0 58.2,53.5 58.2,50.0 C58.2,47.0 56.4,44.7 53.3,44.0 L49.6,44.0 Z"
+                "M52.1,47.0 C53.8,47.3 54.8,48.6 54.8,50.5 C54.8,52.9 53.0,54.5 49.8,54.5 " +
+                    "L48.4,54.5 L48.4,56.6 L54.1,63.0 L58.5,63.0 L52.5,56.5 " +
+                    "C56.0,55.9 57.9,53.6 57.9,50.5 C57.9,47.7 56.2,45.6 53.4,45.0 L50.0,45.0 Z"
             ).toPath(),
             pillClip = PathParser().parsePathString(
-                "M39,36 L69,36 A18,18 0 0 1 87,54 A18,18 0 0 1 69,72 L39,72 A18,18 0 0 1 21,54 A18,18 0 0 1 39,36 Z"
+                "M40,35 L68,35 A19,19 0 0 1 87,54 A19,19 0 0 1 68,73 L40,73 A19,19 0 0 1 21,54 A19,19 0 0 1 40,35 Z"
+            ).toPath(),
+            prismShield = PathParser().parsePathString(
+                "M29,35 L79,35 L87,43 L87,65 L79,73 L29,73 L21,65 L21,43 Z"
+            ).toPath(),
+            prismFacetLeft = PathParser().parsePathString(
+                "M29,35 L46,35 L38,73 L29,73 L21,65 L21,43 Z"
+            ).toPath(),
+            prismFacetRight = PathParser().parsePathString(
+                "M64,35 L79,35 L87,43 L87,65 L79,73 L56,73 Z"
             ).toPath(),
             topSheen = PathParser().parsePathString(
-                "M39,38.5 L69,38.5 A15.5,15.5 0 0 1 84.3,51.5 Q54,55.5 23.7,51.5 A15.5,15.5 0 0 1 39,38.5 Z"
+                "M40,37.5 L68,37.5 A16.5,16.5 0 0 1 84.3,51.2 Q54,55.5 23.7,51.2 A16.5,16.5 0 0 1 40,37.5 Z"
             ).toPath(),
             botGlow = PathParser().parsePathString(
-                "M23.7,57.0 Q54,61.0 84.3,57.0 A15.5,15.5 0 0 1 69,69.5 L39,69.5 A15.5,15.5 0 0 1 23.7,57.0 Z"
+                "M23.7,57.0 Q54,61.2 84.3,57.0 A16.5,16.5 0 0 1 68,70.5 L40,70.5 A16.5,16.5 0 0 1 23.7,57.0 Z"
             ).toPath(),
             specTopLeft = PathParser().parsePathString(
-                "M22.2,52.5 A18,18 0 0 1 39,36.2 L69,36.2 A18,18 0 0 1 81.2,40.8"
+                "M22.2,52.2 A19,19 0 0 1 40,35.2 L68,35.2 A19,19 0 0 1 81.2,40.0"
             ).toPath(),
             specBotRight = PathParser().parsePathString(
-                "M85.8,55.5 A18,18 0 0 1 69,71.8 L39,71.8 A18,18 0 0 1 26.8,67.2"
+                "M85.8,55.8 A19,19 0 0 1 68,72.8 L40,72.8 A19,19 0 0 1 26.8,68.0"
             ).toPath(),
             bevelTopRight = PathParser().parsePathString(
-                "M76.5,37.8 A18,18 0 0 1 86.8,54 A18,18 0 0 1 82.8,65.2"
+                "M76.5,36.8 A19,19 0 0 1 86.8,54 A19,19 0 0 1 82.8,65.2"
             ).toPath(),
             bevelBotLeft = PathParser().parsePathString(
-                "M31.5,70.2 A18,18 0 0 1 21.2,54 A18,18 0 0 1 25.2,42.8"
+                "M31.5,71.2 A19,19 0 0 1 21.2,54 A19,19 0 0 1 25.2,42.8"
             ).toPath()
         )
     }
 
-    Canvas(modifier = modifier) {
-        // Capsule art occupies x:[21..87] (width=66), y:[36..72] (height=36)
-        val scaleX = size.width / 66f
-        val scaleY = size.height / 36f
-        val uniformScale = minOf(scaleX, scaleY)
-        val offsetX = (size.width - 66f * uniformScale) / 2f - 21f * uniformScale
-        val offsetY = (size.height - 36f * uniformScale) / 2f - 36f * uniformScale
+    Crossfade(
+        targetState = logoModel,
+        animationSpec = tween(260),
+        modifier = modifier,
+        label = "logo_model_crossfade"
+    ) { activeModel ->
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            // Artwork occupies x:[21..87] (width=66), y:[35..73] (height=38)
+            val scaleX = size.width / 66f
+            val scaleY = size.height / 38f
+            val uniformScale = minOf(scaleX, scaleY)
+            val offsetX = (size.width - 66f * uniformScale) / 2f - 21f * uniformScale
+            val offsetY = (size.height - 38f * uniformScale) / 2f - 35f * uniformScale
 
-        val accentBrush = Brush.linearGradient(
-            colors = listOf(accentStart, accentEnd),
-            start = Offset(47f, 44f),
-            end = Offset(61f, 64f)
-        )
-        val glassBodyBrush = Brush.linearGradient(
-            colors = listOf(
-                if (isLight) Color.White.copy(alpha = 0.50f) else glassTintA.copy(alpha = 0.36f),
-                if (isLight) Color(0xFFEEF5FF).copy(alpha = 0.28f) else Color(0xFF0A1020).copy(alpha = 0.26f),
-                glassTintB.copy(alpha = if (isLight) 0.36f else 0.32f)
-            ),
-            start = Offset(21f, 36f),
-            end = Offset(87f, 72f)
-        )
-        val topSheenBrush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = if (isLight) 0.58f else 0.34f),
-                Color.Transparent
-            ),
-            startY = 38f,
-            endY = 55f
-        )
-        val botGlowBrush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                (if (isLight) glassTintB else accentStart).copy(alpha = 0.28f)
-            ),
-            startY = 57f,
-            endY = 70f
-        )
-        val specTopBrush = Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.96f),
-                Color.White.copy(alpha = 0.32f),
-                Color.White.copy(alpha = 0.92f)
-            ),
-            start = Offset(22f, 48f),
-            end = Offset(81f, 38f)
-        )
-        val specBotBrush = Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.96f),
-                Color.White.copy(alpha = 0.30f),
-                Color.White.copy(alpha = 0.90f)
-            ),
-            start = Offset(86f, 56f),
-            end = Offset(27f, 69f)
-        )
-        val rimDark = if (isLight) Color(0xFF1E2F4D).copy(alpha = 0.38f) else Color(0xFF05070E).copy(alpha = 0.58f)
-        val textShadowColor = if (isLight) Color.White.copy(alpha = 0.48f) else Color.Black.copy(alpha = 0.56f)
-
-        withTransform({
-            translate(left = offsetX, top = offsetY)
-            scale(scaleX = uniformScale, scaleY = uniformScale, pivot = Offset.Zero)
-        }) {
-            // Soft depth drop shadow beneath the 3D capsule
-            drawRoundRect(
-                color = Color.Black.copy(alpha = if (isLight) 0.16f else 0.36f),
-                topLeft = Offset(21f, 38.0f),
-                size = Size(66f, 36f),
-                cornerRadius = CornerRadius(18f, 18f)
+            val shimmerHighlight = lerp(accentStart, Color.White, 0.35f + 0.45f * inrGlowPhase)
+            val accentBrush = Brush.linearGradient(
+                colors = listOf(accentStart, shimmerHighlight, accentEnd),
+                start = Offset(48f, 44f + 6f * inrGlowPhase),
+                end = Offset(60f, 64f - 4f * inrGlowPhase)
             )
-            // Translucent frosted glass body
-            drawPath(path = paths.pillClip, brush = glassBodyBrush)
+            val glassBodyBrush = Brush.linearGradient(
+                colors = listOf(
+                    if (isLight) Color.White.copy(alpha = 0.56f) else glassTintA.copy(alpha = 0.38f),
+                    if (isLight) Color(0xFFEEF5FF).copy(alpha = 0.30f) else Color(0xFF090D18).copy(alpha = 0.28f),
+                    glassTintB.copy(alpha = if (isLight) 0.38f else 0.34f)
+                ),
+                start = Offset(21f, 35f),
+                end = Offset(87f, 73f)
+            )
+            val topSheenBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isLight) 0.60f else 0.36f),
+                    Color.Transparent
+                ),
+                startY = 37f,
+                endY = 55f
+            )
+            val botGlowBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    (if (isLight) glassTintB else accentStart).copy(alpha = 0.30f)
+                ),
+                startY = 57f,
+                endY = 71f
+            )
+            val inrCenter = Offset(54f, 54f)
+            val inrHaloBrush = Brush.radialGradient(
+                colors = listOf(
+                    accentStart.copy(alpha = 0.36f + 0.30f * inrGlowPhase),
+                    accentEnd.copy(alpha = 0.16f * inrGlowPhase),
+                    Color.Transparent
+                ),
+                center = inrCenter,
+                radius = 13.5f + 2.5f * inrGlowPhase
+            )
+            val specTopBrush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.96f),
+                    Color.White.copy(alpha = 0.34f),
+                    Color.White.copy(alpha = 0.92f)
+                ),
+                start = Offset(22f, 46f),
+                end = Offset(80f, 39f)
+            )
+            val specBotBrush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.96f),
+                    Color.White.copy(alpha = 0.32f),
+                    Color.White.copy(alpha = 0.90f)
+                ),
+                start = Offset(86f, 56f),
+                end = Offset(28f, 69f)
+            )
+            val rimDark = if (isLight) Color(0xFF1E2F4D).copy(alpha = 0.38f) else Color(0xFF05070E).copy(alpha = 0.58f)
+            val textShadowColor = if (isLight) Color.White.copy(alpha = 0.50f) else Color.Black.copy(alpha = 0.60f)
 
-            // Interior curved glass reflections
-            clipPath(path = paths.pillClip) {
-                drawPath(path = paths.topSheen, brush = topSheenBrush)
-                drawPath(path = paths.botGlow, brush = botGlowBrush)
+            withTransform({
+                translate(left = offsetX, top = offsetY)
+                scale(scaleX = uniformScale, scaleY = uniformScale, pivot = Offset.Zero)
+            }) {
+                when (activeModel) {
+                    BrandLogoModel.MODEL_1_CLASSIC_PILL -> {
+                        // Model 1: Classic 3D frosted pill capsule + diagonal specular gleam + glowing ₹
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = if (isLight) 0.16f else 0.36f),
+                            topLeft = Offset(21f, 37.4f),
+                            size = Size(66f, 38f),
+                            cornerRadius = CornerRadius(19f, 19f)
+                        )
+                        drawPath(path = paths.pillClip, brush = glassBodyBrush)
+                        clipPath(path = paths.pillClip) {
+                            drawPath(path = paths.topSheen, brush = topSheenBrush)
+                            drawPath(path = paths.botGlow, brush = botGlowBrush)
+                            drawCircle(brush = inrHaloBrush, radius = 15.5f, center = inrCenter)
+                        }
+                        drawPath(path = paths.pillClip, color = rimDark, style = Stroke(width = 1.3f))
+                        drawPath(path = paths.specTopLeft, brush = specTopBrush, style = Stroke(width = 1.3f, cap = StrokeCap.Round))
+                        drawPath(path = paths.specBotRight, brush = specBotBrush, style = Stroke(width = 1.2f, cap = StrokeCap.Round))
+                        // Subtle static divider ticks flanking ₹
+                        drawLine(
+                            color = accentStart.copy(alpha = 0.45f),
+                            start = Offset(44.5f, 46.5f),
+                            end = Offset(44.5f, 61.5f),
+                            strokeWidth = 0.9f,
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = accentEnd.copy(alpha = 0.45f),
+                            start = Offset(63.5f, 46.5f),
+                            end = Offset(63.5f, 61.5f),
+                            strokeWidth = 0.9f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+
+                    BrandLogoModel.MODEL_2_NEON_RINGS -> {
+                        // Model 2: Glowing dual neon border emblem with counter-rotating inner neon arcs around ₹
+                        drawRoundRect(
+                            color = accentStart.copy(alpha = if (isLight) 0.20f else 0.26f),
+                            topLeft = Offset(20.2f, 34.2f),
+                            size = Size(67.6f, 39.6f),
+                            cornerRadius = CornerRadius(19.8f, 19.8f),
+                            style = Stroke(width = 2.6f)
+                        )
+                        drawPath(path = paths.pillClip, brush = glassBodyBrush)
+                        clipPath(path = paths.pillClip) {
+                            drawPath(path = paths.topSheen, brush = topSheenBrush)
+                            drawCircle(brush = inrHaloBrush, radius = 16.5f, center = inrCenter)
+                        }
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(listOf(accentStart, accentEnd, accentStart)),
+                            topLeft = Offset(21f, 35f),
+                            size = Size(66f, 38f),
+                            cornerRadius = CornerRadius(19f, 19f),
+                            style = Stroke(width = 1.55f)
+                        )
+                        // Subtle static ring brackets around upright P & P
+                        drawCircle(color = accentStart.copy(alpha = 0.35f), radius = 9.2f, center = Offset(34.2f, 54f), style = Stroke(width = 0.95f))
+                        drawCircle(color = accentEnd.copy(alpha = 0.35f), radius = 9.2f, center = Offset(73.8f, 54f), style = Stroke(width = 0.95f))
+                        // Dual counter-rotating neon arcs around central ₹
+                        val rOuter = 13.0f
+                        val rInner = 10.6f
+                        rotate(degrees = inrHaloOrbit, pivot = inrCenter) {
+                            drawArc(
+                                color = accentStart,
+                                startAngle = -55f,
+                                sweepAngle = 110f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - rOuter, inrCenter.y - rOuter),
+                                size = Size(rOuter * 2f, rOuter * 2f),
+                                style = Stroke(width = 1.6f, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = accentEnd,
+                                startAngle = 125f,
+                                sweepAngle = 110f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - rOuter, inrCenter.y - rOuter),
+                                size = Size(rOuter * 2f, rOuter * 2f),
+                                style = Stroke(width = 1.6f, cap = StrokeCap.Round)
+                            )
+                        }
+                        rotate(degrees = -inrHaloOrbit * 0.75f, pivot = inrCenter) {
+                            drawArc(
+                                color = Color.White.copy(alpha = 0.85f),
+                                startAngle = 25f,
+                                sweepAngle = 80f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - rInner, inrCenter.y - rInner),
+                                size = Size(rInner * 2f, rInner * 2f),
+                                style = Stroke(width = 1.15f, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = accentStart.copy(alpha = 0.85f),
+                                startAngle = 205f,
+                                sweepAngle = 80f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - rInner, inrCenter.y - rInner),
+                                size = Size(rInner * 2f, rInner * 2f),
+                                style = Stroke(width = 1.15f, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+
+                    BrandLogoModel.MODEL_3_PRISM_SHIELD -> {
+                        // Model 3: Sculpted faceted crystal-prism badge + rotating diamond sparkle halo around ₹
+                        withTransform({ translate(top = 2.2f) }) {
+                            drawPath(path = paths.prismShield, color = Color.Black.copy(alpha = if (isLight) 0.16f else 0.36f))
+                        }
+                        drawPath(path = paths.prismShield, brush = glassBodyBrush)
+                        clipPath(path = paths.prismShield) {
+                            drawPath(path = paths.prismFacetLeft, color = Color.White.copy(alpha = if (isLight) 0.32f else 0.14f))
+                            drawPath(path = paths.prismFacetRight, color = accentEnd.copy(alpha = 0.18f))
+                            drawPath(path = paths.topSheen, brush = topSheenBrush)
+                            drawCircle(brush = inrHaloBrush, radius = 16.0f, center = inrCenter)
+                        }
+                        drawPath(
+                            path = paths.prismShield,
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.90f), accentStart.copy(alpha = 0.75f), accentEnd.copy(alpha = 0.85f)),
+                                start = Offset(21f, 35f),
+                                end = Offset(87f, 73f)
+                            ),
+                            style = Stroke(width = 1.45f)
+                        )
+                        // Rotating 4-node starlight diamond orbit centered around ₹
+                        val prismOrbitR = 12.4f
+                        rotate(degrees = inrHaloOrbit, pivot = inrCenter) {
+                            drawCircle(
+                                color = accentStart.copy(alpha = 0.32f),
+                                radius = prismOrbitR,
+                                center = inrCenter,
+                                style = Stroke(width = 0.9f)
+                            )
+                            for (i in 0 until 4) {
+                                val rad = (i * 90.0) * PI / 180.0
+                                drawCircle(
+                                    color = if (i % 2 == 0) letterColor else accentStart,
+                                    radius = if (i % 2 == 0) 1.45f else 1.2f,
+                                    center = Offset(
+                                        x = inrCenter.x + prismOrbitR * cos(rad).toFloat(),
+                                        y = inrCenter.y + prismOrbitR * sin(rad).toFloat()
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    BrandLogoModel.MODEL_4_KINETIC_HALO -> {
+                        // Model 4: Frosted 3D glass pill + spinning glowing orbital halo strictly around ₹
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = if (isLight) 0.18f else 0.38f),
+                            topLeft = Offset(21f, 37.4f),
+                            size = Size(66f, 38f),
+                            cornerRadius = CornerRadius(19f, 19f)
+                        )
+                        drawPath(path = paths.pillClip, brush = glassBodyBrush)
+                        clipPath(path = paths.pillClip) {
+                            drawPath(path = paths.topSheen, brush = topSheenBrush)
+                            drawPath(path = paths.botGlow, brush = botGlowBrush)
+                            drawCircle(brush = inrHaloBrush, radius = 15.5f, center = inrCenter)
+                        }
+                        drawPath(path = paths.pillClip, color = rimDark, style = Stroke(width = 1.3f))
+                        drawPath(path = paths.bevelTopRight, color = rimDark, style = Stroke(width = 1.0f, cap = StrokeCap.Round))
+                        drawPath(path = paths.bevelBotLeft, color = rimDark, style = Stroke(width = 1.0f, cap = StrokeCap.Round))
+                        drawPath(path = paths.specTopLeft, brush = specTopBrush, style = Stroke(width = 1.25f, cap = StrokeCap.Round))
+                        drawPath(path = paths.specBotRight, brush = specBotBrush, style = Stroke(width = 1.15f, cap = StrokeCap.Round))
+
+                        val inrHaloR = 12.6f
+                        drawCircle(
+                            color = accentStart.copy(alpha = if (isLight) 0.22f else 0.28f),
+                            radius = inrHaloR,
+                            center = inrCenter,
+                            style = Stroke(width = 0.9f)
+                        )
+                        rotate(degrees = inrHaloOrbit, pivot = inrCenter) {
+                            drawArc(
+                                color = accentStart,
+                                startAngle = -65f,
+                                sweepAngle = 115f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - inrHaloR, inrCenter.y - inrHaloR),
+                                size = Size(inrHaloR * 2f, inrHaloR * 2f),
+                                style = Stroke(width = 1.75f, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = accentEnd.copy(alpha = 0.90f),
+                                startAngle = 115f,
+                                sweepAngle = 115f,
+                                useCenter = false,
+                                topLeft = Offset(inrCenter.x - inrHaloR, inrCenter.y - inrHaloR),
+                                size = Size(inrHaloR * 2f, inrHaloR * 2f),
+                                style = Stroke(width = 1.45f, cap = StrokeCap.Round)
+                            )
+                            val dotAngle1 = Math.toRadians(50.0)
+                            val dotAngle2 = Math.toRadians(230.0)
+                            drawCircle(
+                                color = letterColor,
+                                radius = 1.3f,
+                                center = Offset(
+                                    x = inrCenter.x + inrHaloR * cos(dotAngle1).toFloat(),
+                                    y = inrCenter.y + inrHaloR * sin(dotAngle1).toFloat()
+                                )
+                            )
+                            drawCircle(
+                                color = shimmerHighlight,
+                                radius = 1.2f,
+                                center = Offset(
+                                    x = inrCenter.x + inrHaloR * cos(dotAngle2).toFloat(),
+                                    y = inrCenter.y + inrHaloR * sin(dotAngle2).toFloat()
+                                )
+                            )
+                        }
+                    }
+                }
+
+                // Stationary upright Left & Right P letters in all 4 models
+                withTransform({ translate(top = 0.9f) }) {
+                    drawPath(path = paths.leftP, color = textShadowColor)
+                    drawPath(path = paths.rightP, color = textShadowColor)
+                }
+                drawPath(path = paths.leftP, color = letterColor)
+                drawPath(path = paths.rightP, color = letterColor)
+
+                // Animated pulsing & shimmering central INR ₹ logo in all 4 models
+                scale(scaleX = inrPulse, scaleY = inrPulse, pivot = inrCenter) {
+                    withTransform({ translate(top = 1.0f) }) {
+                        drawPath(path = paths.inrTop, color = textShadowColor)
+                        drawPath(path = paths.inrMid, color = textShadowColor)
+                        drawPath(path = paths.inrLeg, color = textShadowColor)
+                    }
+                    drawPath(path = paths.inrTop, brush = accentBrush)
+                    drawPath(path = paths.inrMid, brush = accentBrush)
+                    drawPath(path = paths.inrLeg, brush = accentBrush)
+                }
             }
-
-            // Refractive glass edge bevel
-            drawPath(
-                path = paths.pillClip,
-                color = rimDark,
-                style = Stroke(width = 1.25f)
-            )
-            drawPath(
-                path = paths.bevelTopRight,
-                color = rimDark,
-                style = Stroke(width = 1.0f, cap = StrokeCap.Round)
-            )
-            drawPath(
-                path = paths.bevelBotLeft,
-                color = rimDark,
-                style = Stroke(width = 1.0f, cap = StrokeCap.Round)
-            )
-
-            // Bright white 3D rim highlights matching frosted glass reference
-            drawPath(
-                path = paths.specTopLeft,
-                brush = specTopBrush,
-                style = Stroke(width = 1.2f, cap = StrokeCap.Round)
-            )
-            drawPath(
-                path = paths.specBotRight,
-                brush = specBotBrush,
-                style = Stroke(width = 1.1f, cap = StrokeCap.Round)
-            )
-
-            // Subtle refractive text shadow so P-₹-P stays readable on every galaxy theme
-            withTransform({ translate(top = 1.0f) }) {
-                drawPath(path = paths.leftP, color = textShadowColor)
-                drawPath(path = paths.rightP, color = textShadowColor)
-                drawPath(path = paths.inrTop, color = textShadowColor)
-                drawPath(path = paths.inrMid, color = textShadowColor)
-                drawPath(path = paths.inrLeg, color = textShadowColor)
-            }
-
-            // Crisp foreground P-₹-P monogram
-            drawPath(path = paths.leftP, color = letterColor)
-            drawPath(path = paths.rightP, color = letterColor)
-            drawPath(path = paths.inrTop, brush = accentBrush)
-            drawPath(path = paths.inrMid, brush = accentBrush)
-            drawPath(path = paths.inrLeg, brush = accentBrush)
         }
     }
 }
@@ -556,6 +849,9 @@ private data class MonogramPaths(
     val inrMid: Path,
     val inrLeg: Path,
     val pillClip: Path,
+    val prismShield: Path,
+    val prismFacetLeft: Path,
+    val prismFacetRight: Path,
     val topSheen: Path,
     val botGlow: Path,
     val specTopLeft: Path,
@@ -563,4 +859,3 @@ private data class MonogramPaths(
     val bevelTopRight: Path,
     val bevelBotLeft: Path
 )
-

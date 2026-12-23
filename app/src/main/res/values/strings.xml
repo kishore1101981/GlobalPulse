@@ -1,21 +1,21 @@
 <resources>
     <string name="app_name">PayPannu</string>
     <string name="launcher_label_sapphire">PayPannu</string>
-    <string name="launcher_label_aqua">PayPannu M33</string>
-    <string name="launcher_label_violet">PayPannu LMC</string>
-    <string name="launcher_label_smc">PayPannu SMC</string>
-    <string name="launcher_label_canis_major">PayPannu Canis</string>
-    <string name="launcher_label_sunset">PayPannu Sgr</string>
-    <string name="launcher_label_ursa_minor">PayPannu Ursa</string>
-    <string name="launcher_label_draco">PayPannu Draco</string>
-    <string name="launcher_label_sculptor">PayPannu Scl</string>
-    <string name="launcher_label_carina">PayPannu Carina</string>
-    <string name="launcher_label_fornax">PayPannu Fornax</string>
-    <string name="launcher_label_barnards">PayPannu Brn</string>
-    <string name="launcher_label_sombrero">PayPannu M104</string>
-    <string name="launcher_label_daylight">PayPannu Milky</string>
-    <string name="launcher_label_dynamic">PayPannu Flex</string>
-    <string name="launcher_label_macha_gold">PayPannu Gold</string>
+    <string name="launcher_label_aqua">PayPannu</string>
+    <string name="launcher_label_violet">PayPannu</string>
+    <string name="launcher_label_smc">PayPannu</string>
+    <string name="launcher_label_canis_major">PayPannu</string>
+    <string name="launcher_label_sunset">PayPannu</string>
+    <string name="launcher_label_ursa_minor">PayPannu</string>
+    <string name="launcher_label_draco">PayPannu</string>
+    <string name="launcher_label_sculptor">PayPannu</string>
+    <string name="launcher_label_carina">PayPannu</string>
+    <string name="launcher_label_fornax">PayPannu</string>
+    <string name="launcher_label_barnards">PayPannu</string>
+    <string name="launcher_label_sombrero">PayPannu</string>
+    <string name="launcher_label_daylight">PayPannu</string>
+    <string name="launcher_label_dynamic">PayPannu</string>
+    <string name="launcher_label_macha_gold">PayPannu</string>
     <string name="widget_label">PayPannu</string>
     <string name="widget_description">One-tap expense presets and instant Scan, Translate, and Convert shortcuts.</string>
 

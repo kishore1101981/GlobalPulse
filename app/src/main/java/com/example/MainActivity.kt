@@ -195,6 +195,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     secretUnlocked = state.isSecretThemeUnlocked,
                     onLogoTap = viewModel::onBrandLogoTap,
                     easterEggMessage = state.easterEggMessage,
+                    logoModel = state.selectedLogoModel,
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
