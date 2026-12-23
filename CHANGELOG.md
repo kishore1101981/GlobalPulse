@@ -8,6 +8,7 @@ All notable changes to **PayPannu** are documented in this file.
 - Added in-app GitHub Release APK downloader with redirect handling, byte progress, FileProvider handoff, and Android unknown-sources permission flow.
 - Tapping a status-bar update notification now opens directly into the in-app Update Ready screen.
 - Added "Not now" and "Download in browser" fallback controls on the update screen.
+- Hardened GitHub Actions CI against Maven Central 429 rate-limits using Google's mirror and automatic retry backoff.
 
 ## v1.0.1 (2026-12-23)
 - Added subtle live app version badge (`v1.0.1`) at the top right of the brand header while keeping the logo and app name centered.

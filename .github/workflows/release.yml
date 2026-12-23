@@ -70,8 +70,35 @@ jobs:
             fi
           fi
 
+      - name: Configure Maven Central mirror & resilient Gradle flags
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/ci-maven-mirror.gradle"
+          gradle.settingsEvaluated { settings ->
+              def repos = settings.dependencyResolutionManagement.repositories
+              def mirror = repos.maven {
+                  name = 'GoogleMavenCentralMirror'
+                  url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              }
+              repos.remove(mirror)
+              repos.add(0, mirror)
+          }
+          EOF
+
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            echo "Running unit tests (attempt ${attempt}/3)..."
+            if ./gradlew :app:testDebugUnitTest --stacktrace --max-workers=2 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              SLEEP_SECS=$((attempt * 20))
+              echo "::warning::Unit test run failed (possibly transient Maven 429); retrying in ${SLEEP_SECS}s..."
+              sleep "$SLEEP_SECS"
+            fi
+          done
+          exit 1
 
       - name: Prepare release signing keystore
         env:
@@ -105,7 +132,19 @@ jobs:
           fi
 
       - name: Build minified release APK
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            echo "Building release APK (attempt ${attempt}/3)..."
+            if ./gradlew :app:assembleRelease --stacktrace --max-workers=2 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              SLEEP_SECS=$((attempt * 20))
+              echo "::warning::Release build failed (possibly transient Maven 429); retrying in ${SLEEP_SECS}s..."
+              sleep "$SLEEP_SECS"
+            fi
+          done
+          exit 1
 
       - name: Locate built APK, ensure stable signing & check size
         id: apk_check
