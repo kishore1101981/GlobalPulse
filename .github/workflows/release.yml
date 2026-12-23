@@ -323,7 +323,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: "PayPannu ${{ steps.version.outputs.tag }}"
-          body_file: RELEASE_NOTES.md
+          body_path: RELEASE_NOTES.md
           files: ${{ steps.apk_check.outputs.apk_path }}
           draft: false
           prerelease: false

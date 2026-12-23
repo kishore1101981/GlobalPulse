@@ -40,6 +40,9 @@ object AppUpdateNotifier {
     private const val REQUEST_CODE_ALARM = 9902
     private const val PREFS_NAME = "paypannu_update_prefs"
     private const val KEY_LAST_NOTIFIED_TAG = "last_notified_tag"
+    private const val KEY_LAST_CHECK_MS = "last_check_ms"
+    private const val RESUME_CHECK_COOLDOWN_MS = 2 * 60 * 1000L
+    private const val PERIODIC_INTERVAL_MS = AlarmManager.INTERVAL_HALF_HOUR
     private const val LATEST_RELEASE_API =
         "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest"
     private const val TAG = "AppUpdateNotifier"
@@ -56,10 +59,19 @@ object AppUpdateNotifier {
         val isDirectApk: Boolean = false
     )
 
-    fun schedulePeriodicChecks(context: Context) {
+    fun schedulePeriodicChecks(context: Context, forceReschedule: Boolean = false) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, AppUpdateReceiver::class.java).apply {
             action = ACTION_CHECK_UPDATE
+        }
+        if (!forceReschedule) {
+            val existing = PendingIntent.getBroadcast(
+                context,
+                REQUEST_CODE_ALARM,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (existing != null) return
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -67,23 +79,30 @@ object AppUpdateNotifier {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val firstTrigger = System.currentTimeMillis() + AlarmManager.INTERVAL_HALF_DAY
+        val firstTrigger = System.currentTimeMillis() + PERIODIC_INTERVAL_MS
         alarmManager.setInexactRepeating(
             AlarmManager.RTC_WAKEUP,
             firstTrigger,
-            AlarmManager.INTERVAL_HALF_DAY,
+            PERIODIC_INTERVAL_MS,
             pendingIntent
         )
     }
 
+    fun shouldRunResumeCheck(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val lastCheck = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
+        return (System.currentTimeMillis() - lastCheck) >= RESUME_CHECK_COOLDOWN_MS
+    }
+
     suspend fun checkAndNotify(context: Context, forceCheck: Boolean = false): ReleaseInfo? =
         withContext(Dispatchers.IO) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putLong(KEY_LAST_CHECK_MS, System.currentTimeMillis()).apply()
             val release = fetchLatestRelease() ?: return@withContext null
             if (!isNewerVersion(release.tagName, BuildConfig.VERSION_NAME)) {
                 return@withContext null
             }
 
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val alreadyNotified = prefs.getString(KEY_LAST_NOTIFIED_TAG, null)
             if (!forceCheck && alreadyNotified.equals(release.tagName, ignoreCase = true)) {
                 return@withContext release
@@ -126,7 +145,7 @@ object AppUpdateNotifier {
             val htmlUrl = json.optString("html_url").trim()
             if (tag.isEmpty() || htmlUrl.isEmpty()) return null
 
-            val rawBody = json.optString("body")
+            val rawBody = if (json.isNull("body")) "" else json.optString("body", "")
             val changelog = parseChangelogLines(rawBody)
             val summary = changelog.firstOrNull().orEmpty().take(120)
 
@@ -178,6 +197,7 @@ object AppUpdateNotifier {
             }
             .filter {
                 it.isNotEmpty() &&
+                    !it.equals("null", ignoreCase = true) &&
                     !it.startsWith("APK Size:", ignoreCase = true) &&
                     !it.startsWith("Full Changelog:", ignoreCase = true) &&
                     !it.startsWith("Initial Release:", ignoreCase = true)
@@ -388,6 +408,9 @@ object AppUpdateNotifier {
             if (!granted) return false
         }
 
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return false
+        }
         ensureChannel(context)
         val openIntent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW

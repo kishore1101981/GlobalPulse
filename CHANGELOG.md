@@ -2,6 +2,12 @@
 
 All notable changes to **PayPannu** are documented in this file.
 
+## v1.0.5 (2026-12-23)
+- Fixed GitHub Releases missing release notes (`body_path` instead of `body_file` in CI workflow) so "What's new" and notification previews populate cleanly.
+- Fixed update parser showing literal `"null"` when a GitHub Release has an empty body.
+- Sped up background automatic update checks from every 12 hours to every 30 minutes without resetting active alarms on app launch, and added an automatic re-check whenever you return to PayPannu (with a 2-minute cooldown).
+- Retries posting the update notification immediately once notification permission is granted on Android 13+.
+
 ## v1.0.4 (2026-12-23)
 - Upgraded all **16** themed adaptive launcher icons (and the default app icon) to a **3D liquid-glass frosted pill** style with refractive rim highlights, soft galaxy glow, and high-contrast `P ₹ P` text tailored to every theme.
 - Expanded the **3D glass logo** and **PayPannu** wordmark to fill the full width of the screen cleanly across phones and tablets.

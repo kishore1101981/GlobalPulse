@@ -527,6 +527,20 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun onNotificationPermissionGranted() {
+        viewModelScope.launch {
+            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            if (newer != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        availableRelease = newer,
+                        isUpdateScreenVisible = if (state.updateStage is AppUpdateStage.Downloading) true else state.isUpdateScreenVisible
+                    )
+                }
+            }
+        }
+    }
+
     fun onAppResumedForUpdate() {
         val stage = _uiState.value.updateStage
         if (stage is AppUpdateStage.PermissionRequired &&
@@ -534,6 +548,21 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         ) {
             _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(stage.apkFile)) }
             AppUpdateNotifier.launchApkInstaller(getApplication(), stage.apkFile)
+            return
+        }
+        if (AppUpdateNotifier.shouldRunResumeCheck(getApplication())) {
+            viewModelScope.launch {
+                val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
+                if (newer != null && _uiState.value.availableRelease?.tagName != newer.tagName) {
+                    _uiState.update { state ->
+                        state.copy(
+                            availableRelease = newer,
+                            isUpdateScreenVisible = true,
+                            updateStage = AppUpdateStage.Ready
+                        )
+                    }
+                }
+            }
         }
     }
 

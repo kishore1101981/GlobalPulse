@@ -89,6 +89,23 @@ class AppUpdateNotifierTest {
     }
 
     @Test
+    fun parseReleaseJsonTreatsNullBodyAsEmpty() {
+        val json = """
+            {
+              "tag_name": "v1.0.4",
+              "html_url": "https://github.com/kishore1101981/PayPannu/releases/tag/v1.0.4",
+              "body": null,
+              "assets": []
+            }
+        """.trimIndent()
+
+        val release = AppUpdateNotifier.parseReleaseJson(json)
+        assertNotNull(release)
+        assertEquals("", release!!.notes)
+        assertTrue(release.changelogItems.isEmpty())
+    }
+
+    @Test
     fun parseReleaseJsonReturnsNullWhenMissingRequiredFields() {
         assertNull(AppUpdateNotifier.parseReleaseJson("""{"tag_name": "", "html_url": "https://example.com"}"""))
         assertNull(AppUpdateNotifier.parseReleaseJson("not json"))

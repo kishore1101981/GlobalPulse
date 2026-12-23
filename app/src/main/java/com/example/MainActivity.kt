@@ -119,7 +119,11 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { /* Graceful no-op if denied; update alerts simply stay silent */ }
+    ) { granted ->
+        if (granted) {
+            viewModel.onNotificationPermissionGranted()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
