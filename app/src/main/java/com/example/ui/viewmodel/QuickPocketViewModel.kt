@@ -25,6 +25,7 @@ import com.example.engine.VoiceSpeechHelper
 import com.example.export.MonthEndReportScheduler
 import com.example.export.ReportExporter
 import com.example.ui.components.TanglishEasterEggs
+import com.example.ui.screens.AppUpdateStage
 import com.example.ui.theme.AppThemeOption
 import com.example.update.AppUpdateNotifier
 import com.example.widget.QuickPocketWidget
@@ -93,7 +94,11 @@ data class QuickPocketUiState(
     val nextMonthEndLabel: String = MonthEndReportScheduler.formatNextTriggerLabel(),
     val isExportingReport: Boolean = false,
     val splitTargetExpense: ExpenseEntity? = null,
-    val lastArchivedExpenseId: Long? = null
+    val lastArchivedExpenseId: Long? = null,
+    // In-app update experience
+    val availableRelease: AppUpdateNotifier.ReleaseInfo? = null,
+    val isUpdateScreenVisible: Boolean = false,
+    val updateStage: AppUpdateStage = AppUpdateStage.Ready
 ) {
     val activeGroup: GroupEntity?
         get() = groups.firstOrNull { it.id == activeGroupId } ?: groups.firstOrNull()
@@ -212,7 +217,16 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         refreshRates()
         AppUpdateNotifier.schedulePeriodicChecks(getApplication())
         viewModelScope.launch {
-            AppUpdateNotifier.checkAndNotify(getApplication())
+            val newer = AppUpdateNotifier.checkAndNotify(getApplication())
+            if (newer != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        availableRelease = newer,
+                        isUpdateScreenVisible = true,
+                        updateStage = AppUpdateStage.Ready
+                    )
+                }
+            }
         }
     }
 
@@ -355,8 +369,122 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val host = uri?.host ?: return
         if (host.equals("mode", ignoreCase = true)) {
             val modeKey = uri.pathSegments.firstOrNull()
-            selectMode(AppMode.fromKey(modeKey))
+            if (modeKey.equals("update", ignoreCase = true)) {
+                openUpdateScreenFromNotification()
+            } else {
+                selectMode(AppMode.fromKey(modeKey))
+            }
         }
+    }
+
+    private fun openUpdateScreenFromNotification() {
+        val cached = _uiState.value.availableRelease
+        if (cached != null) {
+            _uiState.update { it.copy(isUpdateScreenVisible = true) }
+        }
+        viewModelScope.launch {
+            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
+            if (newer != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        availableRelease = newer,
+                        isUpdateScreenVisible = true,
+                        updateStage = if (state.updateStage is AppUpdateStage.Downloading) state.updateStage else AppUpdateStage.Ready
+                    )
+                }
+            } else if (cached == null) {
+                _events.tryEmit(UiEvent.Toast("You're already on the latest version"))
+            }
+        }
+    }
+
+    fun onUpdatePrimaryAction() {
+        val state = _uiState.value
+        val release = state.availableRelease ?: return
+        when (val stage = state.updateStage) {
+            is AppUpdateStage.Ready, is AppUpdateStage.Error -> {
+                if (!release.isDirectApk) {
+                    AppUpdateNotifier.openInBrowser(getApplication(), release.downloadUrl)
+                    return
+                }
+                viewModelScope.launch {
+                    _uiState.update {
+                        it.copy(updateStage = AppUpdateStage.Downloading(0L, release.assetSizeBytes))
+                    }
+                    val result = AppUpdateNotifier.downloadApk(
+                        context = getApplication(),
+                        release = release,
+                        onProgress = { downloaded, total ->
+                            _uiState.update {
+                                it.copy(updateStage = AppUpdateStage.Downloading(downloaded, total))
+                            }
+                        }
+                    )
+                    result.onSuccess { apkFile ->
+                        if (AppUpdateNotifier.canInstallPackages(getApplication())) {
+                            _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(apkFile)) }
+                            val launched = AppUpdateNotifier.launchApkInstaller(getApplication(), apkFile)
+                            if (!launched) {
+                                _uiState.update {
+                                    it.copy(updateStage = AppUpdateStage.Error("Could not launch installer — try Download in browser"))
+                                }
+                            }
+                        } else {
+                            _uiState.update { it.copy(updateStage = AppUpdateStage.PermissionRequired(apkFile)) }
+                        }
+                    }.onFailure { err ->
+                        _uiState.update {
+                            it.copy(
+                                updateStage = AppUpdateStage.Error(
+                                    err.localizedMessage ?: "Check your connection and retry"
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            is AppUpdateStage.PermissionRequired -> {
+                if (AppUpdateNotifier.canInstallPackages(getApplication())) {
+                    _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(stage.apkFile)) }
+                    AppUpdateNotifier.launchApkInstaller(getApplication(), stage.apkFile)
+                } else {
+                    AppUpdateNotifier.openInstallPermissionSettings(getApplication())
+                }
+            }
+            is AppUpdateStage.ReadyToInstall -> {
+                if (AppUpdateNotifier.canInstallPackages(getApplication())) {
+                    val launched = AppUpdateNotifier.launchApkInstaller(getApplication(), stage.apkFile)
+                    if (!launched) {
+                        _uiState.update {
+                            it.copy(updateStage = AppUpdateStage.Error("Could not open installer — try Download in browser"))
+                        }
+                    }
+                } else {
+                    _uiState.update { it.copy(updateStage = AppUpdateStage.PermissionRequired(stage.apkFile)) }
+                    AppUpdateNotifier.openInstallPermissionSettings(getApplication())
+                }
+            }
+            is AppUpdateStage.Downloading -> Unit
+        }
+    }
+
+    fun onAppResumedForUpdate() {
+        val stage = _uiState.value.updateStage
+        if (stage is AppUpdateStage.PermissionRequired &&
+            AppUpdateNotifier.canInstallPackages(getApplication())
+        ) {
+            _uiState.update { it.copy(updateStage = AppUpdateStage.ReadyToInstall(stage.apkFile)) }
+            AppUpdateNotifier.launchApkInstaller(getApplication(), stage.apkFile)
+        }
+    }
+
+    fun dismissUpdateScreen() {
+        _uiState.update { it.copy(isUpdateScreenVisible = false) }
+    }
+
+    fun openUpdateInBrowser() {
+        val release = _uiState.value.availableRelease ?: return
+        AppUpdateNotifier.openInBrowser(getApplication(), release.downloadUrl)
     }
 
     fun refreshRates() {

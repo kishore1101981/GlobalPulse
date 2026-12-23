@@ -9,25 +9,32 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.example.BuildConfig
+import com.example.MainActivity
 import com.example.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
- * Zero-dependency GitHub Releases update checker that posts a status-bar notification
- * whenever a newer PayPannu version is published, so users see updates without opening the app.
+ * Zero-dependency GitHub Releases update checker, APK downloader, installer launcher,
+ * and status-bar notifier for PayPannu.
  */
 object AppUpdateNotifier {
 
     const val ACTION_CHECK_UPDATE = "com.example.action.CHECK_APP_UPDATE"
+    const val DEEP_LINK_UPDATE = "quickpocket://mode/update"
     private const val CHANNEL_ID = "paypannu_app_updates"
     private const val NOTIFICATION_ID = 9901
     private const val REQUEST_CODE_ALARM = 9902
@@ -36,12 +43,17 @@ object AppUpdateNotifier {
     private const val LATEST_RELEASE_API =
         "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest"
     private const val TAG = "AppUpdateNotifier"
+    private const val MAX_REDIRECTS = 5
 
     data class ReleaseInfo(
         val tagName: String,
         val htmlUrl: String,
         val downloadUrl: String,
-        val notes: String
+        val notes: String,
+        val assetSizeBytes: Long = 0L,
+        val publishedDate: String = "",
+        val changelogItems: List<String> = emptyList(),
+        val isDirectApk: Boolean = false
     )
 
     fun schedulePeriodicChecks(context: Context) {
@@ -113,14 +125,20 @@ object AppUpdateNotifier {
             val tag = json.optString("tag_name").trim()
             val htmlUrl = json.optString("html_url").trim()
             if (tag.isEmpty() || htmlUrl.isEmpty()) return null
-            val notes = json.optString("body")
-                .lineSequence()
-                .map { it.trim() }
-                .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
-                .orEmpty()
-                .take(120)
+
+            val rawBody = json.optString("body")
+            val changelog = parseChangelogLines(rawBody)
+            val summary = changelog.firstOrNull().orEmpty().take(120)
+
+            val publishedRaw = json.optString("published_at").trim()
+            val publishedDate = if (publishedRaw.length >= 10 && publishedRaw[4] == '-' && publishedRaw[7] == '-') {
+                publishedRaw.substring(0, 10)
+            } else {
+                ""
+            }
 
             var apkUrl = ""
+            var apkSize = 0L
             val assets = json.optJSONArray("assets")
             if (assets != null) {
                 for (i in 0 until assets.length()) {
@@ -128,6 +146,7 @@ object AppUpdateNotifier {
                     val name = asset.optString("name")
                     if (name.endsWith(".apk", ignoreCase = true)) {
                         apkUrl = asset.optString("browser_download_url").trim()
+                        apkSize = asset.optLong("size", 0L).coerceAtLeast(0L)
                         break
                     }
                 }
@@ -137,9 +156,189 @@ object AppUpdateNotifier {
                 tagName = tag,
                 htmlUrl = htmlUrl,
                 downloadUrl = apkUrl.ifEmpty { htmlUrl },
-                notes = notes
+                notes = summary,
+                assetSizeBytes = apkSize,
+                publishedDate = publishedDate,
+                changelogItems = changelog,
+                isDirectApk = apkUrl.isNotEmpty()
             )
         }.getOrNull()
+    }
+
+    fun parseChangelogLines(rawBody: String): List<String> {
+        return rawBody.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("---") }
+            .map { line ->
+                line.removePrefix("- ")
+                    .removePrefix("* ")
+                    .removePrefix("• ")
+                    .replace("**", "")
+                    .trim()
+            }
+            .filter {
+                it.isNotEmpty() &&
+                    !it.startsWith("APK Size:", ignoreCase = true) &&
+                    !it.startsWith("Full Changelog:", ignoreCase = true) &&
+                    !it.startsWith("Initial Release:", ignoreCase = true)
+            }
+            .take(12)
+            .toList()
+    }
+
+    fun formatMegabytes(bytes: Long): String {
+        if (bytes <= 0L) return ""
+        val mb = bytes / (1024.0 * 1024.0)
+        return String.format(Locale.US, "%.1f MB", mb)
+    }
+
+    /**
+     * Downloads the release APK into cacheDir/updates while reporting byte progress.
+     */
+    suspend fun downloadApk(
+        context: Context,
+        release: ReleaseInfo,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
+    ): Result<File> = withContext(Dispatchers.IO) {
+        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val safeTag = release.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val targetFile = File(updatesDir, "PayPannu-$safeTag.apk")
+        val tempFile = File(updatesDir, "PayPannu-$safeTag.apk.part")
+
+        var connection: HttpURLConnection? = null
+        try {
+            if (!release.isDirectApk) {
+                return@withContext Result.failure(IllegalStateException("No direct APK attached to this release"))
+            }
+
+            // Clean old cached APKs except current target
+            updatesDir.listFiles()?.forEach { file ->
+                if (file.absolutePath != targetFile.absolutePath && file.absolutePath != tempFile.absolutePath) {
+                    file.delete()
+                }
+            }
+
+            connection = openFollowingRedirects(release.downloadUrl)
+            if (connection.responseCode !in 200..299) {
+                return@withContext Result.failure(
+                    IllegalStateException("Download failed (HTTP ${connection.responseCode})")
+                )
+            }
+
+            val totalBytes = connection.contentLengthLong.takeIf { it > 0L } ?: release.assetSizeBytes
+            var downloaded = 0L
+            var lastEmitMillis = 0L
+
+            connection.inputStream.use { input ->
+                FileOutputStream(tempFile).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val now = System.currentTimeMillis()
+                        if (now - lastEmitMillis >= 80L || (totalBytes > 0 && downloaded >= totalBytes)) {
+                            lastEmitMillis = now
+                            onProgress(downloaded, totalBytes)
+                        }
+                    }
+                    output.flush()
+                }
+            }
+
+            if (downloaded < 100_000L) {
+                tempFile.delete()
+                return@withContext Result.failure(IllegalStateException("Downloaded APK file looks incomplete"))
+            }
+
+            if (targetFile.exists()) targetFile.delete()
+            if (!tempFile.renameTo(targetFile)) {
+                tempFile.copyTo(targetFile, overwrite = true)
+                tempFile.delete()
+            }
+            onProgress(downloaded, downloaded)
+            Result.success(targetFile)
+        } catch (t: Throwable) {
+            tempFile.delete()
+            Result.failure(t)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun openFollowingRedirects(initialUrl: String): HttpURLConnection {
+        var currentUrl = initialUrl
+        repeat(MAX_REDIRECTS) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = 12_000
+                readTimeout = 30_000
+                setRequestProperty("User-Agent", "PayPannu-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "application/octet-stream")
+            }
+            val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 ||
+                code == 308
+            ) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (location.isNullOrBlank()) {
+                    throw IllegalStateException("Redirect missing Location header")
+                }
+                currentUrl = URL(URL(currentUrl), location).toString()
+            } else {
+                return conn
+            }
+        }
+        throw IllegalStateException("Too many redirects while downloading APK")
+    }
+
+    fun canInstallPackages(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openInstallPermissionSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            runCatching { context.startActivity(intent) }
+        }
+    }
+
+    fun launchApkInstaller(context: Context, apkFile: File): Boolean {
+        return runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun openInBrowser(context: Context, url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     /**
@@ -172,7 +371,7 @@ object AppUpdateNotifier {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "App Updates",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Alerts in the notification bar when a new PayPannu update is ready."
             }
@@ -190,8 +389,10 @@ object AppUpdateNotifier {
         }
 
         ensureChannel(context)
-        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(DEEP_LINK_UPDATE)
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val contentPendingIntent = PendingIntent.getActivity(
             context,
@@ -200,8 +401,9 @@ object AppUpdateNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val sizeText = formatMegabytes(release.assetSizeBytes).takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
         val message = release.notes.ifBlank {
-            "Tap to download the latest PayPannu APK update."
+            "Tap to review what's new and update PayPannu$sizeText right inside the app."
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -209,7 +411,7 @@ object AppUpdateNotifier {
             .setContentTitle("PayPannu ${release.tagName} update ready")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
             .build()

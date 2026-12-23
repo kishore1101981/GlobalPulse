@@ -26,19 +26,22 @@ class AppUpdateNotifierTest {
     }
 
     @Test
-    fun parseReleaseJsonPrefersApkAssetUrl() {
+    fun parseReleaseJsonPrefersApkAssetUrlAndExtractsMetadata() {
         val json = """
             {
               "tag_name": "v1.1.0",
+              "published_at": "2026-12-23T08:30:00Z",
               "html_url": "https://github.com/kishore1101981/PayPannu/releases/tag/v1.1.0",
-              "body": "# Release Notes\nSmaller APK and faster splits.",
+              "body": "# Release Notes\nAPK Size: **11.1 MB**\n### Features\n- Added full-screen update UI\n- Faster group splits\n**Full Changelog:** v1.0.1...v1.1.0",
               "assets": [
                 {
                   "name": "checksums.txt",
+                  "size": 120,
                   "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/checksums.txt"
                 },
                 {
                   "name": "PayPannu-v1.1.0.apk",
+                  "size": 11643914,
                   "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/PayPannu-v1.1.0.apk"
                 }
               ]
@@ -48,11 +51,19 @@ class AppUpdateNotifierTest {
         val release = AppUpdateNotifier.parseReleaseJson(json)
         assertNotNull(release)
         assertEquals("v1.1.0", release!!.tagName)
+        assertEquals("2026-12-23", release.publishedDate)
+        assertEquals(11643914L, release.assetSizeBytes)
+        assertTrue(release.isDirectApk)
+        assertEquals("11.1 MB", AppUpdateNotifier.formatMegabytes(release.assetSizeBytes))
         assertEquals(
             "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/PayPannu-v1.1.0.apk",
             release.downloadUrl
         )
-        assertEquals("Smaller APK and faster splits.", release.notes)
+        assertEquals(
+            listOf("Added full-screen update UI", "Faster group splits"),
+            release.changelogItems
+        )
+        assertEquals("Added full-screen update UI", release.notes)
     }
 
     @Test
@@ -68,9 +79,12 @@ class AppUpdateNotifierTest {
 
         val release = AppUpdateNotifier.parseReleaseJson(json)
         assertNotNull(release)
+        assertFalse(release!!.isDirectApk)
+        assertEquals(0L, release.assetSizeBytes)
+        assertEquals("", AppUpdateNotifier.formatMegabytes(release.assetSizeBytes))
         assertEquals(
             "https://github.com/kishore1101981/PayPannu/releases/tag/v1.2.0",
-            release!!.downloadUrl
+            release.downloadUrl
         )
     }
 

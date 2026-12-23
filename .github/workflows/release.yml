@@ -232,30 +232,45 @@ jobs:
           IMPROVEMENTS=$(git log $RANGE --pretty=format:"- %s (%h)" --grep="^perf\|^refactor\|^style\|^chore\|^docs" -i || true)
           OTHER=$(git log $RANGE --pretty=format:"- %s (%h)" --invert-grep --grep="^feat\|^fix\|^perf\|^refactor\|^style\|^chore\|^docs" -i || true)
 
+          CURATED_NOTES=""
+          if [ -f CHANGELOG.md ]; then
+            CURATED_NOTES=$(awk -v tag="$CURRENT_TAG" '
+              $0 ~ "^## " tag "([^0-9.]|$)" { flag=1; next }
+              flag && /^## / { exit }
+              flag { print }
+            ' CHANGELOG.md | sed '/^[[:space:]]*$/d')
+          fi
+
           {
             echo "## PayPannu ${CURRENT_TAG}"
             echo ""
             echo "APK Size: **${{ steps.apk_check.outputs.apk_size_mb }} MB** (target: ${MAX_APK_SIZE_MB} MB)"
             echo ""
-            if [ -n "$FEATURES" ]; then
-              echo "### Features"
-              echo "$FEATURES"
+            if [ -n "$CURATED_NOTES" ]; then
+              echo "### What's New"
+              echo "$CURATED_NOTES"
               echo ""
-            fi
-            if [ -n "$FIXES" ]; then
-              echo "### Fixes"
-              echo "$FIXES"
-              echo ""
-            fi
-            if [ -n "$IMPROVEMENTS" ]; then
-              echo "### Improvements"
-              echo "$IMPROVEMENTS"
-              echo ""
-            fi
-            if [ -n "$OTHER" ]; then
-              echo "### Other Changes"
-              echo "$OTHER"
-              echo ""
+            else
+              if [ -n "$FEATURES" ]; then
+                echo "### Features"
+                echo "$FEATURES"
+                echo ""
+              fi
+              if [ -n "$FIXES" ]; then
+                echo "### Fixes"
+                echo "$FIXES"
+                echo ""
+              fi
+              if [ -n "$IMPROVEMENTS" ]; then
+                echo "### Improvements"
+                echo "$IMPROVEMENTS"
+                echo ""
+              fi
+              if [ -n "$OTHER" ]; then
+                echo "### Other Changes"
+                echo "$OTHER"
+                echo ""
+              fi
             fi
             echo "$COMPARE_LINE"
           } > RELEASE_NOTES.md

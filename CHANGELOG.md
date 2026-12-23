@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to **PayPannu** are documented in this file.
+
+## v1.0.2 (2026-12-23)
+- Added full-screen **System Upgrade** update screen with animated concentric rings orbiting the PayPannu logo.
+- Added live 3-step update progress tracker (`Ready` → `Download` → `Install`), version/size/date chips, and scrollable "What's new" release notes.
+- Added in-app GitHub Release APK downloader with redirect handling, byte progress, FileProvider handoff, and Android unknown-sources permission flow.
+- Tapping a status-bar update notification now opens directly into the in-app Update Ready screen.
+- Added "Not now" and "Download in browser" fallback controls on the update screen.
+
+## v1.0.1 (2026-12-23)
+- Added subtle live app version badge (`v1.0.1`) at the top right of the brand header while keeping the logo and app name centered.
+- Fixed GitHub "App not installed" updates by re-signing CI release APKs with the repository's consistent keystore and verifying v2/v3 signatures and zip alignment.
+- Updated GitHub Actions workflow to auto-publish a GitHub Release on pushes to `main` using `versionName`.
+
+## v1.0.0 (2026-12-22)
+- Reduced release APK size from 114 MB to ~11.1 MB (unbundled Play Services OCR, `arm64-v8a` release filter, compressed native libs).
+- Added background status-bar app update notifications (checks on launch, every 12 hours, and after reboot).
+- Removed separate theme button; single-tapping the app logo now cycles themes while every 3rd tap triggers a pure-Tanglish Easter egg.
+- Full-width theme-adaptive **P ₹ P** header, 7 Galaxy Glass themes with animated ambient backdrops, and 40+ pure-Tanglish Easter eggs.
+- Offline-first expense groups, smart splits, currency converter, on-device translator, camera/photo scanner, PDF/Excel export, and month-end 11:59 PM report scheduler.

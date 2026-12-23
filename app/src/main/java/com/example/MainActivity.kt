@@ -56,6 +56,7 @@ import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
 import com.example.ui.components.ThumbModeSwitcher
 import com.example.ui.components.TopStatusPill
+import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
 import com.example.ui.screens.GroupsModeScreen
@@ -89,6 +90,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         viewModel.handleDeepLink(intent.data)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onAppResumedForUpdate()
     }
 
     override fun onStop() {
@@ -382,6 +388,18 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             allMembers = state.effectiveGroupMembers,
             onConfirm = { participants -> viewModel.saveCustomSplit(target, participants) },
             onDismiss = { viewModel.toggleSplitParticipantDialog(null) }
+        )
+    }
+
+    val pendingRelease = state.availableRelease
+    if (state.isUpdateScreenVisible && pendingRelease != null) {
+        AppUpdateScreen(
+            release = pendingRelease,
+            stage = state.updateStage,
+            themeOption = state.selectedTheme,
+            onPrimaryAction = viewModel::onUpdatePrimaryAction,
+            onDismiss = viewModel::dismissUpdateScreen,
+            onDownloadInBrowser = viewModel::openUpdateInBrowser
         )
     }
 }
