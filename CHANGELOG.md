@@ -2,7 +2,7 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
-## v2.9.0 (2026-12-24)
+## v2.9.1 (2026-12-24)
 - Switched live flight radar default map to **Terrain** with layer switching (`Terrain`, `Street`, `Hybrid`), green-to-white origin-to-destination tracks, IATA airport badges, heading-rotated jet silhouette, and metric/imperial scale bar.
 - Added mandatory **Departure Times** (Gate Departure & Takeoff), **Arrival Times** (Landing & Gate Arrival), and **Aircraft Details & Flight Data** cards plus expanded **250 NM** international radar coverage and **Intl** tab filter.
 - Replaced the Scan tab with a permanent **Settings** tab and top-bar Settings button holding all **Glass**, **Cars**, and **Anime** themes, random theme picker, app update checker, live FX/currency options, and features guide.
