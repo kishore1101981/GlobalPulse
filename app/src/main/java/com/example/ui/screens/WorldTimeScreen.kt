@@ -41,10 +41,12 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.data.model.WorldTimeDirectory
 import com.example.ui.theme.LocalTravelThemeTokens
 import com.example.ui.theme.tabular
 import com.example.util.DetectedTimeZoneInfo
@@ -98,20 +101,7 @@ data class CountryZone(
     val region: String
 )
 
-private val MajorTenCountryZones = listOf(
-    CountryZone("India", "🇮🇳", "Chennai / New Delhi", "Asia/Kolkata", "IST", "Asia"),
-    CountryZone("United States (East)", "🇺🇸", "New York", "America/New_York", "EST/EDT", "Americas"),
-    CountryZone("United States (West)", "🇺🇸", "Los Angeles / SF", "America/Los_Angeles", "PST/PDT", "Americas"),
-    CountryZone("United Kingdom", "🇬🇧", "London", "Europe/London", "GMT/BST", "Europe"),
-    CountryZone("European Union", "🇩🇪", "Berlin / Paris", "Europe/Berlin", "CET/CEST", "Europe"),
-    CountryZone("United Arab Emirates", "🇦🇪", "Dubai", "Asia/Dubai", "GST", "Middle East"),
-    CountryZone("Singapore", "🇸🇬", "Singapore", "Asia/Singapore", "SGT", "Asia"),
-    CountryZone("Japan", "🇯🇵", "Tokyo", "Asia/Tokyo", "JST", "Asia"),
-    CountryZone("Australia", "🇦🇺", "Sydney / Melbourne", "Australia/Sydney", "AEST/AEDT", "Oceania"),
-    CountryZone("Canada", "🇨🇦", "Toronto", "America/Toronto", "EST/EDT", "Americas"),
-    CountryZone("China / Hong Kong", "🇨🇳", "Beijing / Hong Kong", "Asia/Hong_Kong", "CST/HKT", "Asia"),
-    CountryZone("Brazil", "🇧🇷", "São Paulo", "America/Sao_Paulo", "BRT", "Americas")
-)
+// Countries & cities are served by WorldTimeDirectory with automatic same-timezone grouping.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,23 +261,12 @@ fun WorldTimeScreen(
     }
 
     val filteredZones = remember(searchQuery, normalizedLocalZone, localOffsetSeconds, currentInstant) {
-        val others = MajorTenCountryZones.filter { item ->
-            val itemZone = runCatching { ZoneId.of(item.zoneIdString) }.getOrNull() ?: return@filter true
-            val normItem = if (itemZone.id == "Asia/Calcutta") "Asia/Kolkata" else itemZone.id
-            val itemOffset = currentInstant.atZone(itemZone).offset.totalSeconds
-            // Hide if timezone matches detected local timezone ID or exact current offset
-            normItem != normalizedLocalZone && itemOffset != localOffsetSeconds
-        }
-        if (searchQuery.isBlank()) {
-            others
-        } else {
-            others.filter {
-                it.country.contains(searchQuery, ignoreCase = true) ||
-                    it.primaryCity.contains(searchQuery, ignoreCase = true) ||
-                    it.abbreviation.contains(searchQuery, ignoreCase = true) ||
-                    it.region.contains(searchQuery, ignoreCase = true)
-            }
-        }
+        WorldTimeDirectory.filterAndGroup(
+            query = searchQuery,
+            normalizedLocalZone = normalizedLocalZone,
+            localOffsetSeconds = localOffsetSeconds,
+            currentInstant = currentInstant
+        )
     }
 
     Column(
@@ -594,17 +573,31 @@ fun WorldTimeScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Search Bar
+        // Search Bar with Clear button
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search country, city or timezone…") },
+            placeholder = { Text("Search country (e.g. Germany, Indonesia) or city…") },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = "Search",
                     tint = MaterialTheme.colorScheme.primary
                 )
+            },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.testTag("time_search_clear_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear search",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             },
             singleLine = true,
             shape = RoundedCornerShape(percent = 50),
@@ -629,12 +622,13 @@ fun WorldTimeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Other Countries (${filteredZones.size})",
+                text = if (searchQuery.isBlank()) "World Zones (${filteredZones.size})"
+                else "Matching Countries & Zones (${filteredZones.size})",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Local zone hidden",
+                text = if (searchQuery.isBlank()) "Local zone hidden" else "Grouped by timezone",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = MaterialTheme.colorScheme.primary
             )
@@ -802,7 +796,9 @@ fun CountryZoneCard(
                     Text(
                         text = "${zone.primaryCity} · $diffText",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     Row(

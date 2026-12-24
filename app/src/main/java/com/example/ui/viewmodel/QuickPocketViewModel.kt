@@ -623,11 +623,12 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             tagName = "v${com.example.BuildConfig.VERSION_NAME}",
             htmlUrl = AppUpdateNotifier.RELEASES_PAGE_URL,
             downloadUrl = AppUpdateNotifier.RELEASES_PAGE_URL,
-            notes = "7-Theme Travel Design System, Auto-Update pre-download & live terrain radar tracking.",
+            notes = "Hold-to-Speak Fullscreen Translate, Airport Food & Amenities, World Time Country Search, 10-Category Converter Hub & 21 Glass/Travel Themes.",
             changelogItems = listOf(
-                "7 switchable travel themes (Gemini Tonal, Red-Eye Cockpit, Departure Board, Aero Minimalist, First-Class Lounge, Passport & Postcard, Material You Native).",
-                "Fixed automatic GitHub Releases sync & added Auto-Update background APK pre-downloading in Settings.",
-                "Around-the-world flight update animation, live Terrain/Street/Hybrid radar, and departure/arrival telemetry."
+                "Press-and-hold voice recording + interactive Fullscreen Speak & Translate with instant language reply.",
+                "Airport details, terminal Wi-Fi, and food/lounge/transit amenities directly inside the Flights radar tab.",
+                "55+ country World Time search (Germany, Indonesia WIB/WITA/WIT & more) with grouped cities + Clear button.",
+                "10-category Converter Hub (Currency, Length, Area, Volume, Weight, Temp, Speed, Pressure, Power, BIN/OCT/DEC/HEX) + 21 Travel & Glass themes."
             ),
             isDirectApk = false
         )
@@ -1055,15 +1056,20 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
 
     fun swapLanguages() {
         val state = _uiState.value
+        val newInput = state.translatedOutput
+        val newOutput = state.translateInput
         viewModelScope.launch {
             repository.setLanguages(state.targetLang, state.sourceLang)
             _uiState.update {
                 it.copy(
-                    translateInput = it.translatedOutput,
-                    translatedOutput = it.translateInput
+                    translateInput = newInput,
+                    translatedOutput = newOutput
                 )
             }
             _events.tryEmit(UiEvent.HapticConfirm)
+            if (newInput.isNotBlank()) {
+                runTranslation(newInput)
+            }
         }
     }
 
@@ -1089,17 +1095,23 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun startVoiceTranslateInput() {
+    fun startVoiceTranslateInput(holdMode: Boolean = false) {
         val state = _uiState.value
         val locale = LanguageOption.byCode(state.sourceLang).bcp47
         speechHelper.startListening(
             bcp47Locale = locale,
+            holdMode = holdMode,
             onListeningStateChanged = { listening ->
                 _uiState.update { it.copy(isListeningVoice = listening) }
             },
             onResult = { transcript -> onTranslateInputChange(transcript) },
             onError = { msg -> _events.tryEmit(UiEvent.Toast(msg)) }
         )
+    }
+
+    fun finishVoiceTranslateInput() {
+        speechHelper.finishListening()
+        _uiState.update { it.copy(isListeningVoice = false) }
     }
 
     fun speakTranslation(text: String, languageCode: String) {

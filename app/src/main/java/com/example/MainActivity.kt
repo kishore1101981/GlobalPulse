@@ -261,7 +261,8 @@ private fun QuickPocketApp(
                             onSelectLanguages = viewModel::setLanguages,
                             onSwapLanguages = viewModel::swapLanguages,
                             onDownloadPack = viewModel::downloadCurrentLanguagePack,
-                            onStartVoiceInput = viewModel::startVoiceTranslateInput,
+                            onStartVoiceInput = { holdMode -> viewModel.startVoiceTranslateInput(holdMode) },
+                            onFinishVoiceInput = viewModel::finishVoiceTranslateInput,
                             onSpeak = viewModel::speakTranslation,
                             onSetFullscreenVisible = viewModel::setFullscreenTranslationVisible,
                             modifier = Modifier.padding(top = 12.dp)

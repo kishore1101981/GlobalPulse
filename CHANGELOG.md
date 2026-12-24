@@ -2,6 +2,13 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v2.9.5 (2026-12-25)
+- Added **Press & Hold to Speak** pill button + longer listening windows and interactive **Fullscreen Speak & Translate** mode with two-way language switching.
+- Added **Airport Details & Food/Amenities Directory** inside Flights with terminal guides, Wi-Fi status, food courts, lounges, and ground transit.
+- Fixed **World Time search** across 55+ countries (including Germany & multi-zone Indonesia), grouped cities by shared time zone, and added a search **Clear** button.
+- Added the grouped **Unit & Number System Converter Hub** in Convert (`Length`, `Area`, `Volume`, `Weight`, `Temperature`, `Speed`, `Pressure`, `Power`, `Binary/Octal/Decimal/Hex`) alongside Live Currency.
+- Expanded themes to **21 styles** (7 signature travel themes + 14 readable frosted **Liquid Glass** themes) with `All / Glass / Classic` filters.
+
 ## v2.9.4 (2026-12-24)
 - Fixed in-app and background update checks to pull live GitHub Releases from `kishore1101981/PayPannu` (with fallback to `WorldPulse`), resolving the false "is up to date" message.
 - Added an **Automatic Updates** toggle in **Settings** (`Auto-checks every 15 min & pre-downloads new APKs`) plus last-checked status so updates are pre-downloaded and ready for 1-tap install.

@@ -52,31 +52,43 @@ fun Modifier.livingFluidGlass(
 ): Modifier = composed {
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
-    val baseTop = if (isLight) {
-        Color.White.copy(alpha = (interiorAlpha + 0.16f).coerceAtMost(0.72f))
+    val surface = MaterialTheme.colorScheme.surface
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+    val topAlpha = if (isLight) {
+        (interiorAlpha + 0.30f).coerceIn(0.68f, 0.90f)
     } else {
-        Color(0xFF1F2B42).copy(alpha = (interiorAlpha + 0.12f).coerceAtMost(0.58f))
+        (interiorAlpha + 0.32f).coerceIn(0.56f, 0.80f)
+    }
+    val bottomAlpha = if (isLight) {
+        (interiorAlpha + 0.22f).coerceIn(0.60f, 0.84f)
+    } else {
+        (interiorAlpha + 0.28f).coerceIn(0.52f, 0.78f)
+    }
+    val baseTop = if (isLight) {
+        surface.copy(alpha = topAlpha)
+    } else {
+        surfaceVariant.copy(alpha = topAlpha)
     }
     val baseBottom = if (isLight) {
-        Color(0xFFEAF0FA).copy(alpha = interiorAlpha)
+        surfaceVariant.copy(alpha = bottomAlpha)
     } else {
-        Color(0xFF0A0F1A).copy(alpha = (interiorAlpha + 0.08f).coerceAtMost(0.52f))
+        surface.copy(alpha = bottomAlpha)
     }
 
     val borderBrush = if (highlightBorder) {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = if (isLight) 0.95f else 0.55f),
-                primary.copy(alpha = 0.75f),
-                secondary.copy(alpha = 0.45f)
+                Color.White.copy(alpha = if (isLight) 0.95f else 0.60f),
+                primary.copy(alpha = 0.78f),
+                secondary.copy(alpha = 0.48f)
             )
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = if (isLight) 0.90f else 0.42f),
-                accent.copy(alpha = if (isLight) 0.18f else 0.22f),
-                Color.White.copy(alpha = if (isLight) 0.25f else 0.08f)
+                Color.White.copy(alpha = if (isLight) 0.92f else 0.46f),
+                accent.copy(alpha = if (isLight) 0.24f else 0.26f),
+                Color.White.copy(alpha = if (isLight) 0.30f else 0.12f)
             )
         )
     }

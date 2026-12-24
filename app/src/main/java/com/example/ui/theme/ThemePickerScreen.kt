@@ -42,6 +42,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,7 +150,7 @@ fun ThemePickerPreviewSection(
                 }
                 Column {
                     Text(
-                        text = "Travel Design Themes (7)",
+                        text = "Travel & Glass Themes (${AppTheme.entries.size})",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -239,14 +243,70 @@ fun ThemePickerPreviewSection(
             }
         }
 
-        // Horizontal 7-Theme Card Carousel
+        // Category Filter Row: All (21) / Glass (14) / Classic (7)
+        var filterCategory by remember { mutableStateOf("all") }
+        val glassCount = remember { AppTheme.entries.count { it.isGlassEffect } }
+        val classicCount = remember { AppTheme.entries.count { !it.isGlassEffect } }
+        val visibleThemes = remember(filterCategory) {
+            when (filterCategory) {
+                "glass" -> AppTheme.entries.filter { it.isGlassEffect }
+                "classic" -> AppTheme.entries.filter { !it.isGlassEffect }
+                else -> AppTheme.entries
+            }
+        }
+        val filterOptions = listOf(
+            "all" to "All (${AppTheme.entries.size})",
+            "glass" to "Glass ($glassCount)",
+            "classic" to "Classic ($classicCount)"
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            filterOptions.forEach { (key, label) ->
+                val active = filterCategory == key
+                Surface(
+                    shape = tokens.pillShape,
+                    color = if (active) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .clip(tokens.pillShape)
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            filterCategory = key
+                        }
+                        .testTag("theme_filter_$key")
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.sp
+                            ),
+                            color = if (active) MaterialTheme.colorScheme.onSecondary
+                            else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Horizontal 21-Theme Card Carousel
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            AppTheme.entries.forEach { theme ->
+            visibleThemes.forEach { theme ->
                 val isSelected = theme == selectedTheme
                 ThemeSelectorTile(
                     theme = theme,
@@ -268,7 +328,7 @@ private fun LiveThemeMiniatureStage(theme: AppTheme) {
 
     Surface(
         shape = t.cardShape,
-        color = cs.background,
+        color = if (t.isGlassEffect) cs.surface.copy(alpha = 0.86f) else cs.background,
         tonalElevation = t.tonalElevation,
         shadowElevation = t.shadowElevation,
         modifier = Modifier

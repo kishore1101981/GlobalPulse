@@ -34,7 +34,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Resolves a subtle atmospheric background drawable for any of the 7 travel themes.
+ * Resolves a subtle atmospheric background drawable for any of the 21 travel & glass themes.
  */
 fun themeBackdropDrawableRes(
     themeOption: AppTheme,
@@ -57,7 +57,7 @@ private data class StarSpec(
 
 /**
  * Hardware-accelerated, low-power ambient background tailored to each WorldPulse theme.
- * Shows each pack's full-bleed photographic wallpaper behind translucent liquid glass cards.
+ * Keeps surface contrast clean while rendering aurora/prism glows behind translucent glass cards.
  */
 @Composable
 fun ThemeAnimatedBackdrop(
@@ -73,6 +73,7 @@ fun ThemeAnimatedBackdrop(
     val isTonalClean = themeOption == AppTheme.GEMINI_TONAL ||
         themeOption == AppTheme.AERO_MINIMALIST ||
         themeOption == AppTheme.MATERIAL_YOU_NATIVE
+    val isGlass = themeOption.isGlassEffect
     val wallpaperRes = remember(themeOption, isLightOverride) {
         themeBackdropDrawableRes(themeOption, isLightOverride)
     }
@@ -137,42 +138,79 @@ fun ThemeAnimatedBackdrop(
                 painter = painterResource(id = wallpaperRes),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = if (isLightOverride) 0.18f else 0.24f,
+                alpha = when {
+                    isGlass && isLightOverride -> 0.22f
+                    isGlass -> 0.28f
+                    isLightOverride -> 0.18f
+                    else -> 0.24f
+                },
                 modifier = Modifier.fillMaxSize()
             )
         }
 
-        // Low-glare tinted scrim preserving Material 3 surface contrast
+        // Low-glare tinted scrim preserving Material 3 & frosted glass contrast
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            bgColor.copy(alpha = if (isTonalClean) 0.96f else 0.82f),
-                            glowA.copy(alpha = if (isLightOverride) 0.04f else 0.08f),
-                            bgColor.copy(alpha = if (isTonalClean) 0.98f else 0.90f)
+                            bgColor.copy(
+                                alpha = when {
+                                    isTonalClean -> 0.96f
+                                    isGlass && isLightOverride -> 0.84f
+                                    isGlass -> 0.78f
+                                    else -> 0.82f
+                                }
+                            ),
+                            glowA.copy(alpha = if (isLightOverride) 0.05f else 0.10f),
+                            bgColor.copy(
+                                alpha = when {
+                                    isTonalClean -> 0.98f
+                                    isGlass && isLightOverride -> 0.90f
+                                    isGlass -> 0.86f
+                                    else -> 0.90f
+                                }
+                            )
                         )
                     )
                 )
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
-            when (themeOption) {
-                AppTheme.RED_EYE_COCKPIT -> drawAndromedaOrbit(
+            when {
+                themeOption == AppTheme.RED_EYE_COCKPIT -> drawAndromedaOrbit(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppTheme.DEPARTURE_BOARD -> drawOrionConstellation(
+                themeOption == AppTheme.DEPARTURE_BOARD -> drawOrionConstellation(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppTheme.FIRST_CLASS_LOUNGE -> drawSupernovaGold(
+                themeOption == AppTheme.FIRST_CLASS_LOUNGE -> drawSupernovaGold(
                     glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress, stars
                 )
-                AppTheme.PASSPORT_POSTCARD -> drawAuroraRibbons(
+                themeOption == AppTheme.PASSPORT_POSTCARD -> drawAuroraRibbons(
                     glowA, glowB, glowC, starColor, orbitProgress, driftProgress, pulseProgress, stars
                 )
-                AppTheme.GEMINI_TONAL,
-                AppTheme.AERO_MINIMALIST,
-                AppTheme.MATERIAL_YOU_NATIVE -> drawMilkyWayMist(
+                themeOption.isGlassEffect && isLightOverride -> {
+                    drawMilkyWayMist(glowA, glowB, glowC, orbitProgress, pulseProgress)
+                    drawAuroraWave(
+                        yFraction = 0.22f,
+                        amplitude = size.height * 0.036f,
+                        phase = orbitProgress,
+                        color = glowA,
+                        alpha = 0.07f
+                    )
+                }
+                themeOption.isGlassEffect -> {
+                    drawDynamicWaves(glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars)
+                    drawAuroraWave(
+                        yFraction = 0.28f,
+                        amplitude = size.height * 0.042f,
+                        phase = -orbitProgress + 0.8f,
+                        color = glowB,
+                        alpha = 0.08f
+                    )
+                }
+                else -> drawMilkyWayMist(
                     glowA, glowB, glowC, orbitProgress, pulseProgress
                 )
             }

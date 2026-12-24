@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,23 +21,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
-import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +46,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.ConverterCategory
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.RateSnapshot
+import com.example.data.model.UnitConverterEngine
 import com.example.data.repository.QuickPocketRepository
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.GlassCard
@@ -59,8 +65,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Convert Mode: Distraction-free ColorOS 17 Liquid Glass real-time currency calculator
- * (header hidden intentionally per user request) with live sync timestamp and one-tap refresh.
+ * Convert Mode: All-in-one Converter Hub (Currency, Length, Area, Volume, Weight,
+ * Temperature, Speed, Pressure, Power, and Number System) with live FX & pull-to-refresh.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,8 +89,34 @@ fun ConvertModeScreen(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val tokens = LocalTravelThemeTokens.current
     var pickingForeign by remember { mutableStateOf(false) }
     var pickingHome by remember { mutableStateOf(false) }
+
+    var selectedCategory by rememberSaveable { mutableStateOf(ConverterCategory.CURRENCY) }
+    var showConverterHub by rememberSaveable { mutableStateOf(false) }
+    var unitFromId by rememberSaveable { mutableStateOf("km") }
+    var unitToId by rememberSaveable { mutableStateOf("mi") }
+    var unitInput by rememberSaveable { mutableStateOf("100") }
+
+    fun openCategory(cat: ConverterCategory) {
+        selectedCategory = cat
+        showConverterHub = false
+        if (cat != ConverterCategory.CURRENCY) {
+            val pair = UnitConverterEngine.defaultPairFor(cat)
+            unitFromId = pair.first
+            unitToId = pair.second
+            unitInput = if (cat == ConverterCategory.NUMBER_SYSTEM) "255" else "100"
+        }
+    }
+
+    BackHandler(enabled = showConverterHub || selectedCategory != ConverterCategory.CURRENCY) {
+        if (showConverterHub) {
+            showConverterHub = false
+        } else {
+            showConverterHub = true
+        }
+    }
 
     if (pickingForeign) {
         CurrencyPickerDialog(
@@ -127,239 +159,337 @@ fun ConvertModeScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 14.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(top = 10.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-        // Minimal real-time title + refresh row (no dollar spend header)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "Live Currency Converter",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (rateSnapshot.isLive) "${rateSnapshot.sourceLabel} · $updatedLabel" else updatedLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (rateSnapshot.isLive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                )
-            }
-            IconButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onRefreshRates()
-                },
-                modifier = Modifier.testTag("convert_refresh_rates_button")
+            // Top Converter Switcher Strip: "All Converters" Hub button + Quick Category Pills
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isSyncing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh real-time rates",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val tokens = LocalTravelThemeTokens.current
-        // Stacked glass currency cards with overlapping swap button
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    tintColor = MaterialTheme.colorScheme.secondary,
-                    alpha = 0.09f,
-                    borderAlpha = 0.4f
+                Surface(
+                    shape = tokens.pillShape,
+                    color = if (showConverterHub) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(tokens.pillShape)
+                        .border(
+                            1.dp,
+                            if (showConverterHub) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            tokens.pillShape
+                        )
+                        .clickable { showConverterHub = !showConverterHub }
+                        .testTag("converter_hub_toggle_button")
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 22.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
-                            onClick = { pickingForeign = true },
-                            modifier = Modifier.testTag("convert_foreign_picker")
-                        ) {
-                            Text(
-                                text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Icon(
+                            imageVector = Icons.Outlined.Apps,
+                            contentDescription = "All Converters",
+                            tint = if (showConverterHub) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
-                            text = "${foreignMeta.symbol} $inputText",
-                            style = MaterialTheme.typography.displayMedium.tabular(),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = "All Converters",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (showConverterHub) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
 
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    tintColor = tokens.currencyAccent,
-                    alpha = 0.13f,
-                    borderAlpha = 0.5f
-                ) {
-                    Row(
+                ConverterCategory.entries.forEach { cat ->
+                    val active = !showConverterHub && selectedCategory == cat
+                    Surface(
+                        shape = tokens.pillShape,
+                        color = if (active) tokens.currencyAccent else MaterialTheme.colorScheme.surface.copy(alpha = 0.56f),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 22.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = tokens.currencyAccent.copy(alpha = 0.22f),
-                            onClick = { pickingHome = true },
-                            modifier = Modifier.testTag("convert_home_picker")
-                        ) {
-                            Text(
-                                text = "${homeMeta.flag} ${homeMeta.code} ▾",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = tokens.currencyAccent,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                            .minimumInteractiveComponentSize()
+                            .clip(tokens.pillShape)
+                            .border(
+                                0.85.dp,
+                                if (active) tokens.currencyAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                tokens.pillShape
                             )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
+                            .clickable { openCategory(cat) }
+                            .testTag("converter_chip_${cat.name.lowercase()}")
+                    ) {
                         Text(
-                            text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
-                            style = MaterialTheme.typography.displayMedium.tabular(),
-                            color = tokens.currencyAccent,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = cat.title,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.sp
+                            ),
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
             }
 
-            Surface(
-                shape = CircleShape,
-                color = tokens.currencyAccent,
-                shadowElevation = 8.dp,
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSwapCurrencies()
+            if (showConverterHub) {
+                ConverterCategoryHub(
+                    activeCategory = selectedCategory,
+                    onSelectCategory = { openCategory(it) }
+                )
+            } else if (selectedCategory != ConverterCategory.CURRENCY) {
+                UnitAndBaseConverterPanel(
+                    category = selectedCategory,
+                    fromUnitId = unitFromId,
+                    toUnitId = unitToId,
+                    rawInput = unitInput,
+                    onInputChange = { unitInput = it },
+                    onFromUnitChange = { newFrom ->
+                        unitFromId = newFrom
+                        if (selectedCategory == ConverterCategory.NUMBER_SYSTEM) {
+                            unitInput = "0"
+                        }
                     },
-                    modifier = Modifier.testTag("convert_swap_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapVert,
-                        contentDescription = stringResource(R.string.convert_swap_desc),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-            }
-        }
-
-        Text(
-            text = String.format(Locale.US, "1 %s = %.4f %s", foreignCurrency, unitRate, homeCurrency),
-            style = MaterialTheme.typography.labelMedium.tabular(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 4.dp)
-        )
-
-        val rows = listOf(
-            listOf("7", "8", "9"),
-            listOf("4", "5", "6"),
-            listOf("1", "2", "3"),
-            listOf(".", "0", "⌫")
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            rows.forEach { row ->
+                    onToUnitChange = { unitToId = it },
+                    onSwapUnits = {
+                        val tmp = unitFromId
+                        unitFromId = unitToId
+                        unitToId = tmp
+                        if (selectedCategory == ConverterCategory.NUMBER_SYSTEM) {
+                            unitInput = "0"
+                        }
+                    },
+                    onBackToHub = { showConverterHub = true }
+                )
+            } else {
+                // Live Currency Converter (existing view)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    row.forEach { key ->
+                    Column {
+                        Text(
+                            text = "Live Currency Converter",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (rateSnapshot.isLive) "${rateSnapshot.sourceLabel} · $updatedLabel" else updatedLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (rateSnapshot.isLive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onRefreshRates()
+                        },
+                        modifier = Modifier.testTag("convert_refresh_rates_button")
+                    ) {
+                        if (isSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Refresh real-time rates",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GlassCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onKeypadTap(key)
-                                }
-                                .testTag("calc_key_${if (key == "⌫") "back" else key}"),
-                            shape = RoundedCornerShape(percent = 50),
-                            tintColor = if (key == "⌫") MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.tertiary,
-                            alpha = if (key == "⌫") 0.14f else 0.08f,
-                            borderAlpha = 0.28f
+                            modifier = Modifier.fillMaxWidth(),
+                            tintColor = MaterialTheme.colorScheme.secondary,
+                            alpha = 0.09f,
+                            borderAlpha = 0.4f
                         ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 22.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (key == "⌫") {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.Backspace,
-                                        contentDescription = "Backspace",
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                } else {
+                                Surface(
+                                    shape = RoundedCornerShape(percent = 50),
+                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                                    onClick = { pickingForeign = true },
+                                    modifier = Modifier.testTag("convert_foreign_picker")
+                                ) {
                                     Text(
-                                        text = key,
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                                     )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "${foreignMeta.symbol} $inputText",
+                                    style = MaterialTheme.typography.displayMedium.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            tintColor = tokens.currencyAccent,
+                            alpha = 0.13f,
+                            borderAlpha = 0.5f
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 22.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(percent = 50),
+                                    color = tokens.currencyAccent.copy(alpha = 0.22f),
+                                    onClick = { pickingHome = true },
+                                    modifier = Modifier.testTag("convert_home_picker")
+                                ) {
+                                    Text(
+                                        text = "${homeMeta.flag} ${homeMeta.code} ▾",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = tokens.currencyAccent,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
+                                    style = MaterialTheme.typography.displayMedium.tabular(),
+                                    color = tokens.currencyAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = tokens.currencyAccent,
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSwapCurrencies()
+                            },
+                            modifier = Modifier.testTag("convert_swap_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SwapVert,
+                                contentDescription = stringResource(R.string.convert_swap_desc),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = String.format(Locale.US, "1 %s = %.4f %s", foreignCurrency, unitRate, homeCurrency),
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(vertical = 2.dp)
+                )
+
+                val rows = listOf(
+                    listOf("7", "8", "9"),
+                    listOf("4", "5", "6"),
+                    listOf("1", "2", "3"),
+                    listOf(".", "0", "⌫")
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rows.forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            row.forEach { key ->
+                                GlassCard(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(54.dp)
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onKeypadTap(key)
+                                        }
+                                        .testTag("calc_key_${if (key == "⌫") "back" else key}"),
+                                    shape = RoundedCornerShape(percent = 50),
+                                    tintColor = if (key == "⌫") MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.tertiary,
+                                    alpha = if (key == "⌫") 0.14f else 0.08f,
+                                    borderAlpha = 0.28f
+                                ) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (key == "⌫") {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                                                contentDescription = "Backspace",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = key,
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clickable { onKeypadTap("C") }
+                            .testTag("calc_key_clear"),
+                        shape = RoundedCornerShape(percent = 50),
+                        alpha = 0.06f,
+                        borderAlpha = 0.22f
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Clear",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clickable { onKeypadTap("C") }
-                    .testTag("calc_key_clear"),
-                shape = RoundedCornerShape(percent = 50),
-                alpha = 0.06f,
-                borderAlpha = 0.22f
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Clear",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
         }
     }
 }

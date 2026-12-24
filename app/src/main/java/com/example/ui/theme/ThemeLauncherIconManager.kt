@@ -34,12 +34,33 @@ object ThemeLauncherIconManager {
 
     private fun aliasFor(themeOption: AppTheme): String = when (themeOption) {
         AppTheme.GEMINI_TONAL,
-        AppTheme.AERO_MINIMALIST -> "com.example.LauncherDaylight"
-        AppTheme.RED_EYE_COCKPIT -> "com.example.LauncherAqua"
+        AppTheme.AERO_MINIMALIST,
+        AppTheme.GLASS_CRYSTAL_MIST,
+        AppTheme.GLASS_ARCTIC_GLACIER -> "com.example.LauncherDaylight"
+
+        AppTheme.RED_EYE_COCKPIT,
+        AppTheme.GLASS_OCEAN_ABYSS,
+        AppTheme.GLASS_SKYLINE_CYAN -> "com.example.LauncherAqua"
+
         AppTheme.DEPARTURE_BOARD,
-        AppTheme.FIRST_CLASS_LOUNGE -> "com.example.LauncherMachaGold"
-        AppTheme.PASSPORT_POSTCARD -> "com.example.LauncherSunset"
+        AppTheme.FIRST_CLASS_LOUNGE,
+        AppTheme.GLASS_CHAMPAGNE_SILK -> "com.example.LauncherMachaGold"
+
+        AppTheme.PASSPORT_POSTCARD,
+        AppTheme.GLASS_AMBER_SUNSET,
+        AppTheme.GLASS_CORAL_REEF -> "com.example.LauncherSunset"
+
         AppTheme.MATERIAL_YOU_NATIVE -> "com.example.LauncherDynamic"
+
+        AppTheme.GLASS_AURORA_BOREALIS,
+        AppTheme.GLASS_EMERALD_JADE,
+        AppTheme.GLASS_ALPINE_MOSS -> "com.example.LauncherCanisMajor"
+
+        AppTheme.GLASS_ROSE_QUARTZ,
+        AppTheme.GLASS_LAVENDER_HAZE,
+        AppTheme.GLASS_MIDNIGHT_INDIGO -> "com.example.LauncherViolet"
+
+        AppTheme.GLASS_OBSIDIAN_SMOKE -> "com.example.LauncherSapphire"
     }
 
     fun applyIfNeeded(context: Context, themeOption: AppThemeOption) {

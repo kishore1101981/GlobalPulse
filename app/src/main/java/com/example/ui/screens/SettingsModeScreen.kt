@@ -473,32 +473,32 @@ fun SettingsModeScreen(
 
                 FeatureGuideRow(
                     icon = Icons.Outlined.Flight,
-                    title = "Live Flight Radar & Terrain Tracking",
-                    description = "Track nearby domestic & international flights on terrain/street maps with origin-to-destination progress, departure & arrival times, aircraft telemetry, and Pin Live alerts."
+                    title = "Live Flight Radar & Airport Amenities",
+                    description = "Track flights on terrain/street maps with departure & arrival times, telemetry, terminal & Wi-Fi details, food & lounge locations, and Pin Live alerts."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Schedule,
-                    title = "World Time Zone Converter",
-                    description = "Auto-detects your GPS timezone, compares 12+ global hubs with live business-hour badges, and lets you scrub ±12 hours."
+                    title = "Global Time Zones & City Search",
+                    description = "Auto-detects your GPS timezone, searches 55+ countries with grouped capitals & cities (including multi-zone nations), and scrubs ±12 hours."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.CurrencyExchange,
-                    title = "Live Currency Calculator",
-                    description = "Instant real-time conversion across 13 currencies with pull-to-refresh and offline fallback caching."
+                    title = "Currency & All-in-One Converter Hub",
+                    description = "Live FX across 13 currencies plus Length, Area, Volume, Weight, Temperature, Speed, Pressure, Power, and Binary/Octal/Decimal/Hex converters."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Translate,
-                    title = "On-Device Voice & Text Translator",
-                    description = "Translate ${LanguageOption.supported.size} languages with voice dictation, spoken playback, and downloadable offline packs."
+                    title = "Hold-to-Speak & Fullscreen Translator",
+                    description = "Press and hold to dictate longer phrases across ${LanguageOption.supported.size} languages with live fullscreen two-way speak & translate."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Palette,
-                    title = "7 Travel Design Themes",
-                    description = "Switch seamlessly between Gemini Tonal, Red-Eye Cockpit, Departure Board, Aero Minimalist, First-Class Lounge, Passport & Postcard, and Material You Native."
+                    title = "${AppTheme.entries.size} Travel & Glass Themes",
+                    description = "Switch seamlessly between 7 signature travel themes and 14 readable frosted Liquid Glass themes paired with crisp fonts."
                 )
 
                 Text(

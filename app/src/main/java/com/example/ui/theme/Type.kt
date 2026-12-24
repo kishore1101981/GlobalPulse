@@ -33,13 +33,32 @@ fun AppTheme.tabularNumericStyle(
     letterSpacingSp: Float = 0f
 ): TextStyle {
     val family = when (this) {
-        AppTheme.RED_EYE_COCKPIT -> JetBrainsMonoFamily
-        AppTheme.DEPARTURE_BOARD -> IbmPlexMonoFamily
-        AppTheme.AERO_MINIMALIST -> PlusJakartaSansFamily
-        AppTheme.FIRST_CLASS_LOUNGE -> InterFamily
-        AppTheme.PASSPORT_POSTCARD -> PoppinsFamily
+        AppTheme.RED_EYE_COCKPIT,
+        AppTheme.GLASS_OCEAN_ABYSS,
+        AppTheme.GLASS_AURORA_BOREALIS,
+        AppTheme.GLASS_MIDNIGHT_INDIGO,
+        AppTheme.GLASS_OBSIDIAN_SMOKE,
+        AppTheme.GLASS_SKYLINE_CYAN -> JetBrainsMonoFamily
+
+        AppTheme.DEPARTURE_BOARD,
+        AppTheme.GLASS_EMERALD_JADE,
+        AppTheme.GLASS_ALPINE_MOSS -> IbmPlexMonoFamily
+
+        AppTheme.AERO_MINIMALIST,
+        AppTheme.GLASS_CRYSTAL_MIST -> PlusJakartaSansFamily
+
+        AppTheme.FIRST_CLASS_LOUNGE,
+        AppTheme.GLASS_CHAMPAGNE_SILK -> InterFamily
+
+        AppTheme.PASSPORT_POSTCARD,
+        AppTheme.GLASS_ROSE_QUARTZ,
+        AppTheme.GLASS_AMBER_SUNSET,
+        AppTheme.GLASS_LAVENDER_HAZE,
+        AppTheme.GLASS_CORAL_REEF -> PoppinsFamily
+
         AppTheme.GEMINI_TONAL,
-        AppTheme.MATERIAL_YOU_NATIVE -> RobotoFlexFamily
+        AppTheme.MATERIAL_YOU_NATIVE,
+        AppTheme.GLASS_ARCTIC_GLACIER -> RobotoFlexFamily
     }
     return TextStyle(
         fontFamily = family,
@@ -140,10 +159,12 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
         monoFamily = RobotoFlexFamily,
         displayWeight = FontWeight.Medium,
         headlineWeight = FontWeight.Medium,
-        bodyWeight = FontWeight.Normal,
         expressiveDisplaySize = 40f
     )
-    AppTheme.RED_EYE_COCKPIT -> buildThemeTypography(
+    AppTheme.RED_EYE_COCKPIT,
+    AppTheme.GLASS_OCEAN_ABYSS,
+    AppTheme.GLASS_MIDNIGHT_INDIGO,
+    AppTheme.GLASS_OBSIDIAN_SMOKE -> buildThemeTypography(
         displayFamily = SpaceGroteskFamily,
         bodyFamily = SpaceGroteskFamily,
         monoFamily = JetBrainsMonoFamily,
@@ -158,14 +179,38 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
         headlineWeight = FontWeight.SemiBold,
         expressiveDisplaySize = 38f
     )
-    AppTheme.AERO_MINIMALIST -> buildThemeTypography(
+    AppTheme.AERO_MINIMALIST,
+    AppTheme.GLASS_CRYSTAL_MIST -> buildThemeTypography(
         displayFamily = PlusJakartaSansFamily,
         bodyFamily = PlusJakartaSansFamily,
         monoFamily = PlusJakartaSansFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.FIRST_CLASS_LOUNGE -> buildThemeTypography(
+    AppTheme.GLASS_AURORA_BOREALIS,
+    AppTheme.GLASS_SKYLINE_CYAN -> buildThemeTypography(
+        displayFamily = PlusJakartaSansFamily,
+        bodyFamily = PlusJakartaSansFamily,
+        monoFamily = JetBrainsMonoFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.GLASS_EMERALD_JADE -> buildThemeTypography(
+        displayFamily = PlusJakartaSansFamily,
+        bodyFamily = InterFamily,
+        monoFamily = IbmPlexMonoFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.GLASS_ALPINE_MOSS -> buildThemeTypography(
+        displayFamily = InterFamily,
+        bodyFamily = InterFamily,
+        monoFamily = IbmPlexMonoFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.FIRST_CLASS_LOUNGE,
+    AppTheme.GLASS_CHAMPAGNE_SILK -> buildThemeTypography(
         displayFamily = PlayfairDisplayFamily,
         bodyFamily = InterFamily,
         monoFamily = InterFamily,
@@ -173,20 +218,25 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
         headlineWeight = FontWeight.Medium,
         expressiveDisplaySize = 44f
     )
-    AppTheme.PASSPORT_POSTCARD -> buildThemeTypography(
+    AppTheme.PASSPORT_POSTCARD,
+    AppTheme.GLASS_ROSE_QUARTZ,
+    AppTheme.GLASS_AMBER_SUNSET,
+    AppTheme.GLASS_LAVENDER_HAZE,
+    AppTheme.GLASS_CORAL_REEF -> buildThemeTypography(
         displayFamily = PoppinsFamily,
-        bodyFamily = PoppinsFamily,
+        bodyFamily = InterFamily,
         monoFamily = PoppinsFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.MATERIAL_YOU_NATIVE -> buildThemeTypography(
+    AppTheme.MATERIAL_YOU_NATIVE,
+    AppTheme.GLASS_ARCTIC_GLACIER -> buildThemeTypography(
         displayFamily = RobotoFlexFamily,
         bodyFamily = RobotoFlexFamily,
         monoFamily = RobotoFlexFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold,
-        expressiveDisplaySize = 46f
+        expressiveDisplaySize = 44f
     )
 }
 

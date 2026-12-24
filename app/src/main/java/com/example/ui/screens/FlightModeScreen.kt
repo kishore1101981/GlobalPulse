@@ -710,6 +710,16 @@ fun FlightModeScreen(
             )
         }
 
+        // 2b. Airport Details, Terminals, Transit & Food/Lounge Locations
+        item(key = "airport_details_amenities") {
+            AirportDetailsAndAmenitiesCard(
+                nearestAirport = nearestAirport,
+                featuredFlight = featuredFlight,
+                isLight = isLight,
+                flowPhase = flowPhase
+            )
+        }
+
         // 3. Status tabs: All / In Air / Arrived / Scheduled
         item(key = "segmented_tabs") {
             SegmentedFlightTabs(

@@ -1,9 +1,14 @@
 package com.example
 
+import com.example.data.model.ConverterCategory
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.GroupEntity
 import com.example.data.model.GroupInviteCodec
 import com.example.data.model.LanguageOption
+import com.example.data.model.UnitConverterEngine
+import com.example.data.model.WorldTimeDirectory
+import com.example.data.remote.AirportDirectory
+import com.example.data.remote.AmenityCategory
 import com.example.data.remote.FlightRoute
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightRadarService
@@ -88,19 +93,24 @@ class GroupInviteCodecTest {
     }
 
     @Test
-    fun travelThemeSystem_hasAllSevenThemesAndTabularNumerals() {
-        assertEquals(7, AppTheme.entries.size)
-        assertEquals(
-            setOf(
-                AppTheme.GEMINI_TONAL,
-                AppTheme.RED_EYE_COCKPIT,
-                AppTheme.DEPARTURE_BOARD,
-                AppTheme.AERO_MINIMALIST,
-                AppTheme.FIRST_CLASS_LOUNGE,
-                AppTheme.PASSPORT_POSTCARD,
-                AppTheme.MATERIAL_YOU_NATIVE
-            ),
-            AppTheme.entries.toSet()
+    fun travelThemeSystem_hasAll21ThemesAndTabularNumerals() {
+        assertEquals(21, AppTheme.entries.size)
+        assertEquals(14, AppTheme.entries.count { it.isGlassEffect })
+        assertEquals(7, AppTheme.entries.count { !it.isGlassEffect })
+        assertTrue(
+            AppTheme.entries.containsAll(
+                listOf(
+                    AppTheme.GEMINI_TONAL,
+                    AppTheme.RED_EYE_COCKPIT,
+                    AppTheme.DEPARTURE_BOARD,
+                    AppTheme.AERO_MINIMALIST,
+                    AppTheme.FIRST_CLASS_LOUNGE,
+                    AppTheme.PASSPORT_POSTCARD,
+                    AppTheme.MATERIAL_YOU_NATIVE,
+                    AppTheme.GLASS_CRYSTAL_MIST,
+                    AppTheme.GLASS_OCEAN_ABYSS
+                )
+            )
         )
         assertEquals(AppTheme.entries.size, AppTheme.entries.map { it.id }.toSet().size)
         val forbiddenThemeWords = Regex("\\b(car|cars|hypercar|anime|galaxy)\\b", RegexOption.IGNORE_CASE)
@@ -110,7 +120,58 @@ class GroupInviteCodecTest {
 
         val tokens = resolveThemeTokens(AppTheme.DEPARTURE_BOARD, isDark = true, colorScheme = GeminiLightColorScheme)
         assertTrue(tokens.hasCenterSplitFlaps)
+        val glassTokens = resolveThemeTokens(AppTheme.GLASS_CRYSTAL_MIST, isDark = false, colorScheme = GeminiLightColorScheme)
+        assertTrue(glassTokens.isGlassEffect)
         assertEquals(4, listOf(tokens.sunriseGradient, tokens.daylightGradient, tokens.duskGradient, tokens.nightGradient).size)
+    }
+
+    @Test
+    fun worldTimeDirectory_groupsGermanyAndIndonesiaTimeZonesOnSearch() {
+        val now = java.time.Instant.ofEpochSecond(1_735_100_000L)
+        val germany = WorldTimeDirectory.filterAndGroup(
+            query = "Germany",
+            normalizedLocalZone = "Asia/Kolkata",
+            localOffsetSeconds = 19800,
+            currentInstant = now
+        )
+        assertEquals(1, germany.size)
+        assertEquals("Germany", germany.first().country)
+        assertTrue(germany.first().primaryCity.contains("Berlin (Capital)"))
+        assertTrue(germany.first().primaryCity.contains("Frankfurt"))
+
+        val indonesia = WorldTimeDirectory.filterAndGroup(
+            query = "indonesia",
+            normalizedLocalZone = "Asia/Kolkata",
+            localOffsetSeconds = 19800,
+            currentInstant = now
+        )
+        assertEquals(3, indonesia.size)
+        assertTrue(indonesia.any { it.primaryCity.contains("Jakarta") })
+        assertTrue(indonesia.any { it.primaryCity.contains("Bali") })
+        assertTrue(indonesia.any { it.primaryCity.contains("Jayapura") })
+    }
+
+    @Test
+    fun unitConverterEngine_convertsLinearTempAndNumberSystemsAccurately() {
+        val kmToM = UnitConverterEngine.convert(ConverterCategory.LENGTH, "km", "m", "1.5")
+        assertEquals("1,500", kmToM)
+
+        val cToF = UnitConverterEngine.convert(ConverterCategory.TEMPERATURE, "c", "f", "100")
+        assertEquals("212", cToF)
+
+        val decToHex = UnitConverterEngine.convert(ConverterCategory.NUMBER_SYSTEM, "dec", "hex", "255")
+        assertEquals("FF", decToHex)
+
+        val hexToBin = UnitConverterEngine.convert(ConverterCategory.NUMBER_SYSTEM, "hex", "bin", "1A")
+        assertEquals("11010", hexToBin)
+    }
+
+    @Test
+    fun airportDirectory_returnsAmenitiesAndFoodForMajorHubs() {
+        val fra = AirportDirectory.detailsForRouteCode("FRA", "Frankfurt", "Frankfurt Airport", "Germany")
+        assertEquals("FRA", fra.iata)
+        assertTrue(fra.amenities.any { it.category == AmenityCategory.FOOD })
+        assertTrue(fra.amenities.any { it.category == AmenityCategory.LOUNGE })
     }
 
     @Test

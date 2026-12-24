@@ -123,7 +123,6 @@ val RedEyeCockpitDarkColorScheme = darkColorScheme(
     onError = Color(0xFF3B0909)
 )
 
-// Calm daylight instrument paper fallback when user forces Light mode on Cockpit
 val RedEyeCockpitLightColorScheme = lightColorScheme(
     primary = Color(0xFF0284C7),
     onPrimary = Color.White,
@@ -135,8 +134,6 @@ val RedEyeCockpitLightColorScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF451A03),
     tertiary = Color(0xFF059669),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD1FAE5),
-    onTertiaryContainer = Color(0xFF064E3B),
     background = Color(0xFFF1F5F9),
     onBackground = Color(0xFF0F172A),
     surface = Color(0xFFFFFFFF),
@@ -168,18 +165,13 @@ val DepartureBoardDarkColorScheme = darkColorScheme(
     onSecondaryContainer = Color(0xFFFFB3C6),
     tertiary = Color(0xFF06D6A0),
     onTertiary = Color(0xFF002B1E),
-    tertiaryContainer = Color(0xFF0D352B),
-    onTertiaryContainer = Color(0xFFA7F3D0),
     background = SolariCharcoal,
     onBackground = SolariOnSurface,
     surface = SolariFlapSurface,
     onSurface = SolariOnSurface,
     surfaceVariant = Color(0xFF303030),
     onSurfaceVariant = Color(0xFFBDBDB7),
-    surfaceContainerLow = Color(0xFF212121),
-    surfaceContainer = SolariFlapSurface,
     surfaceContainerHigh = Color(0xFF303030),
-    surfaceContainerHighest = Color(0xFF3B3B3B),
     outline = Color(0xFF4A4A46),
     outlineVariant = Color(0xFF343430),
     error = Color(0xFFFF6B8A),
@@ -229,16 +221,12 @@ val AeroMinimalistLightColorScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF1E293B),
     tertiary = AeroHorizonTeal,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFCCFBF1),
-    onTertiaryContainer = Color(0xFF134E4A),
     background = AeroCloudWhite,
     onBackground = AeroInk,
     surface = Color(0xFFFFFFFF),
     onSurface = AeroInk,
     surfaceVariant = Color(0xFFF1F5F9),
     onSurfaceVariant = Color(0xFF475569),
-    surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color(0xFFF1F5F9),
     surfaceContainerHigh = Color(0xFFE2E8F0),
     outline = Color(0xFFCBD5E1),
     outlineVariant = AeroHairline,
@@ -275,10 +263,8 @@ val LoungeAlabaster = Color(0xFFF9F6F0)
 val LoungeEmerald = Color(0xFF134E4A)
 val LoungeChampagneGold = Color(0xFFC8A253)
 val LoungeInk = Color(0xFF1E293B)
-
 val LoungeDeepForest = Color(0xFF0F241E)
 val LoungeForestSurface = Color(0xFF163029)
-val LoungeSlateAccent = Color(0xFF1E293B)
 
 val FirstClassLoungeLightColorScheme = lightColorScheme(
     primary = LoungeEmerald,
@@ -297,13 +283,9 @@ val FirstClassLoungeLightColorScheme = lightColorScheme(
     onSurface = LoungeInk,
     surfaceVariant = Color(0xFFEFECE4),
     onSurfaceVariant = Color(0xFF525E6E),
-    surfaceContainerLow = Color(0xFFFCFBF8),
-    surfaceContainer = Color(0xFFF4EFE6),
     surfaceContainerHigh = Color(0xFFECE5D8),
     outline = LoungeChampagneGold.copy(alpha = 0.55f),
-    outlineVariant = Color(0xFFE3DAC9),
-    error = Color(0xFFB91C1C),
-    onError = Color.White
+    outlineVariant = Color(0xFFE3DAC9)
 )
 
 val FirstClassLoungeDarkColorScheme = darkColorScheme(
@@ -313,7 +295,7 @@ val FirstClassLoungeDarkColorScheme = darkColorScheme(
     onPrimaryContainer = Color(0xFFF5E6C0),
     secondary = Color(0xFF5EEAD4),
     onSecondary = Color(0xFF072B27),
-    secondaryContainer = LoungeSlateAccent,
+    secondaryContainer = Color(0xFF1E293B),
     onSecondaryContainer = Color(0xFFE2E8F0),
     tertiary = Color(0xFF2DD4BF),
     onTertiary = Color(0xFF062E29),
@@ -323,13 +305,9 @@ val FirstClassLoungeDarkColorScheme = darkColorScheme(
     onSurface = LoungeAlabaster,
     surfaceVariant = Color(0xFF1E3E35),
     onSurfaceVariant = Color(0xFFB8CCC5),
-    surfaceContainerLow = Color(0xFF122922),
-    surfaceContainer = LoungeForestSurface,
     surfaceContainerHigh = Color(0xFF1E3E35),
     outline = LoungeChampagneGold.copy(alpha = 0.45f),
-    outlineVariant = Color(0xFF254B40),
-    error = Color(0xFFFCA5A5),
-    onError = Color(0xFF450A0A)
+    outlineVariant = Color(0xFF254B40)
 )
 
 // ============================================================================
@@ -352,21 +330,15 @@ val PassportPostcardLightColorScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF0E3D37),
     tertiary = PassportStampIndigo,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE3E4EC),
-    onTertiaryContainer = Color(0xFF1D1F33),
     background = PassportSoftSand,
     onBackground = PassportInk,
     surface = Color(0xFFFFFFFF),
     onSurface = PassportInk,
     surfaceVariant = Color(0xFFF0EAE1),
     onSurfaceVariant = Color(0xFF5A5D72),
-    surfaceContainerLow = Color(0xFFFDFBF7),
-    surfaceContainer = Color(0xFFF3ECE2),
     surfaceContainerHigh = Color(0xFFE9E0D3),
     outline = Color(0xFFD7CCC0),
-    outlineVariant = Color(0xFFE6DDD2),
-    error = Color(0xFFD1495B),
-    onError = Color.White
+    outlineVariant = Color(0xFFE6DDD2)
 )
 
 val PassportPostcardDarkColorScheme = darkColorScheme(
@@ -440,6 +412,74 @@ val MaterialYouFallbackDarkColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF2C333D)
 )
 
+// ============================================================================
+// High-Contrast Readable Frosted Glass Scheme Builders (Themes 8..21)
+// ============================================================================
+private fun buildReadableLightGlassScheme(
+    primary: Color,
+    secondary: Color,
+    tertiary: Color,
+    bg: Color,
+    surfaceTint: Color = Color.White,
+    onInk: Color = Color(0xFF0F172A),
+    onMutedInk: Color = Color(0xFF334155)
+): ColorScheme = lightColorScheme(
+    primary = primary,
+    onPrimary = Color.White,
+    primaryContainer = primary.copy(alpha = 0.16f),
+    onPrimaryContainer = primary,
+    secondary = secondary,
+    onSecondary = Color.White,
+    secondaryContainer = secondary.copy(alpha = 0.16f),
+    onSecondaryContainer = secondary,
+    tertiary = tertiary,
+    onTertiary = Color.White,
+    background = bg,
+    onBackground = onInk,
+    surface = surfaceTint,
+    onSurface = onInk,
+    surfaceVariant = bg.copy(alpha = 0.96f),
+    onSurfaceVariant = onMutedInk,
+    surfaceContainerHigh = Color.White.copy(alpha = 0.92f),
+    outline = primary.copy(alpha = 0.34f),
+    outlineVariant = primary.copy(alpha = 0.18f),
+    error = Color(0xFFDC2626),
+    onError = Color.White
+)
+
+private fun buildReadableDarkGlassScheme(
+    primary: Color,
+    secondary: Color,
+    tertiary: Color,
+    bg: Color,
+    surface: Color,
+    surfaceVariant: Color,
+    onText: Color = Color(0xFFF8FAFC),
+    onMutedText: Color = Color(0xFFCBD5E1)
+): ColorScheme = darkColorScheme(
+    primary = primary,
+    onPrimary = Color(0xFF061522),
+    primaryContainer = primary.copy(alpha = 0.22f),
+    onPrimaryContainer = Color(0xFFF8FAFC),
+    secondary = secondary,
+    onSecondary = Color(0xFF061522),
+    secondaryContainer = secondary.copy(alpha = 0.22f),
+    onSecondaryContainer = Color(0xFFF8FAFC),
+    tertiary = tertiary,
+    onTertiary = Color(0xFF061522),
+    background = bg,
+    onBackground = onText,
+    surface = surface,
+    onSurface = onText,
+    surfaceVariant = surfaceVariant,
+    onSurfaceVariant = onMutedText,
+    surfaceContainerHigh = surfaceVariant,
+    outline = primary.copy(alpha = 0.36f),
+    outlineVariant = Color.White.copy(alpha = 0.16f),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF3B0909)
+)
+
 fun resolveColorScheme(
     theme: AppTheme,
     darkTheme: Boolean,
@@ -458,5 +498,77 @@ fun resolveColorScheme(
         } else {
             if (darkTheme) MaterialYouFallbackDarkColorScheme else MaterialYouFallbackLightColorScheme
         }
+    }
+
+    // 14 Frosted Glass Themes (each supports crisp light & dark readable variants)
+    AppTheme.GLASS_CRYSTAL_MIST -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF60A5FA), Color(0xFF38BDF8), Color(0xFF34D399), Color(0xFF0A1424), Color(0xFF132238), Color(0xFF1A2D4A))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF0952B8), Color(0xFF0284C7), Color(0xFF059669), Color(0xFFEDF4FF))
+    }
+    AppTheme.GLASS_OCEAN_ABYSS -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF38BDF8), Color(0xFF2DD4BF), Color(0xFF60A5FA), Color(0xFF071726), Color(0xFF10273D), Color(0xFF173552))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF0369A1), Color(0xFF0F766E), Color(0xFF2563EB), Color(0xFFE6F4FA))
+    }
+    AppTheme.GLASS_AURORA_BOREALIS -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF34D399), Color(0xFF60A5FA), Color(0xFFA78BFA), Color(0xFF071A1B), Color(0xFF0F2B2E), Color(0xFF163B40))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF047857), Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFEBFBF5))
+    }
+    AppTheme.GLASS_ROSE_QUARTZ -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFFF472B6), Color(0xFFC084FC), Color(0xFF38BDF8), Color(0xFF1C0E18), Color(0xFF2B1826), Color(0xFF382032))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFFBE185D), Color(0xFF7C3AED), Color(0xFF0D9488), Color(0xFFFDF2F6), onInk = Color(0xFF1F1629))
+    }
+    AppTheme.GLASS_MIDNIGHT_INDIGO -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF818CF8), Color(0xFF38BDF8), Color(0xFFC084FC), Color(0xFF0D0F24), Color(0xFF171A38), Color(0xFF21264D))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF4338CA), Color(0xFF0284C7), Color(0xFF7C3AED), Color(0xFFEEF0FD))
+    }
+    AppTheme.GLASS_EMERALD_JADE -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF10B981), Color(0xFFFBBF24), Color(0xFF2DD4BF), Color(0xFF081B17), Color(0xFF112C26), Color(0xFF183D34))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF047857), Color(0xFFB45309), Color(0xFF0D9488), Color(0xFFE9FBF3))
+    }
+    AppTheme.GLASS_AMBER_SUNSET -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFFFB923C), Color(0xFFF472B6), Color(0xFFFBBF24), Color(0xFF1A0F14), Color(0xFF291920), Color(0xFF38222B), onText = Color(0xFFFFF7ED))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFFC2410C), Color(0xFFBE185D), Color(0xFF0D9488), Color(0xFFFFF4EC))
+    }
+    AppTheme.GLASS_ARCTIC_GLACIER -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF38BDF8), Color(0xFF2DD4BF), Color(0xFF818CF8), Color(0xFF07161E), Color(0xFF102836), Color(0xFF173647))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF0284C7), Color(0xFF0D9488), Color(0xFF4F46E5), Color(0xFFEAF7FA))
+    }
+    AppTheme.GLASS_LAVENDER_HAZE -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFFA78BFA), Color(0xFF38BDF8), Color(0xFFF472B6), Color(0xFF140F24), Color(0xFF221A3B), Color(0xFF2E244E))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF6D28D9), Color(0xFF0284C7), Color(0xFFDB2777), Color(0xFFF3EEFC), onInk = Color(0xFF1E1633))
+    }
+    AppTheme.GLASS_OBSIDIAN_SMOKE -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF60A5FA), Color(0xFFA3E635), Color(0xFF38BDF8), Color(0xFF0C0E14), Color(0xFF181C26), Color(0xFF232836))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF1E293B), Color(0xFF0284C7), Color(0xFF059669), Color(0xFFF1F5F9))
+    }
+    AppTheme.GLASS_SKYLINE_CYAN -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF22D3EE), Color(0xFFA78BFA), Color(0xFF34D399), Color(0xFF061822), Color(0xFF0E2938), Color(0xFF15394D))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF0891B2), Color(0xFF6D28D9), Color(0xFF059669), Color(0xFFECFEFF))
+    }
+    AppTheme.GLASS_CHAMPAGNE_SILK -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFFE5C17B), Color(0xFF5EEAD4), Color(0xFFFBBF24), Color(0xFF16130D), Color(0xFF262016), Color(0xFF342C1F), onText = Color(0xFFFAF5EB))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF9A6B16), Color(0xFF0F766E), Color(0xFFB45309), Color(0xFFFAF5EB))
+    }
+    AppTheme.GLASS_CORAL_REEF -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFFFB7185), Color(0xFF2DD4BF), Color(0xFFFBBF24), Color(0xFF16111D), Color(0xFF251D2F), Color(0xFF332840))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFFE11D48), Color(0xFF0D9488), Color(0xFFD97706), Color(0xFFFFF1F3))
+    }
+    AppTheme.GLASS_ALPINE_MOSS -> if (darkTheme) {
+        buildReadableDarkGlassScheme(Color(0xFF4ADE80), Color(0xFF38BDF8), Color(0xFFFACC15), Color(0xFF0B1813), Color(0xFF132920), Color(0xFF1B382D))
+    } else {
+        buildReadableLightGlassScheme(Color(0xFF15803D), Color(0xFF0284C7), Color(0xFFB45309), Color(0xFFECFDF3))
     }
 }
