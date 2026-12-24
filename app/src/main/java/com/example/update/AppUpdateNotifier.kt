@@ -32,19 +32,19 @@ import java.util.Locale
 
 /**
  * Zero-dependency GitHub Releases update checker, APK downloader, installer launcher,
- * and status-bar notifier for PayPannu.
+ * and status-bar notifier for WorldPulse.
  */
 object AppUpdateNotifier {
 
     const val ACTION_CHECK_UPDATE = "com.example.action.CHECK_APP_UPDATE"
     const val DEEP_LINK_UPDATE = "quickpocket://mode/update"
     const val DEEP_LINK_UPDATE_INSTALL = "quickpocket://mode/update?auto=1"
-    private const val CHANNEL_ID = "paypannu_app_updates"
+    private const val CHANNEL_ID = "worldpulse_app_updates"
     private const val NOTIFICATION_ID = 9901
     private const val REQUEST_CODE_ALARM = 9902
     private const val REQUEST_CODE_INSTALL_ACTION = 9903
     private const val JOB_ID_UPDATE_CHECK = 9904
-    private const val PREFS_NAME = "paypannu_update_prefs"
+    private const val PREFS_NAME = "worldpulse_update_prefs"
     private const val KEY_LAST_NOTIFIED_TAG = "last_notified_tag"
     private const val KEY_LAST_CHECK_MS = "last_check_ms"
     private const val RESUME_CHECK_COOLDOWN_MS = 45 * 1000L
@@ -146,7 +146,7 @@ object AppUpdateNotifier {
         if (!release.isDirectApk) return null
         val updatesDir = File(context.cacheDir, "updates")
         val safeTag = release.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val file = File(updatesDir, "PayPannu-$safeTag.apk")
+        val file = File(updatesDir, "WorldPulse-$safeTag.apk")
         if (!file.exists() || !file.isFile) return null
         val len = file.length()
         if (len < MIN_VALID_APK_BYTES) return null
@@ -165,7 +165,7 @@ object AppUpdateNotifier {
                 readTimeout = 6_000
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("Cache-Control", "no-cache")
-                setRequestProperty("User-Agent", "PayPannu-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "WorldPulse-Android/${BuildConfig.VERSION_NAME}")
             }
             if (connection.responseCode !in 200..299) {
                 return null
@@ -264,8 +264,8 @@ object AppUpdateNotifier {
     ): Result<File> = withContext(Dispatchers.IO) {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         val safeTag = release.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val targetFile = File(updatesDir, "PayPannu-$safeTag.apk")
-        val tempFile = File(updatesDir, "PayPannu-$safeTag.apk.part")
+        val targetFile = File(updatesDir, "WorldPulse-$safeTag.apk")
+        val tempFile = File(updatesDir, "WorldPulse-$safeTag.apk.part")
 
         var connection: HttpURLConnection? = null
         try {
@@ -337,7 +337,7 @@ object AppUpdateNotifier {
                 instanceFollowRedirects = false
                 connectTimeout = 12_000
                 readTimeout = 30_000
-                setRequestProperty("User-Agent", "PayPannu-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "WorldPulse-Android/${BuildConfig.VERSION_NAME}")
                 setRequestProperty("Accept", "application/octet-stream")
             }
             val code = conn.responseCode
@@ -436,7 +436,7 @@ object AppUpdateNotifier {
                 "App Updates",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alerts in the notification bar when a new PayPannu update is ready."
+                description = "Alerts in the notification bar when a new WorldPulse update is ready."
             }
             nm.createNotificationChannel(channel)
         }
@@ -480,12 +480,12 @@ object AppUpdateNotifier {
 
         val sizeText = formatMegabytes(release.assetSizeBytes).takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
         val message = release.notes.ifBlank {
-            "Tap to download & open the install popup for PayPannu$sizeText."
+            "Tap to download & open the install popup for WorldPulse$sizeText."
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_paypannu)
-            .setContentTitle("PayPannu ${release.tagName} update ready")
+            .setSmallIcon(R.drawable.ic_notification_worldpulse)
+            .setContentTitle("WorldPulse ${release.tagName} update ready")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

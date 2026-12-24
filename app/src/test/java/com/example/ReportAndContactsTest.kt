@@ -38,7 +38,7 @@ class ReportAndContactsTest {
     fun memberContactValidation_rejectsInvalidEmailAndShortPhone() {
         assertFalse(MemberContactCodec.isValidEmail("not-an-email"))
         assertFalse(MemberContactCodec.isValidEmail("user@domain"))
-        assertTrue(MemberContactCodec.isValidEmail("macha@paypannu.app"))
+        assertTrue(MemberContactCodec.isValidEmail("macha@worldpulse.app"))
 
         assertFalse(MemberContactCodec.isValidWhatsApp("12345"))
         assertFalse(MemberContactCodec.isValidWhatsApp("abcde"))

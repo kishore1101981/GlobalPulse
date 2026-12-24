@@ -1,5 +1,8 @@
 # Changelog - WorldPulse
 
+## v2.7.1 (2026-12-24)
+- **Full WorldPulse Branding Across App & Releases**: Replaced all remaining legacy `PayPannu` references across app code, notification channels, status-bar icon (new globe & pulse vector), deep-link host (`worldpulse.app`), exported PDF/Excel statements, share sheets, README, and GitHub Actions workflow (`WorldPulse CI & Release` / `WorldPulse-v*.apk`). Kept the existing GitHub Releases API URL and signing keystore seed intact so in-app updates keep installing smoothly.
+
 ## v2.7.0 (2026-12-24)
 - **Real Origin → Destination Routes**: Enriched live flights and search results with true route pairs (e.g., `6E508 / IGO508` displays **`BLR → RDP · Bangalore → Durgapur`**) right on the curved globe hero, flight cards, search suggestions, and pinned Live Alerts.
 - **Arrivals / Departures / Overflight Tagging**: Automatically tags every live flight relative to your detected airport (**`TO MAA`**, **`FROM MAA`**, or **`OVERFLIGHT`**), tightens the default scan radius to **95 NM** to cut down distant overflights, and adds an **All Nearby / [Airport] Only** toggle so you can focus strictly on flights serving your local airport.

@@ -266,7 +266,7 @@ object GroupInviteCodec {
         return "QP1|$safeName|${group.currency}|$safeMembers|${group.joinCode}|${group.emoji}"
     }
 
-    const val JOIN_LINK_BASE = "https://paypannu.app/join?code="
+    const val JOIN_LINK_BASE = "https://worldpulse.app/join?code="
 
     fun buildJoinLink(group: GroupEntity): String {
         val encoded = java.net.URLEncoder.encode(encodeInvite(group), "UTF-8")
@@ -277,7 +277,7 @@ object GroupInviteCodec {
         var clean = rawInput.trim()
         if (clean.isEmpty()) return null
 
-        // Unwrap shareable https://paypannu.app/join?code=... or quickpocket://join?code=... links
+        // Unwrap shareable https://worldpulse.app/join?code=... or quickpocket://join?code=... links
         if (clean.startsWith("http://", ignoreCase = true) ||
             clean.startsWith("https://", ignoreCase = true) ||
             clean.startsWith("quickpocket://", ignoreCase = true)

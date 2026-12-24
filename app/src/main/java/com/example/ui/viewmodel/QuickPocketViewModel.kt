@@ -423,7 +423,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             host.equals("join", ignoreCase = true) ||
-                (host.equals("paypannu.app", ignoreCase = true) && path.startsWith("/join", ignoreCase = true)) -> {
+                (host.equals("worldpulse.app", ignoreCase = true) && path.startsWith("/join", ignoreCase = true)) -> {
                 val codeParam = uri.getQueryParameter("code").orEmpty().ifBlank { uri.toString() }
                 _uiState.update {
                     it.copy(
@@ -452,7 +452,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                     )
                 }
             } else {
-                _events.tryEmit(UiEvent.Toast("PayPannu v${com.example.BuildConfig.VERSION_NAME} is up to date"))
+                _events.tryEmit(UiEvent.Toast("WorldPulse v${com.example.BuildConfig.VERSION_NAME} is up to date"))
             }
         }
     }
@@ -1332,7 +1332,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             }
             _uiState.update { it.copy(isExportingReport = false) }
             result.onSuccess { files ->
-                val subject = "PayPannu Monthly Report — ${group.name} ($monthLabel)"
+                val subject = "WorldPulse Monthly Report — ${group.name} ($monthLabel)"
                 val body = ReportExporter.buildSummaryMessage(
                     group = group,
                     transfers = transfers,

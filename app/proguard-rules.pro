@@ -1,4 +1,4 @@
-# PayPannu R8 / ProGuard Optimization Rules
+# WorldPulse R8 / ProGuard Optimization Rules
 
 # Keep line numbers for crash stack traces
 -keepattributes SourceFile,LineNumberTable

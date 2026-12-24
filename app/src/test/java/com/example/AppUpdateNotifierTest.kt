@@ -43,9 +43,9 @@ class AppUpdateNotifierTest {
                   "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/checksums.txt"
                 },
                 {
-                  "name": "PayPannu-v1.1.0.apk",
+                  "name": "WorldPulse-v1.1.0.apk",
                   "size": 11643914,
-                  "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/PayPannu-v1.1.0.apk"
+                  "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/WorldPulse-v1.1.0.apk"
                 }
               ]
             }
@@ -59,7 +59,7 @@ class AppUpdateNotifierTest {
         assertTrue(release.isDirectApk)
         assertEquals("11.1 MB", AppUpdateNotifier.formatMegabytes(release.assetSizeBytes))
         assertEquals(
-            "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/PayPannu-v1.1.0.apk",
+            "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/WorldPulse-v1.1.0.apk",
             release.downloadUrl
         )
         assertEquals(
@@ -112,7 +112,7 @@ class AppUpdateNotifierTest {
     fun getCachedApkIfValidRequiresDirectApkAndMatchingSize() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val updatesDir = File(ctx.cacheDir, "updates").apply { mkdirs() }
-        val apkFile = File(updatesDir, "PayPannu-v1.0.6.apk")
+        val apkFile = File(updatesDir, "WorldPulse-v1.0.6.apk")
         apkFile.writeBytes(ByteArray(120_000) { 1 })
 
         val matching = AppUpdateNotifier.ReleaseInfo(

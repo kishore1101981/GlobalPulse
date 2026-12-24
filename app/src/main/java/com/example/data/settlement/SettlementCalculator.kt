@@ -96,7 +96,7 @@ object SettlementCalculator {
         val symbol = CurrencyMeta.byCode(homeCurrency).symbol
         val header = String.format(
             Locale.US,
-            "PayPannu Trip Split — Total: %s%.2f %s",
+            "WorldPulse Trip Split — Total: %s%.2f %s",
             symbol,
             totalSplitSpend,
             homeCurrency

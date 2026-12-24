@@ -130,11 +130,11 @@ object FlightLiveAlertNotifier {
                     )
                 )
                 .setProgressTrackerIcon(
-                    Icon.createWithResource(context, R.drawable.ic_notification_paypannu)
+                    Icon.createWithResource(context, R.drawable.ic_notification_worldpulse)
                 )
 
             val builder = Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_paypannu)
+                .setSmallIcon(R.drawable.ic_notification_worldpulse)
                 .setSubText("$flightNumber · $airline")
                 .setContentTitle("$originCode → $destinationCode · $statusLabel")
                 .setContentText("$destinationCity · $gateLabel · $remainingLabel")
@@ -148,7 +148,7 @@ object FlightLiveAlertNotifier {
                 .setShortCriticalText("$destinationCode $clamped%")
                 .addAction(
                     Notification.Action.Builder(
-                        Icon.createWithResource(context, R.drawable.ic_notification_paypannu),
+                        Icon.createWithResource(context, R.drawable.ic_notification_worldpulse),
                         "Unpin",
                         unpinPending
                     ).build()
@@ -165,7 +165,7 @@ object FlightLiveAlertNotifier {
             builder.build()
         } else {
             NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_paypannu)
+                .setSmallIcon(R.drawable.ic_notification_worldpulse)
                 .setSubText("$flightNumber · $airline")
                 .setContentTitle("$originCode → $destinationCode · $statusLabel")
                 .setContentText("$destinationCity · $gateLabel · $remainingLabel")

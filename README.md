@@ -1,14 +1,14 @@
-# PayPannu
+# WorldPulse
 
-**PayPannu — Split, Convert & Scan.** An ultra-lightweight, offline-first Android daily and travel utility combining a **zero-friction expense splitter** (for personal self tracking & multi-friend groups), **real-time INR-default currency converter**, **on-device translator**, and **smart camera menu/receipt scanner** inside a ColorOS 17 liquid-glass workspace.
+**WorldPulse — Flights, Time, Convert, Translate & Scan.** An ultra-lightweight, offline-first Android travel and daily utility combining a **real-time flight radar**, **auto-detected World Time zone converter**, **live currency converter**, **on-device translator**, and **smart camera menu/receipt scanner** inside a fluid translucent glass workspace.
 
-Designed to stay **under 8 MB** initial APK download size with zero bundled ML models, zero account sign-in, and full accessibility support.
+Designed to stay **under 20 MB** initial APK download size with zero bundled ML models, zero account sign-in, and full accessibility support.
 
 ---
 
 ## Architecture Overview
 
-PayPannu replaces traditional tabs and navigation drawers with a single-screen, thumb-friendly architecture:
+WorldPulse replaces traditional tabs and navigation drawers with a single-screen, thumb-friendly architecture:
 
 - **Top Status Pill:** Live daily spend total, home currency indicator, offline/cached rate badge, and quick access to group settlement & settings.
 - **Dynamic Contextual Canvas:** Smoothly morphs between four modes via the bottom **Thumb Mode Switcher**:
@@ -90,7 +90,7 @@ Use Conventional Commits so `.github/workflows/release.yml` automatically groups
 ```bash
 git init
 git add .
-git commit -m "feat: initial PayPannu release with Split, Convert, Translate, Scan, and Glance widget"
+git commit -m "feat: WorldPulse release with live Flights, Time, Convert, Translate, Scan, and Glance widget"
 git branch -M main
 git remote add origin https://github.com/kishore1101981/PayPannu.git
 git push -u origin main

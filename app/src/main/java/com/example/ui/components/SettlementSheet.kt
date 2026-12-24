@@ -399,7 +399,7 @@ fun SettlementSheet(
                             OutlinedButton(
                                 onClick = {
                                     val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                    cm.setPrimaryClip(android.content.ClipData.newPlainText("PayPannu Join Link", joinLink))
+                                    cm.setPrimaryClip(android.content.ClipData.newPlainText("WorldPulse Join Link", joinLink))
                                 },
                                 shape = RoundedCornerShape(percent = 50),
                                 modifier = Modifier
@@ -412,7 +412,7 @@ fun SettlementSheet(
                             }
                             Button(
                                 onClick = {
-                                    val shareText = "Join my PayPannu group \"$groupName\"!\n" +
+                                    val shareText = "Join my WorldPulse group \"$groupName\"!\n" +
                                         "Tap to join:\n$joinLink\n\n" +
                                         "Code: $joinCode"
                                     val intent = Intent(Intent.ACTION_SEND).apply {

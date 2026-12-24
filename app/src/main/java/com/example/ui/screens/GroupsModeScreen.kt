@@ -274,9 +274,9 @@ fun GroupsModeScreen(
                                     IconButton(
                                         onClick = {
                                             val joinLink = GroupInviteCodec.buildJoinLink(group)
-                                            val shareText = "Join my PayPannu group \"${group.name}\"!\n" +
+                                            val shareText = "Join my WorldPulse group \"${group.name}\"!\n" +
                                                 "Tap this link to join:\n$joinLink\n\n" +
-                                                "Or enter code ${group.joinCode} inside PayPannu → Groups → Join."
+                                                "Or enter code ${group.joinCode} inside WorldPulse → Groups → Join."
                                             val intent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, shareText)

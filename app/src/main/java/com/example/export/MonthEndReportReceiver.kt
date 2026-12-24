@@ -104,9 +104,9 @@ class MonthEndReportReceiver : BroadcastReceiver() {
         )
 
         val notification = NotificationCompat.Builder(context, MonthEndReportScheduler.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_paypannu)
+            .setSmallIcon(R.drawable.ic_notification_worldpulse)
             .setContentTitle("$monthLabel PDF & Excel Ready")
-            .setContentText("Tap to send monthly PayPannu statements to members on Email & WhatsApp ($groupCount group${if (groupCount == 1) "" else "s"}). ")
+            .setContentText("Tap to send monthly WorldPulse statements to members on Email & WhatsApp ($groupCount group${if (groupCount == 1) "" else "s"}). ")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
                     "Your month-end 11:59 PM PDF & Excel reports are generated for $groupCount group${if (groupCount == 1) "" else "s"}. Tap to email or send on WhatsApp to registered members."

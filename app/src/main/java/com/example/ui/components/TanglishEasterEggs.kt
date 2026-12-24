@@ -2,7 +2,7 @@ package com.example.ui.components
 
 /**
  * Curated collection of 40 pure Tanglish (Tamil in English script) Easter egg lines
- * shown when the user taps the PayPannu logo 3 times.
+ * shown when the user taps the WorldPulse logo 3 times.
  */
 object TanglishEasterEggs {
 

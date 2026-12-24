@@ -20,7 +20,7 @@ import java.util.TimeZone
 object MonthEndReportScheduler {
 
     const val ACTION_MONTH_END_REPORT = "com.example.action.MONTH_END_REPORT"
-    const val CHANNEL_ID = "paypannu_month_end"
+    const val CHANNEL_ID = "worldpulse_month_end"
     const val NOTIFICATION_ID = 2359
     private const val REQUEST_CODE = 23590
 
@@ -79,7 +79,7 @@ object MonthEndReportScheduler {
                 "Month-End Reports",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Prepares PayPannu PDF & Excel statements on the last day of the month after 11:59 PM."
+                description = "Prepares WorldPulse PDF & Excel statements on the last day of the month after 11:59 PM."
             }
             manager.createNotificationChannel(channel)
         }
