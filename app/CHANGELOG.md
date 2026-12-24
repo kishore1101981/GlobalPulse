@@ -1,5 +1,9 @@
 # Changelog - WorldPulse
 
+## v2.8.0 (2026-12-24)
+- **True Coordinate-Projected Flight Map (Zero API Key)**: Replaced the fixed decorative flight curve on the Flights hero with a live great-circle map projected from the **exact departure, live aircraft, and arrival latitude/longitude**, complete with offline coastline vectors, lat/lon grid, rotated jet heading silhouette, pulsing live position beacon, and true **route progress % / remaining km**—with zero Google Maps billing, API keys, or third-party watermarks.
+- **Accurate Live Alerts Progress**: Pinned Live Alerts now use the real distance-based flight progress percentage and remaining km to the actual destination airport.
+
 ## v2.7.1 (2026-12-24)
 - **Full WorldPulse Branding Across App & Releases**: Replaced all remaining legacy `PayPannu` references across app code, notification channels, status-bar icon (new globe & pulse vector), deep-link host (`worldpulse.app`), exported PDF/Excel statements, share sheets, README, and GitHub Actions workflow (`WorldPulse CI & Release` / `WorldPulse-v*.apk`). Kept the existing GitHub Releases API URL and signing keystore seed intact so in-app updates keep installing smoothly.
 

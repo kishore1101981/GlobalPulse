@@ -186,7 +186,8 @@ fun FlightModeScreen(
 
     fun postAlertForFlight(flight: LiveAircraftFlight): Boolean {
         val altText = flight.altitudeFeet?.let { if (it == 0) "On ground" else "$it ft" } ?: "Tracking"
-        val progressPct = when (flight.status) {
+        val realProgress = flight.routeProgress()
+        val progressPct = realProgress?.percent ?: when (flight.status) {
             LiveFlightStatus.SCHEDULED -> 18
             LiveFlightStatus.IN_AIR -> if (flight.phaseDetail == "Climbing") 35 else 68
             LiveFlightStatus.ARRIVED -> 94
@@ -202,7 +203,8 @@ fun FlightModeScreen(
             airline = flight.airline,
             statusLabel = "${flight.status.label} · ${flight.phaseDetail}",
             gateLabel = "$altText · ${flight.groundSpeedKmh ?: 0} km/h",
-            remainingLabel = "${flight.distanceKm} km from ${nearestAirport.iata}",
+            remainingLabel = realProgress?.let { "${it.remainingKm} km to ${route?.destinationIata}" }
+                ?: "${flight.distanceKm} km from ${nearestAirport.iata}",
             progressPercent = progressPct
         )
     }
@@ -809,17 +811,6 @@ private fun LiveRadarHero(
     onToggleSearch: () -> Unit,
     onRollTheme: () -> Unit
 ) {
-    val transition = rememberInfiniteTransition(label = "globe_arc")
-    val beaconT by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "plane_beacon"
-    )
-
     val outerShape = RoundedCornerShape(32.dp)
     Box(
         modifier = Modifier
@@ -836,166 +827,17 @@ private fun LiveRadarHero(
             .testTag("flight_radar_banner")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Top radar arc window (translucent over custom theme wallpapers)
-            Box(
+            // Real coordinate-projected great-circle live flight map
+            FlightRouteMapViewport(
+                airport = airport,
+                featured = featured,
+                totalLiveCount = totalLiveCount,
+                isRefreshing = isRefreshing,
+                hasCustomWallpaper = hasCustomWallpaper,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(198.dp)
-            ) {
-                if (!hasCustomWallpaper) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_globe_dark_1798103776431),
-                        contentDescription = "Live radar globe",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color.Black.copy(alpha = 0.22f),
-                                    0.65f to Color.Transparent,
-                                    1.0f to Color(0xFF0A0F18).copy(alpha = 0.72f)
-                                )
-                            )
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color.Black.copy(alpha = 0.14f),
-                                    0.55f to Color.Transparent,
-                                    1.0f to Color(0xFF080C14).copy(alpha = 0.42f)
-                                )
-                            )
-                    )
-                }
-
-                // Live arc visual
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val start = Offset(w * 0.26f, h * 0.72f)
-                    val end = Offset(w * 0.76f, h * 0.24f)
-                    val ctrl = Offset(w * 0.34f, h * 0.18f)
-
-                    val trackPath = Path().apply {
-                        moveTo(start.x, start.y)
-                        quadraticTo(ctrl.x, ctrl.y, end.x, end.y)
-                    }
-                    drawPath(
-                        path = trackPath,
-                        color = Color.White.copy(alpha = 0.28f),
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                    )
-
-                    val dotT = (0.20f + 0.62f * beaconT).coerceIn(0.15f, 0.88f)
-                    val activePath = Path().apply {
-                        moveTo(start.x, start.y)
-                        val steps = 28
-                        for (i in 1..steps) {
-                            val t = dotT * (i.toFloat() / steps)
-                            val inv = 1f - t
-                            lineTo(
-                                inv * inv * start.x + 2f * inv * t * ctrl.x + t * t * end.x,
-                                inv * inv * start.y + 2f * inv * t * ctrl.y + t * t * end.y
-                            )
-                        }
-                    }
-                    drawPath(
-                        path = activePath,
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFF3FA9F5), Color(0xFF8BE2FF), Color.White),
-                            start = start,
-                            end = end
-                        ),
-                        style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                    val inv = 1f - dotT
-                    val bx = inv * inv * start.x + 2f * inv * dotT * ctrl.x + dotT * dotT * end.x
-                    val by = inv * inv * start.y + 2f * inv * dotT * ctrl.y + dotT * dotT * end.y
-                    drawCircle(
-                        color = Color(0xFF5AC8FA).copy(alpha = 0.48f),
-                        radius = 9.dp.toPx(),
-                        center = Offset(bx, by)
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = 4.2.dp.toPx(),
-                        center = Offset(bx, by)
-                    )
-                }
-
-                // Live feed status pill (top left)
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = Color(0xFF0B1220).copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                        .border(
-                            0.75.dp,
-                            (if (totalLiveCount > 0) Color(0xFF34C759) else Color(0xFFFF9F0A)).copy(alpha = 0.55f),
-                            RoundedCornerShape(percent = 50)
-                        )
-                ) {
-                    Text(
-                        text = if (totalLiveCount > 0) "● LIVE · $totalLiveCount nearby" else if (isRefreshing) "● SCANNING…" else "● NO SIGNAL",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        ),
-                        color = if (totalLiveCount > 0) Color(0xFF5AF28B) else Color(0xFFFFC166),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-
-                // Featured destination (or callsign) pill at top right of arc
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = Color(0xFF0E1420).copy(alpha = 0.88f),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 34.dp, end = 24.dp)
-                        .border(0.75.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(percent = 50))
-                ) {
-                    Text(
-                        text = featured?.route?.destinationIata ?: featured?.iataCode ?: "RADAR",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
-
-                // Origin airport pill at bottom left of arc
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = 26.dp, start = 48.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(percent = 50),
-                        color = Color(0xFF0E1420).copy(alpha = 0.90f),
-                        modifier = Modifier.border(0.75.dp, Color(0xFF5AC8FA).copy(alpha = 0.45f), RoundedCornerShape(percent = 50))
-                    ) {
-                        Text(
-                            text = featured?.route?.originIata ?: airport.iata,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                        )
-                    }
-                    Text(
-                        text = "● ${featured?.route?.originCity ?: airport.city}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.padding(start = 6.dp, top = 2.dp)
-                    )
-                }
-            }
+                    .height(216.dp)
+            )
 
             // Translucent summary sheet
             Column(
@@ -1140,8 +982,13 @@ private fun LiveRadarHero(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = Color.White
                             )
+                            val realProgress = featured.routeProgress()
                             Text(
-                                text = "WorldPulse Radar · ${featured.distanceKm} km from ${airport.iata} · $lastUpdatedText",
+                                text = if (realProgress != null && featured.route != null) {
+                                    "${realProgress.percent}% complete · ${realProgress.remainingKm} km to ${featured.route.destinationIata} · $lastUpdatedText"
+                                } else {
+                                    "WorldPulse Radar · ${featured.distanceKm} km from ${airport.iata} · $lastUpdatedText"
+                                },
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = Color(0xFFB4C0D2)
                             )

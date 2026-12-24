@@ -48,10 +48,25 @@ data class FlightRoute(
     val destinationIata: String,
     val destinationCity: String,
     val destinationName: String,
-    val officialAirline: String? = null
+    val officialAirline: String? = null,
+    val originLat: Double? = null,
+    val originLon: Double? = null,
+    val destinationLat: Double? = null,
+    val destinationLon: Double? = null
 ) {
     val codePair: String get() = "$originIata → $destinationIata"
     val cityPair: String get() = "$originCity → $destinationCity"
+    val hasCoordinates: Boolean
+        get() = originLat != null && originLon != null && destinationLat != null && destinationLon != null
+}
+
+data class FlightRouteProgress(
+    val fraction: Float,
+    val flownKm: Int,
+    val remainingKm: Int,
+    val totalKm: Int
+) {
+    val percent: Int get() = (fraction * 100f).toInt().coerceIn(0, 100)
 }
 
 data class LiveAircraftFlight(
@@ -81,6 +96,32 @@ data class LiveAircraftFlight(
             r.originIata.equals(airportIata, ignoreCase = true) -> AirportRelation.DEPARTURE
             else -> AirportRelation.OVERFLIGHT
         }
+    }
+
+    /**
+     * Computes true route progress (0..1), distance flown, and distance remaining from live GPS coordinates.
+     */
+    fun routeProgress(): FlightRouteProgress? {
+        val r = route ?: return null
+        val oLat = r.originLat ?: return null
+        val oLon = r.originLon ?: return null
+        val dLat = r.destinationLat ?: return null
+        val dLon = r.destinationLon ?: return null
+        val total = LiveFlightRadarService.haversineKm(oLat, oLon, dLat, dLon).coerceAtLeast(1.0)
+        val pLat = latitude
+        val pLon = longitude
+        if (pLat == null || pLon == null) {
+            return FlightRouteProgress(0f, 0, total.toInt(), total.toInt())
+        }
+        val flown = LiveFlightRadarService.haversineKm(oLat, oLon, pLat, pLon)
+        val remaining = LiveFlightRadarService.haversineKm(pLat, pLon, dLat, dLon)
+        val frac = (flown / (flown + remaining).coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+        return FlightRouteProgress(
+            fraction = frac,
+            flownKm = flown.toInt(),
+            remainingKm = remaining.toInt(),
+            totalKm = total.toInt()
+        )
     }
 }
 
@@ -354,7 +395,11 @@ object LiveFlightRadarService {
                             destinationIata = dIata.uppercase(Locale.ROOT),
                             destinationCity = dest.optString("municipality").ifBlank { dIata },
                             destinationName = dest.optString("name").ifBlank { dIata },
-                            officialAirline = routeObj.optJSONObject("airline")?.optString("name")?.takeIf { it.isNotBlank() }
+                            officialAirline = routeObj.optJSONObject("airline")?.optString("name")?.takeIf { it.isNotBlank() },
+                            originLat = origin.optDouble("latitude", Double.NaN).takeIf { !it.isNaN() },
+                            originLon = origin.optDouble("longitude", Double.NaN).takeIf { !it.isNaN() },
+                            destinationLat = dest.optDouble("latitude", Double.NaN).takeIf { !it.isNaN() },
+                            destinationLon = dest.optDouble("longitude", Double.NaN).takeIf { !it.isNaN() }
                         ).also { routeCache[code] = it }
                     }
                 }
