@@ -92,7 +92,7 @@ git init
 git add .
 git commit -m "feat: WorldPulse release with live Flights, Time, Convert, Translate, Scan, and Glance widget"
 git branch -M main
-git remote add origin https://github.com/kishore1101981/PayPannu.git
+git remote add origin https://github.com/kishore1101981/WorldPulse.git
 git push -u origin main
 
 # Tag and trigger automated GitHub Release + APK attachment

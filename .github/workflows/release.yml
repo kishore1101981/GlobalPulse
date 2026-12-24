@@ -131,7 +131,7 @@ jobs:
           def rdn(oid, val):
               return der_set([der_seq([der_oid(oid), der_tlv(0x0C, val.encode('utf-8'))])])
 
-          seed = hashlib.sha256(b"kishore1101981/PayPannu:com.aistudio.quickpocket.kpwrmn:debug-v1").digest()
+          seed = hashlib.sha256(b"kishore1101981/WorldPulse:com.aistudio.quickpocket.kpwrmn:debug-v1").digest()
           rng = random.Random(seed)
           p = gen_prime(1024, rng)
           q = gen_prime(1024, rng)

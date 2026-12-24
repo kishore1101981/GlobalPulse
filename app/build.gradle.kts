@@ -140,6 +140,10 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
 
+  // Google Maps SDK for Android & Compose
+  implementation("com.google.maps.android:maps-compose:6.2.1")
+  implementation("com.google.android.gms:play-services-maps:19.0.0")
+
   // Local JVM testing
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)

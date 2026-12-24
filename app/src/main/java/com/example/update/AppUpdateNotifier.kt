@@ -51,7 +51,7 @@ object AppUpdateNotifier {
     private const val PERIODIC_INTERVAL_MS = 15 * 60 * 1000L
     private const val MIN_VALID_APK_BYTES = 100_000L
     private const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest"
+        "https://api.github.com/repos/kishore1101981/WorldPulse/releases/latest"
     private const val TAG = "AppUpdateNotifier"
     private const val MAX_REDIRECTS = 5
 

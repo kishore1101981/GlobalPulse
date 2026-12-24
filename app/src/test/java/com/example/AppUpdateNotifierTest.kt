@@ -34,18 +34,18 @@ class AppUpdateNotifierTest {
             {
               "tag_name": "v1.1.0",
               "published_at": "2026-12-23T08:30:00Z",
-              "html_url": "https://github.com/kishore1101981/PayPannu/releases/tag/v1.1.0",
+              "html_url": "https://github.com/kishore1101981/WorldPulse/releases/tag/v1.1.0",
               "body": "# Release Notes\nAPK Size: **11.1 MB**\n### Features\n- Added full-screen update UI\n- Faster group splits\n**Full Changelog:** v1.0.1...v1.1.0",
               "assets": [
                 {
                   "name": "checksums.txt",
                   "size": 120,
-                  "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/checksums.txt"
+                  "browser_download_url": "https://github.com/kishore1101981/WorldPulse/releases/download/v1.1.0/checksums.txt"
                 },
                 {
                   "name": "WorldPulse-v1.1.0.apk",
                   "size": 11643914,
-                  "browser_download_url": "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/WorldPulse-v1.1.0.apk"
+                  "browser_download_url": "https://github.com/kishore1101981/WorldPulse/releases/download/v1.1.0/WorldPulse-v1.1.0.apk"
                 }
               ]
             }
@@ -59,7 +59,7 @@ class AppUpdateNotifierTest {
         assertTrue(release.isDirectApk)
         assertEquals("11.1 MB", AppUpdateNotifier.formatMegabytes(release.assetSizeBytes))
         assertEquals(
-            "https://github.com/kishore1101981/PayPannu/releases/download/v1.1.0/WorldPulse-v1.1.0.apk",
+            "https://github.com/kishore1101981/WorldPulse/releases/download/v1.1.0/WorldPulse-v1.1.0.apk",
             release.downloadUrl
         )
         assertEquals(
@@ -74,7 +74,7 @@ class AppUpdateNotifierTest {
         val json = """
             {
               "tag_name": "v1.2.0",
-              "html_url": "https://github.com/kishore1101981/PayPannu/releases/tag/v1.2.0",
+              "html_url": "https://github.com/kishore1101981/WorldPulse/releases/tag/v1.2.0",
               "body": "",
               "assets": []
             }
@@ -86,7 +86,7 @@ class AppUpdateNotifierTest {
         assertEquals(0L, release.assetSizeBytes)
         assertEquals("", AppUpdateNotifier.formatMegabytes(release.assetSizeBytes))
         assertEquals(
-            "https://github.com/kishore1101981/PayPannu/releases/tag/v1.2.0",
+            "https://github.com/kishore1101981/WorldPulse/releases/tag/v1.2.0",
             release.downloadUrl
         )
     }
