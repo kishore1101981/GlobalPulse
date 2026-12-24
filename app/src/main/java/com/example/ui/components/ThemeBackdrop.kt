@@ -24,13 +24,49 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.AppThemeOption
+import com.example.ui.theme.ThemePackCategory
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/**
+ * Resolves the full-bleed background wallpaper drawable resource for any theme pack.
+ */
+fun themeBackdropDrawableRes(
+    themeOption: AppThemeOption,
+    isLightOverride: Boolean = themeOption.isLight
+): Int {
+    if (isLightOverride && themeOption.category == ThemePackCategory.CORE) {
+        return R.drawable.img_aurora_frost_1798103779410
+    }
+    return when (themeOption) {
+        // Hypercar photographic wallpapers
+        AppThemeOption.CARBON_APEX -> R.drawable.img_bg_gt3r_carbon_1798107047531
+        AppThemeOption.MONZA_ROSSO,
+        AppThemeOption.PAPAYA_AERO -> R.drawable.img_bg_monza_rosso_1798107049381
+        AppThemeOption.MIDNIGHT_GT,
+        AppThemeOption.SILVER_ARROW -> R.drawable.img_bg_midnight_gt_1798107048712
+        // Hero pack atmospheric metropolis skyline wallpaper
+        AppThemeOption.ARC_ARMOR,
+        AppThemeOption.NIGHT_VIGILANTE,
+        AppThemeOption.AZURE_VALOR,
+        AppThemeOption.EMERALD_WILL,
+        AppThemeOption.CRIMSON_STRIDE -> R.drawable.img_bg_hero_skyline_1798107047938
+        // Anime pack twilight sky & ocean wallpaper
+        AppThemeOption.GRAND_LINE,
+        AppThemeOption.SUN_CLOUD,
+        AppThemeOption.HIDDEN_LEAF,
+        AppThemeOption.AZURE_STORM -> R.drawable.img_bg_anime_sky_1798107050196
+        // Core glass themes
+        AppThemeOption.DAYLIGHT -> R.drawable.img_aurora_frost_1798103779410
+        else -> R.drawable.img_globe_dark_1798103776431
+    }
+}
 
 private data class StarSpec(
     val x: Float,
@@ -41,20 +77,24 @@ private data class StarSpec(
 )
 
 /**
- * Hardware-accelerated, low-power ambient background tailored to each Galaxy Glass theme.
- * All animation values are read strictly inside the Canvas draw lambda so the composable
- * tree avoids unnecessary per-frame recompositions.
+ * Hardware-accelerated, low-power ambient background tailored to each WorldPulse theme.
+ * Shows each pack's full-bleed photographic wallpaper behind translucent liquid glass cards.
  */
 @Composable
 fun ThemeAnimatedBackdrop(
     themeOption: AppThemeOption,
+    isLightOverride: Boolean = themeOption.isLight,
     modifier: Modifier = Modifier
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val glowA = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.primary else themeOption.nebulaGlowA
     val glowB = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.secondary else themeOption.nebulaGlowB
     val glowC = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.tertiary else themeOption.nebulaGlowC
-    val starColor = if (themeOption.isLight) themeOption.swatchPrimary else Color.White
+    val starColor = if (isLightOverride) themeOption.swatchPrimary else Color.White
+    val isPackWallpaper = themeOption.category != ThemePackCategory.CORE
+    val wallpaperRes = remember(themeOption, isLightOverride) {
+        themeBackdropDrawableRes(themeOption, isLightOverride)
+    }
 
     val transition = rememberInfiniteTransition(label = "theme_backdrop_${themeOption.id}")
     val orbitProgress by transition.animateFloat(
@@ -119,56 +159,85 @@ fun ThemeAnimatedBackdrop(
             .fillMaxSize()
             .background(bgColor)
     ) {
-        if (themeOption.isLight) {
-            Image(
-                painter = painterResource(id = R.drawable.img_aurora_frost_1798103779410),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else if (themeOption == AppThemeOption.SAPPHIRE) {
-            Image(
-                painter = painterResource(id = R.drawable.img_globe_dark_1798103776431),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alpha = 0.24f,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Soft diagonal obsidian light rays matching reference Image 2
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
+        Image(
+            painter = painterResource(id = wallpaperRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = when {
+                isPackWallpaper && isLightOverride -> 0.56f
+                isPackWallpaper -> 0.92f
+                isLightOverride -> 1.0f
+                else -> 0.42f
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Tailored atmospheric scrim so the wallpaper stays bold while glass text remains crisp
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (isLightOverride) {
+                        Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xFF04060A).copy(alpha = 0.72f),
-                                Color(0xFF1A2840).copy(alpha = 0.34f),
-                                Color(0xFF04060A).copy(alpha = 0.90f)
+                                Color.White.copy(alpha = if (isPackWallpaper) 0.36f else 0.08f),
+                                glowA.copy(alpha = 0.10f),
+                                Color(0xFFEDF1FA).copy(alpha = if (isPackWallpaper) 0.54f else 0.12f)
                             )
                         )
-                    )
-            )
-        }
+                    } else if (isPackWallpaper) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                themeOption.swatchBg.copy(alpha = 0.36f),
+                                glowA.copy(alpha = 0.14f),
+                                themeOption.swatchBg.copy(alpha = 0.44f)
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF04060A).copy(alpha = 0.62f),
+                                glowA.copy(alpha = 0.18f),
+                                Color(0xFF04060A).copy(alpha = 0.84f)
+                            )
+                        )
+                    }
+                )
+        )
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (themeOption) {
                 AppThemeOption.SAPPHIRE,
                 AppThemeOption.SMC,
-                AppThemeOption.SOMBRERO -> drawAndromedaOrbit(
+                AppThemeOption.SOMBRERO,
+                AppThemeOption.NIGHT_VIGILANTE,
+                AppThemeOption.MIDNIGHT_GT,
+                AppThemeOption.SILVER_ARROW -> drawAndromedaOrbit(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
                 AppThemeOption.AQUA,
                 AppThemeOption.DRACO,
-                AppThemeOption.SCULPTOR -> drawAuroraRibbons(
+                AppThemeOption.SCULPTOR,
+                AppThemeOption.EMERALD_WILL,
+                AppThemeOption.AZURE_STORM,
+                AppThemeOption.CARBON_APEX -> drawAuroraRibbons(
                     glowA, glowB, glowC, starColor, orbitProgress, driftProgress, pulseProgress, stars
                 )
                 AppThemeOption.VIOLET,
                 AppThemeOption.CARINA,
-                AppThemeOption.URSA_MINOR -> drawOrionConstellation(
+                AppThemeOption.URSA_MINOR,
+                AppThemeOption.SUN_CLOUD,
+                AppThemeOption.AZURE_VALOR,
+                AppThemeOption.GRAND_LINE -> drawOrionConstellation(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
                 AppThemeOption.SUNSET,
                 AppThemeOption.CANIS_MAJOR,
-                AppThemeOption.FORNAX -> drawSolarFlareEmbers(
+                AppThemeOption.FORNAX,
+                AppThemeOption.ARC_ARMOR,
+                AppThemeOption.CRIMSON_STRIDE,
+                AppThemeOption.HIDDEN_LEAF,
+                AppThemeOption.MONZA_ROSSO,
+                AppThemeOption.PAPAYA_AERO -> drawSolarFlareEmbers(
                     glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress
                 )
                 AppThemeOption.DAYLIGHT -> drawMilkyWayMist(

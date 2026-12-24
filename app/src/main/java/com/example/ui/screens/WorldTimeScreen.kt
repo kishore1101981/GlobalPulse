@@ -256,11 +256,23 @@ fun WorldTimeScreen(
         DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH)
     }
 
-    val filteredZones = remember(searchQuery) {
+    val localOffsetSeconds = localZoned.offset.totalSeconds
+    val normalizedLocalZone = remember(localZoneId) {
+        if (localZoneId.id == "Asia/Calcutta") "Asia/Kolkata" else localZoneId.id
+    }
+
+    val filteredZones = remember(searchQuery, normalizedLocalZone, localOffsetSeconds, currentInstant) {
+        val others = MajorTenCountryZones.filter { item ->
+            val itemZone = runCatching { ZoneId.of(item.zoneIdString) }.getOrNull() ?: return@filter true
+            val normItem = if (itemZone.id == "Asia/Calcutta") "Asia/Kolkata" else itemZone.id
+            val itemOffset = currentInstant.atZone(itemZone).offset.totalSeconds
+            // Hide if timezone matches detected local timezone ID or exact current offset
+            normItem != normalizedLocalZone && itemOffset != localOffsetSeconds
+        }
         if (searchQuery.isBlank()) {
-            MajorTenCountryZones
+            others
         } else {
-            MajorTenCountryZones.filter {
+            others.filter {
                 it.country.contains(searchQuery, ignoreCase = true) ||
                     it.primaryCity.contains(searchQuery, ignoreCase = true) ||
                     it.abbreviation.contains(searchQuery, ignoreCase = true) ||
@@ -598,7 +610,28 @@ fun WorldTimeScreen(
                 .testTag("time_search_input")
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Other Countries (${filteredZones.size})",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Local zone hidden",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
 
         LazyColumn(
             modifier = Modifier

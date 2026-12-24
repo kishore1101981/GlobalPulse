@@ -13,8 +13,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
+enum class AppearanceMode(val id: String, val label: String) {
+    SYSTEM("system", "Follow Phone"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    companion object {
+        fun fromId(id: String?): AppearanceMode =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SYSTEM
+    }
+}
+
+enum class ThemePackCategory(val label: String) {
+    CORE("Glass"),
+    HEROES("Heroes"),
+    ANIME("Anime"),
+    HYPERCARS("Hypercars")
+}
+
 /**
- * Curated Local Group & neighboring Galaxy Glass themes bundled into PayPannu.
+ * Curated glass, hero-inspired, anime-inspired, and hypercar-inspired theme packs.
  * Preserves all original theme IDs so existing saved user preferences remain compatible.
  */
 enum class AppThemeOption(
@@ -32,7 +50,8 @@ enum class AppThemeOption(
     val nebulaGlowB: Color,
     val nebulaGlowC: Color,
     val isLight: Boolean = false,
-    val isSecret: Boolean = false
+    val isSecret: Boolean = false,
+    val category: ThemePackCategory = ThemePackCategory.CORE
 ) {
     SAPPHIRE(
         id = "sapphire",
@@ -274,7 +293,235 @@ enum class AppThemeOption(
         nebulaGlowA = Color(0xFFF59E0B),
         nebulaGlowB = Color(0xFFD946EF),
         nebulaGlowC = Color(0xFF38BDF8),
-        isSecret = true
+        isSecret = true,
+        category = ThemePackCategory.CORE
+    ),
+    // Hero-Inspired Theme Packs (Marvel / DC aesthetic vibes)
+    ARC_ARMOR(
+        id = "arc_armor",
+        displayName = "Arc Armor",
+        subtitle = "Crimson suit & cyan reactor glow",
+        brandBadge = "ARC",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF38E8FF),
+        swatchSecondary = Color(0xFFFF3B4E),
+        swatchBg = Color(0xFF14070A),
+        logoLetterColor = Color(0xFFFFF5F6),
+        logoAccentColor = Color(0xFFFFC857),
+        nebulaGlowA = Color(0xFFC81D25),
+        nebulaGlowB = Color(0xFF00B4D8),
+        nebulaGlowC = Color(0xFFFFBE0B),
+        category = ThemePackCategory.HEROES
+    ),
+    NIGHT_VIGILANTE(
+        id = "night_vigilante",
+        displayName = "Night Vigilante",
+        subtitle = "Noir carbon & signal amber",
+        brandBadge = "NOIR",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFF5B700),
+        swatchSecondary = Color(0xFF6C7A89),
+        swatchBg = Color(0xFF07080B),
+        logoLetterColor = Color(0xFFF4F6FA),
+        logoAccentColor = Color(0xFFF5B700),
+        nebulaGlowA = Color(0xFF2B3442),
+        nebulaGlowB = Color(0xFFB58300),
+        nebulaGlowC = Color(0xFF475569),
+        category = ThemePackCategory.HEROES
+    ),
+    AZURE_VALOR(
+        id = "azure_valor",
+        displayName = "Azure Valor",
+        subtitle = "Royal steel blue & crimson cape",
+        brandBadge = "VALOR",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF3B82F6),
+        swatchSecondary = Color(0xFFEF4444),
+        swatchBg = Color(0xFF070E1F),
+        logoLetterColor = Color(0xFFF4F8FF),
+        logoAccentColor = Color(0xFF60A5FA),
+        nebulaGlowA = Color(0xFF1D4ED8),
+        nebulaGlowB = Color(0xFFDC2626),
+        nebulaGlowC = Color(0xFFFACC15),
+        category = ThemePackCategory.HEROES
+    ),
+    EMERALD_WILL(
+        id = "emerald_will",
+        displayName = "Emerald Will",
+        subtitle = "Cosmic ring green & obsidian",
+        brandBadge = "WILL",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF00E676),
+        swatchSecondary = Color(0xFF64FFDA),
+        swatchBg = Color(0xFF04120A),
+        logoLetterColor = Color(0xFFF0FFF6),
+        logoAccentColor = Color(0xFF00E676),
+        nebulaGlowA = Color(0xFF00C853),
+        nebulaGlowB = Color(0xFF1DE9B6),
+        nebulaGlowC = Color(0xFF00E676),
+        category = ThemePackCategory.HEROES
+    ),
+    CRIMSON_STRIDE(
+        id = "crimson_stride",
+        displayName = "Crimson Stride",
+        subtitle = "Supersonic red & lightning gold",
+        brandBadge = "BOLT",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFFFD60A),
+        swatchSecondary = Color(0xFFFF2D55),
+        swatchBg = Color(0xFF1A060B),
+        logoLetterColor = Color(0xFFFFF8F0),
+        logoAccentColor = Color(0xFFFFD60A),
+        nebulaGlowA = Color(0xFFD90429),
+        nebulaGlowB = Color(0xFFFFBE0B),
+        nebulaGlowC = Color(0xFFFF595E),
+        category = ThemePackCategory.HEROES
+    ),
+    // Anime-Inspired Theme Packs (One Piece / Naruto aesthetic vibes)
+    GRAND_LINE(
+        id = "grand_line",
+        displayName = "Grand Line",
+        subtitle = "Straw-hat gold, ocean & crimson",
+        brandBadge = "VOYAGE",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFFFCA3A),
+        swatchSecondary = Color(0xFF2196F3),
+        swatchBg = Color(0xFF061326),
+        logoLetterColor = Color(0xFFFFFBF0),
+        logoAccentColor = Color(0xFFFFCA3A),
+        nebulaGlowA = Color(0xFF0284C7),
+        nebulaGlowB = Color(0xFFE63946),
+        nebulaGlowC = Color(0xFFFFCA3A),
+        category = ThemePackCategory.ANIME
+    ),
+    SUN_CLOUD(
+        id = "sun_cloud",
+        displayName = "Sun Cloud",
+        subtitle = "Awakened violet & pearl glow",
+        brandBadge = "DRUMS",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFE0AAFF),
+        swatchSecondary = Color(0xFFFFFFFF),
+        swatchBg = Color(0xFF110B1F),
+        logoLetterColor = Color(0xFFFAF6FF),
+        logoAccentColor = Color(0xFFC77DFF),
+        nebulaGlowA = Color(0xFF9D4EDD),
+        nebulaGlowB = Color(0xFFE0AAFF),
+        nebulaGlowC = Color(0xFF5A189A),
+        category = ThemePackCategory.ANIME
+    ),
+    HIDDEN_LEAF(
+        id = "hidden_leaf",
+        displayName = "Hidden Leaf",
+        subtitle = "Foxfire ember orange & charcoal",
+        brandBadge = "LEAF",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFFF7A00),
+        swatchSecondary = Color(0xFFFFB703),
+        swatchBg = Color(0xFF150B06),
+        logoLetterColor = Color(0xFFFFF8F2),
+        logoAccentColor = Color(0xFFFF7A00),
+        nebulaGlowA = Color(0xFFEA580C),
+        nebulaGlowB = Color(0xFFF59E0B),
+        nebulaGlowC = Color(0xFFDC2626),
+        category = ThemePackCategory.ANIME
+    ),
+    AZURE_STORM(
+        id = "azure_storm",
+        displayName = "Azure Storm",
+        subtitle = "Electric chakra cyan & indigo",
+        brandBadge = "STORM",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF38BDF8),
+        swatchSecondary = Color(0xFF818CF8),
+        swatchBg = Color(0xFF060A1D),
+        logoLetterColor = Color(0xFFF0F9FF),
+        logoAccentColor = Color(0xFF38BDF8),
+        nebulaGlowA = Color(0xFF0EA5E9),
+        nebulaGlowB = Color(0xFF6366F1),
+        nebulaGlowC = Color(0xFFE0F2FE),
+        category = ThemePackCategory.ANIME
+    ),
+    // Hyper Sports Car Theme Packs
+    CARBON_APEX(
+        id = "carbon_apex",
+        displayName = "911 GT3 R Carbon",
+        subtitle = "Matte carbon GT3 R & acid-lime",
+        brandBadge = "GT3 R",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFB4FF39),
+        swatchSecondary = Color(0xFF94A3B8),
+        swatchBg = Color(0xFF080A0C),
+        logoLetterColor = Color(0xFFF7FEE7),
+        logoAccentColor = Color(0xFFB4FF39),
+        nebulaGlowA = Color(0xFF1E293B),
+        nebulaGlowB = Color(0xFF65A30D),
+        nebulaGlowC = Color(0xFFA3E635),
+        category = ThemePackCategory.HYPERCARS
+    ),
+    MONZA_ROSSO(
+        id = "monza_rosso",
+        displayName = "Monza Rosso",
+        subtitle = "Italian racing scarlet & champagne",
+        brandBadge = "ROSSO",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFFF2436),
+        swatchSecondary = Color(0xFFFFD166),
+        swatchBg = Color(0xFF140506),
+        logoLetterColor = Color(0xFFFFF5F5),
+        logoAccentColor = Color(0xFFFF2436),
+        nebulaGlowA = Color(0xFFDC2626),
+        nebulaGlowB = Color(0xFF991B1B),
+        nebulaGlowC = Color(0xFFFBBF24),
+        category = ThemePackCategory.HYPERCARS
+    ),
+    PAPAYA_AERO(
+        id = "papaya_aero",
+        displayName = "Papaya Aero",
+        subtitle = "Track papaya orange & tungsten",
+        brandBadge = "AERO",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFFFF8000),
+        swatchSecondary = Color(0xFF47B2FF),
+        swatchBg = Color(0xFF0E0C0A),
+        logoLetterColor = Color(0xFFFFFAF5),
+        logoAccentColor = Color(0xFFFF8000),
+        nebulaGlowA = Color(0xFFFF6B00),
+        nebulaGlowB = Color(0xFF0EA5E9),
+        nebulaGlowC = Color(0xFFFB923C),
+        category = ThemePackCategory.HYPERCARS
+    ),
+    SILVER_ARROW(
+        id = "silver_arrow",
+        displayName = "Silver Arrow",
+        subtitle = "Liquid titanium & teal aero",
+        brandBadge = "SILVER",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF00D2BE),
+        swatchSecondary = Color(0xFFE2E8F0),
+        swatchBg = Color(0xFF090D10),
+        logoLetterColor = Color(0xFFF8FAFC),
+        logoAccentColor = Color(0xFF00D2BE),
+        nebulaGlowA = Color(0xFF00A19B),
+        nebulaGlowB = Color(0xFF64748B),
+        nebulaGlowC = Color(0xFF2DD4BF),
+        category = ThemePackCategory.HYPERCARS
+    ),
+    MIDNIGHT_GT(
+        id = "midnight_gt",
+        displayName = "Midnight GT",
+        subtitle = "Bayside cobalt & pearl shimmer",
+        brandBadge = "GT-R",
+        launcherLabel = "WorldPulse",
+        swatchPrimary = Color(0xFF2979FF),
+        swatchSecondary = Color(0xFF00E5FF),
+        swatchBg = Color(0xFF050A18),
+        logoLetterColor = Color(0xFFF0F6FF),
+        logoAccentColor = Color(0xFF2979FF),
+        nebulaGlowA = Color(0xFF1E40AF),
+        nebulaGlowB = Color(0xFF0284C7),
+        nebulaGlowC = Color(0xFF60A5FA),
+        category = ThemePackCategory.HYPERCARS
     );
 
     companion object {
@@ -467,35 +714,71 @@ private val QuickPocketShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp)
 )
 
+private fun packLightScheme(option: AppThemeOption): ColorScheme = lightColorScheme(
+    primary = option.swatchPrimary.copy(
+        red = (option.swatchPrimary.red * 0.78f).coerceIn(0f, 1f),
+        green = (option.swatchPrimary.green * 0.72f).coerceIn(0f, 1f),
+        blue = (option.swatchPrimary.blue * 0.85f).coerceIn(0f, 1f)
+    ),
+    onPrimary = Color.White,
+    primaryContainer = option.swatchPrimary.copy(alpha = 0.16f),
+    onPrimaryContainer = Color(0xFF0E172A),
+    secondary = option.swatchSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = option.swatchSecondary.copy(alpha = 0.16f),
+    onSecondaryContainer = Color(0xFF1E1B4B),
+    tertiary = Color(0xFF159E6E),
+    error = Color(0xFFD93048),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFE2E7),
+    onErrorContainer = Color(0xFF8A1025),
+    background = Color(0xFFECEFF6),
+    onBackground = Color(0xFF101624),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF101624),
+    surfaceVariant = Color(0xFFE3E7F2),
+    onSurfaceVariant = Color(0xFF4F596E),
+    outline = Color(0x55FFFFFF),
+    outlineVariant = Color(0xFFD3DAE8)
+)
+
 @Composable
 fun QuickPocketTheme(
     themeOption: AppThemeOption = AppThemeOption.SAPPHIRE,
+    useLightMode: Boolean = themeOption.isLight,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val colorScheme: ColorScheme = when (themeOption) {
-        AppThemeOption.SAPPHIRE -> AndromedaGlassScheme
-        AppThemeOption.AQUA -> AuroraBorealisScheme
-        AppThemeOption.VIOLET -> OrionNebulaScheme
-        AppThemeOption.SUNSET -> SolarFlareScheme
-        AppThemeOption.DAYLIGHT -> MilkyWayMistScheme
-        AppThemeOption.MACHA_GOLD -> SupernovaGoldScheme
-        AppThemeOption.DYNAMIC -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dynamicDarkColorScheme(context)
-            } else {
-                AndromedaGlassScheme
+    val colorScheme: ColorScheme = if (useLightMode) {
+        when (themeOption) {
+            AppThemeOption.DAYLIGHT,
+            AppThemeOption.SAPPHIRE -> MilkyWayMistScheme
+            AppThemeOption.DYNAMIC -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    androidx.compose.material3.dynamicLightColorScheme(context)
+                } else {
+                    MilkyWayMistScheme
+                }
             }
+            else -> packLightScheme(themeOption)
         }
-        AppThemeOption.SMC,
-        AppThemeOption.CANIS_MAJOR,
-        AppThemeOption.URSA_MINOR,
-        AppThemeOption.DRACO,
-        AppThemeOption.SCULPTOR,
-        AppThemeOption.CARINA,
-        AppThemeOption.FORNAX,
-        AppThemeOption.BARNARDS,
-        AppThemeOption.SOMBRERO -> galaxyDarkScheme(themeOption)
+    } else {
+        when (themeOption) {
+            AppThemeOption.SAPPHIRE,
+            AppThemeOption.DAYLIGHT -> AndromedaGlassScheme
+            AppThemeOption.AQUA -> AuroraBorealisScheme
+            AppThemeOption.VIOLET -> OrionNebulaScheme
+            AppThemeOption.SUNSET -> SolarFlareScheme
+            AppThemeOption.MACHA_GOLD -> SupernovaGoldScheme
+            AppThemeOption.DYNAMIC -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    dynamicDarkColorScheme(context)
+                } else {
+                    AndromedaGlassScheme
+                }
+            }
+            else -> galaxyDarkScheme(themeOption)
+        }
     }
 
     MaterialTheme(

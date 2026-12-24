@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,8 +87,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            QuickPocketTheme(themeOption = state.selectedTheme) {
-                QuickPocketApp(viewModel = viewModel)
+            val systemDark = isSystemInDarkTheme()
+            val useLightMode = when (state.appearanceMode) {
+                com.example.ui.theme.AppearanceMode.SYSTEM -> !systemDark
+                com.example.ui.theme.AppearanceMode.LIGHT -> true
+                com.example.ui.theme.AppearanceMode.DARK -> false
+            }
+            QuickPocketTheme(
+                themeOption = state.selectedTheme,
+                useLightMode = useLightMode
+            ) {
+                QuickPocketApp(viewModel = viewModel, useLightMode = useLightMode)
             }
         }
     }
@@ -115,7 +125,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
+private fun QuickPocketApp(
+    viewModel: QuickPocketViewModel,
+    useLightMode: Boolean
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
@@ -169,7 +182,10 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
     val themeOption = state.selectedTheme
 
     Box(modifier = Modifier.fillMaxSize()) {
-        ThemeAnimatedBackdrop(themeOption = themeOption)
+        ThemeAnimatedBackdrop(
+            themeOption = themeOption,
+            isLightOverride = useLightMode
+        )
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -192,10 +208,12 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             ) {
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
+                    isLight = useLightMode,
                     tapCountHint = state.logoTapCount,
                     tapTarget = state.logoTapTarget,
                     secretUnlocked = state.isSecretThemeUnlocked,
                     onLogoTap = viewModel::onBrandLogoTap,
+                    onOpenSettings = { viewModel.setSettingsDialogVisible(true) },
                     easterEggMessage = state.easterEggMessage,
                     logoModel = state.selectedLogoModel,
                     modifier = Modifier.widthIn(max = 600.dp)
@@ -214,6 +232,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                 ) { mode ->
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen(
+                            activeTheme = state.selectedTheme,
                             onRollTheme = viewModel::onBrandLogoTap
                         )
 
@@ -324,6 +343,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             foreignCurrency = state.foreignCurrency,
             rateSnapshot = state.rateSnapshot,
             selectedTheme = state.selectedTheme,
+            appearanceMode = state.appearanceMode,
             secretUnlocked = state.isSecretThemeUnlocked,
             groupsCount = state.groups.size,
             totalExpensesCount = state.allExpenses.size,
@@ -333,6 +353,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
             onSelectHome = viewModel::setHomeCurrency,
             onSelectForeign = viewModel::setForeignCurrency,
             onSelectTheme = viewModel::selectTheme,
+            onSelectAppearanceMode = viewModel::selectAppearanceMode,
             onCheckUpdates = viewModel::checkForUpdatesManually,
             onDismiss = { viewModel.setSettingsDialogVisible(false) }
         )

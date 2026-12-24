@@ -18,8 +18,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,21 +39,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Flight
-import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -67,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,26 +75,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.remote.AirportMeta
+import com.example.data.remote.AirportRelation
+import com.example.data.remote.LiveAircraftFlight
+import com.example.data.remote.LiveFlightRadarService
+import com.example.data.remote.LiveFlightStatus
+import com.example.data.remote.LiveRadarResult
+import com.example.ui.components.alivePressable
+import com.example.ui.components.livingFluidGlass
+import com.example.ui.components.rememberLivingShimmerPhase
+import com.example.ui.theme.AppThemeOption
+import com.example.ui.theme.ThemePackCategory
+import com.example.update.FlightLiveAlertNotifier
 import com.example.util.LocationTimeZoneResolver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,45 +119,28 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class FlightStatus(val label: String, val badgeColor: Color) {
-    ON_TIME("On Time", Color(0xFF34C759)),
-    BOARDING("Boarding", Color(0xFF5AC8FA)),
-    DELAYED("Delayed", Color(0xFFFF453A)),
-    GATE_OPEN("Gate Open", Color(0xFFFF9F0A)),
-    DEPARTED("Departed", Color(0xFF8E8E93))
-}
-
-data class FlightInfo(
-    val flightNumber: String,
-    val airline: String,
-    val destinationCode: String,
-    val destinationCity: String,
-    val departureTime: String,
-    val isInternational: Boolean,
-    val terminal: String,
-    val gate: String,
-    val status: FlightStatus,
-    val aircraft: String,
-    val arrivalTime: String = "18:40",
-    val durationLabel: String = "4h 10m",
-    val progressPercent: Int = 62,
-    val remainingLabel: String = "3h 28m left",
-    val weatherTemp: String = "29°"
-)
-
-enum class FlightTab {
-    ALL, DOMESTIC, INTERNATIONAL
+enum class FlightTab(val label: String) {
+    ALL("All"),
+    IN_AIR("In Air"),
+    ARRIVED("Arrived"),
+    SCHEDULED("Scheduled")
 }
 
 @Composable
 fun FlightModeScreen(
     modifier: Modifier = Modifier,
+    activeTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
     onRollTheme: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val searchFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val hasCustomWallpaper = activeTheme.category != ThemePackCategory.CORE
+    val flowPhase = rememberLivingShimmerPhase(durationMillis = 6200)
+    var isLiveAlertPinned by remember { mutableStateOf(false) }
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -164,18 +163,147 @@ fun FlightModeScreen(
     }
 
     var selectedTab by remember { mutableStateOf(FlightTab.ALL) }
+    var onlyThisAirport by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showSearchBar by remember { mutableStateOf(false) }
-    var isRefreshing by remember { mutableStateOf(false) }
+    var isSearchingGlobal by remember { mutableStateOf(false) }
+    var hasSearchedGlobal by remember { mutableStateOf(false) }
+    var globalSearchResults by remember { mutableStateOf<List<LiveAircraftFlight>>(emptyList()) }
+    var isLoadingRadar by remember { mutableStateOf(true) }
+    var radarError by remember { mutableStateOf<String?>(null) }
+    var liveFlights by remember { mutableStateOf<List<LiveAircraftFlight>>(emptyList()) }
+    var featuredCallsign by remember { mutableStateOf<String?>(null) }
     var refreshStatusMessage by remember { mutableStateOf<String?>(null) }
+    var lastUpdatedText by remember { mutableStateOf("Syncing…") }
 
-    // Accurate Chennai default matching user's location
-    var airportCode by remember { mutableStateOf("MAA") }
-    var airportName by remember { mutableStateOf("Chennai International") }
-    var airportCity by remember { mutableStateOf("Chennai, India") }
-    var gpsCoordinatesText by remember { mutableStateOf("Live Radar · MAA") }
+    // Default to Chennai (MAA) until live GPS coordinates lock in
+    var currentLat by remember { mutableDoubleStateOf(12.9941) }
+    var currentLon by remember { mutableDoubleStateOf(80.1709) }
+    var nearestAirport by remember { mutableStateOf(LiveFlightRadarService.knownAirports.first()) }
+    var gpsCoordinatesText by remember { mutableStateOf("Default MAA · Grant GPS") }
     var detectedZoneId by remember { mutableStateOf(ZoneId.of("Asia/Kolkata")) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    fun postAlertForFlight(flight: LiveAircraftFlight): Boolean {
+        val altText = flight.altitudeFeet?.let { if (it == 0) "On ground" else "$it ft" } ?: "Tracking"
+        val progressPct = when (flight.status) {
+            LiveFlightStatus.SCHEDULED -> 18
+            LiveFlightStatus.IN_AIR -> if (flight.phaseDetail == "Climbing") 35 else 68
+            LiveFlightStatus.ARRIVED -> 94
+        }
+        val codeDisplay = if (flight.iataCode != flight.callsign) flight.iataCode else flight.callsign
+        val route = flight.route
+        return FlightLiveAlertNotifier.postFlightLiveAlert(
+            context = context,
+            originCode = route?.originIata ?: nearestAirport.iata,
+            destinationCode = route?.destinationIata ?: flight.status.label.uppercase(Locale.ROOT),
+            destinationCity = route?.destinationCity ?: "${flight.distanceKm} km away",
+            flightNumber = codeDisplay,
+            airline = flight.airline,
+            statusLabel = "${flight.status.label} · ${flight.phaseDetail}",
+            gateLabel = "$altText · ${flight.groundSpeedKmh ?: 0} km/h",
+            remainingLabel = "${flight.distanceKm} km from ${nearestAirport.iata}",
+            progressPercent = progressPct
+        )
+    }
+
+    fun sortForAirport(flights: List<LiveAircraftFlight>, airportIata: String): List<LiveAircraftFlight> =
+        flights.sortedWith(
+            compareBy<LiveAircraftFlight> {
+                when (it.relationTo(airportIata)) {
+                    AirportRelation.ARRIVAL -> 0
+                    AirportRelation.DEPARTURE -> 1
+                    AirportRelation.UNKNOWN -> 2
+                    AirportRelation.OVERFLIGHT -> 3
+                }
+            }
+                .thenBy { if (it.isCargo) 1 else 0 }
+                .thenBy {
+                    when (it.status) {
+                        LiveFlightStatus.IN_AIR -> 0
+                        LiveFlightStatus.ARRIVED -> 1
+                        LiveFlightStatus.SCHEDULED -> 2
+                    }
+                }
+                .thenBy { it.distanceKm }
+        )
+
+    fun fetchRadarNow(lat: Double, lon: Double, airport: AirportMeta) {
+        scope.launch {
+            isLoadingRadar = true
+            radarError = null
+            when (val res = LiveFlightRadarService.fetchLiveTraffic(lat, lon, radiusNm = 95)) {
+                is LiveRadarResult.Success -> {
+                    liveFlights = sortForAirport(res.flights, airport.iata)
+                    radarError = null
+                    val fetchedZoned = Instant.ofEpochMilli(res.fetchedAtMillis).atZone(detectedZoneId)
+                    lastUpdatedText = fetchedZoned.format(DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.ENGLISH))
+                    if (featuredCallsign == null || res.flights.none { it.callsign == featuredCallsign }) {
+                        featuredCallsign = liveFlights.firstOrNull()?.callsign
+                    }
+                    refreshStatusMessage = "Live: ${res.flights.size} flights near ${airport.iata}"
+                    isLoadingRadar = false
+                    // Enrich true Origin -> Destination routes in the background (cached per callsign)
+                    val enriched = LiveFlightRadarService.enrichRoutes(res.flights, maxLookups = 28)
+                    val sorted = sortForAirport(enriched, airport.iata)
+                    liveFlights = sorted
+                    if (featuredCallsign == null || sorted.none { it.callsign == featuredCallsign }) {
+                        featuredCallsign = sorted.firstOrNull()?.callsign
+                    }
+                }
+                is LiveRadarResult.Error -> {
+                    radarError = res.message
+                    lastUpdatedText = "Offline"
+                    refreshStatusMessage = "Radar signal unavailable — tap Retry"
+                    isLoadingRadar = false
+                }
+            }
+            delay(2800)
+            refreshStatusMessage = null
+        }
+    }
+
+    fun executeGlobalOrLocalSearch() {
+        val trimmed = searchQuery.trim()
+        if (trimmed.isBlank()) return
+        keyboardController?.hide()
+
+        val localHits = liveFlights.filter { LiveFlightRadarService.matchesQuery(it, trimmed) }
+        if (localHits.isNotEmpty()) {
+            selectedTab = FlightTab.ALL
+            featuredCallsign = localHits.first().callsign
+            hasSearchedGlobal = true
+            scope.launch {
+                listState.animateScrollToItem(4)
+            }
+        }
+
+        scope.launch {
+            isSearchingGlobal = true
+            when (val res = LiveFlightRadarService.searchGlobalFlight(trimmed, currentLat, currentLon)) {
+                is LiveRadarResult.Success -> {
+                    globalSearchResults = res.flights
+                    hasSearchedGlobal = true
+                    if (res.flights.isNotEmpty()) {
+                        selectedTab = FlightTab.ALL
+                        featuredCallsign = res.flights.first().callsign
+                        refreshStatusMessage = "Found ${res.flights.size} live match(es) for ${trimmed.uppercase(Locale.ROOT)}"
+                    } else if (localHits.isEmpty()) {
+                        refreshStatusMessage = "Flight \"${trimmed.uppercase(Locale.ROOT)}\" not found or not available"
+                    }
+                }
+                is LiveRadarResult.Error -> {
+                    hasSearchedGlobal = true
+                    if (localHits.isEmpty()) {
+                        refreshStatusMessage = "Unable to check global radar right now"
+                    }
+                }
+            }
+            isSearchingGlobal = false
+            delay(3000)
+            refreshStatusMessage = null
+        }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -184,8 +312,19 @@ fun FlightModeScreen(
         }
     }
 
-    fun updateAirportForCoordinates(lat: Double, lon: Double) {
-        gpsCoordinatesText = "%.2f°N, %.2f°E".format(lat, lon)
+    // Fetch real-time radar automatically on launch & whenever nearest airport changes
+    LaunchedEffect(nearestAirport.iata) {
+        fetchRadarNow(currentLat, currentLon, nearestAirport)
+    }
+
+    fun updateLocation(lat: Double, lon: Double) {
+        currentLat = lat
+        currentLon = lon
+        gpsCoordinatesText = "%.2f°N, %.2f°E".format(Locale.US, lat, lon)
+        val matched = LiveFlightRadarService.nearestAirport(lat, lon)
+        val airportChanged = matched.iata != nearestAirport.iata
+        nearestAirport = matched
+
         var resolvedCity: String? = null
         var resolvedCountryCode: String? = null
         try {
@@ -194,10 +333,9 @@ fun FlightModeScreen(
                 geocoder.getFromLocation(lat, lon, 1) { addresses ->
                     val addr = addresses.firstOrNull()
                     if (addr != null) {
-                        val locality = addr.locality ?: addr.subAdminArea ?: addr.adminArea ?: "Chennai"
-                        val country = addr.countryName ?: "India"
-                        airportCity = "$locality, $country"
-                        val tz = LocationTimeZoneResolver.fromCoordinates(lat, lon, locality, addr.countryCode)
+                        val tz = LocationTimeZoneResolver.fromCoordinates(
+                            lat, lon, addr.locality ?: addr.subAdminArea, addr.countryCode
+                        )
                         detectedZoneId = tz.zoneId
                     }
                 }
@@ -205,139 +343,109 @@ fun FlightModeScreen(
                 @Suppress("DEPRECATION")
                 val addr = geocoder.getFromLocation(lat, lon, 1)?.firstOrNull()
                 if (addr != null) {
-                    resolvedCity = addr.locality ?: addr.subAdminArea ?: addr.adminArea
+                    resolvedCity = addr.locality ?: addr.subAdminArea
                     resolvedCountryCode = addr.countryCode
-                    airportCity = "${resolvedCity ?: "Chennai"}, ${addr.countryName ?: "India"}"
                 }
             }
         } catch (_: Exception) {
-            // Geocoder service optional fallback
         }
-
-        val tz = LocationTimeZoneResolver.fromCoordinates(lat, lon, resolvedCity, resolvedCountryCode)
-        detectedZoneId = tz.zoneId
-
-        when {
-            lat in 12.0..14.5 && lon in 79.0..81.5 -> {
-                airportCode = "MAA"
-                airportName = "Chennai International"
-                airportCity = "Chennai, India"
-            }
-            lat in 12.5..13.5 && lon in 77.0..78.5 -> {
-                airportCode = "BLR"
-                airportName = "Kempegowda International"
-                airportCity = "Bengaluru, India"
-            }
-            lat in 17.0..18.0 && lon in 78.0..79.0 -> {
-                airportCode = "HYD"
-                airportName = "Rajiv Gandhi International"
-                airportCity = "Hyderabad, India"
-            }
-            lat in 28.0..29.0 && lon in 76.5..77.5 -> {
-                airportCode = "DEL"
-                airportName = "Indira Gandhi International"
-                airportCity = "New Delhi, India"
-            }
-            lat in 18.5..19.5 && lon in 72.5..73.5 -> {
-                airportCode = "BOM"
-                airportName = "Chhatrapati Shivaji Maharaj"
-                airportCity = "Mumbai, India"
-            }
-            else -> {
-                airportCode = "MAA"
-                airportName = "Chennai International"
-                airportCity = "Chennai, India"
-            }
+        detectedZoneId = LocationTimeZoneResolver.fromCoordinates(lat, lon, resolvedCity, resolvedCountryCode).zoneId
+        if (airportChanged) {
+            fetchRadarNow(lat, lon, matched)
         }
     }
 
-    // Active Location Service listener
     DisposableEffect(hasLocationPermission) {
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        val locationListener = object : LocationListener {
+        val listener = object : LocationListener {
             override fun onLocationChanged(loc: Location) {
-                updateAirportForCoordinates(loc.latitude, loc.longitude)
+                updateLocation(loc.latitude, loc.longitude)
             }
             @Deprecated("Deprecated in Java")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
             override fun onProviderEnabled(provider: String) {}
             override fun onProviderDisabled(provider: String) {}
         }
-
         if (hasLocationPermission && locationManager != null) {
             try {
                 val best = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                     ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
                     ?: locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
                 if (best != null) {
-                    updateAirportForCoordinates(best.latitude, best.longitude)
+                    updateLocation(best.latitude, best.longitude)
                 }
                 if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000L, 10f, locationListener)
+                    locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 15_000L, 100f, listener)
                 }
                 if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                    locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 10f, locationListener)
+                    locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 15_000L, 100f, listener)
                 }
             } catch (_: SecurityException) {
-                gpsCoordinatesText = "Live Radar · MAA"
             }
         }
-
         onDispose {
             try {
-                locationManager?.removeUpdates(locationListener)
-            } catch (_: SecurityException) {}
-        }
-    }
-
-    val domesticFlights = remember {
-        listOf(
-            FlightInfo("6E-214", "IndiGo", "DEL", "New Delhi", "14:10", false, "T1", "G4", FlightStatus.ON_TIME, "Airbus A321neo", "16:55", "2h 45m", 68, "52m left", "22°"),
-            FlightInfo("AI-430", "Air India", "BOM", "Mumbai", "14:45", false, "T1", "G7", FlightStatus.BOARDING, "Airbus A320neo", "16:40", "1h 55m", 44, "1h 08m left", "28°"),
-            FlightInfo("6E-6154", "IndiGo", "BLR", "Bengaluru", "15:15", false, "T1", "G2", FlightStatus.GATE_OPEN, "ATR 72-600", "16:20", "1h 05m", 32, "Gate Open", "24°"),
-            FlightInfo("SG-3023", "SpiceJet", "HYD", "Hyderabad", "15:50", false, "T1", "G9", FlightStatus.ON_TIME, "Boeing 737-800", "17:10", "1h 20m", 55, "36m left", "27°"),
-            FlightInfo("6E-7281", "IndiGo", "CJB", "Coimbatore", "16:25", false, "T1", "G1", FlightStatus.ON_TIME, "Airbus A320", "17:20", "55m", 25, "Boarding Soon", "26°"),
-            FlightInfo("AI-563", "Air India", "COK", "Kochi", "17:00", false, "T1", "G5", FlightStatus.DELAYED, "Airbus A320", "18:15", "1h 15m", 18, "Delayed +20m", "30°"),
-            FlightInfo("QP-1361", "Akasa Air", "GOI", "Goa (Mopa)", "17:35", false, "T1", "G3", FlightStatus.ON_TIME, "Boeing 737 MAX 8", "19:05", "1h 30m", 40, "On Schedule", "29°"),
-            FlightInfo("6E-856", "IndiGo", "CCU", "Kolkata", "18:10", false, "T1", "G6", FlightStatus.ON_TIME, "Airbus A321neo", "20:35", "2h 25m", 22, "On Schedule", "25°"),
-            FlightInfo("6E-7112", "IndiGo", "TRZ", "Tiruchirappalli", "18:45", false, "T1", "G8", FlightStatus.GATE_OPEN, "ATR 72-600", "19:45", "1h 00m", 14, "Check-in Open", "31°"),
-            FlightInfo("IX-1941", "Air India Express", "IXM", "Madurai", "19:20", false, "T1", "G2", FlightStatus.ON_TIME, "Boeing 737-800", "20:25", "1h 05m", 10, "On Schedule", "30°")
-        )
-    }
-
-    val internationalFlights = remember {
-        listOf(
-            FlightInfo("SQ-529", "Singapore Airlines", "SIN", "Singapore", "14:30", true, "T2", "G14", FlightStatus.BOARDING, "Boeing 787-10", "21:15", "4h 15m", 62, "3h 28m left", "29°"),
-            FlightInfo("EK-543", "Emirates", "DXB", "Dubai", "15:20", true, "T2", "G16", FlightStatus.ON_TIME, "Boeing 777-300ER", "18:10", "4h 20m", 74, "1h 12m left", "25°"),
-            FlightInfo("QR-529", "Qatar Airways", "DOH", "Doha", "16:05", true, "T2", "G12", FlightStatus.GATE_OPEN, "Airbus A350-900", "18:40", "4h 35m", 48, "2h 20m left", "24°"),
-            FlightInfo("MH-181", "Malaysia Airlines", "KUL", "Kuala Lumpur", "16:55", true, "T2", "G18", FlightStatus.ON_TIME, "Airbus A330-300", "23:20", "3h 55m", 38, "Gate Open", "28°"),
-            FlightInfo("UL-122", "SriLankan Airlines", "CMB", "Colombo", "17:40", true, "T2", "G11", FlightStatus.ON_TIME, "Airbus A321", "19:00", "1h 20m", 29, "On Schedule", "30°"),
-            FlightInfo("BA-036", "British Airways", "LHR", "London", "18:30", true, "T2", "G15", FlightStatus.DELAYED, "Boeing 787-8", "00:35", "11h 35m", 52, "Delayed +25m", "9°"),
-            FlightInfo("TG-338", "Thai Airways", "BKK", "Bangkok", "19:15", true, "T2", "G17", FlightStatus.ON_TIME, "Boeing 777-200ER", "00:25", "3h 40m", 20, "Check-in Open", "31°"),
-            FlightInfo("EY-271", "Etihad Airways", "AUH", "Abu Dhabi", "20:00", true, "T2", "G19", FlightStatus.ON_TIME, "Airbus A321LR", "22:55", "4h 25m", 15, "On Schedule", "24°"),
-            FlightInfo("KU-344", "Kuwait Airways", "KWI", "Kuwait City", "20:45", true, "T2", "G13", FlightStatus.GATE_OPEN, "Airbus A330-800neo", "23:35", "5h 20m", 12, "On Schedule", "21°")
-        )
-    }
-
-    val allFlights = remember(domesticFlights, internationalFlights) {
-        internationalFlights.take(1) + domesticFlights.take(2) + internationalFlights.drop(1) + domesticFlights.drop(2)
-    }
-
-    var featuredFlight by remember { mutableStateOf(internationalFlights.first()) }
-
-    val filteredFlights = remember(allFlights, domesticFlights, internationalFlights, selectedTab, searchQuery) {
-        val list = when (selectedTab) {
-            FlightTab.ALL -> allFlights
-            FlightTab.DOMESTIC -> domesticFlights
-            FlightTab.INTERNATIONAL -> internationalFlights
-        }
-        if (searchQuery.isBlank()) list else {
-            list.filter {
-                it.flightNumber.contains(searchQuery, ignoreCase = true) ||
-                    it.airline.contains(searchQuery, ignoreCase = true) ||
-                    it.destinationCity.contains(searchQuery, ignoreCase = true) ||
-                    it.destinationCode.contains(searchQuery, ignoreCase = true)
+                locationManager?.removeUpdates(listener)
+            } catch (_: SecurityException) {
             }
+        }
+    }
+
+    // Focus keyboard immediately whenever user opens search
+    LaunchedEffect(showSearchBar) {
+        if (showSearchBar) {
+            listState.animateScrollToItem(1)
+            delay(120)
+            try {
+                searchFocusRequester.requestFocus()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // Merge local nearby flights with any global search matches (deduped by transponder hex)
+    val allKnownFlights = remember(liveFlights, globalSearchResults) {
+        val map = LinkedHashMap<String, LiveAircraftFlight>()
+        globalSearchResults.forEach { map[it.hex] = it }
+        liveFlights.forEach { map.putIfAbsent(it.hex, it) }
+        map.values.toList()
+    }
+
+    val inAirCount = remember(liveFlights) { liveFlights.count { it.status == LiveFlightStatus.IN_AIR } }
+    val arrivedCount = remember(liveFlights) { liveFlights.count { it.status == LiveFlightStatus.ARRIVED } }
+    val scheduledCount = remember(liveFlights) { liveFlights.count { it.status == LiveFlightStatus.SCHEDULED } }
+    val localAirportCount = remember(liveFlights, nearestAirport.iata) {
+        liveFlights.count {
+            val rel = it.relationTo(nearestAirport.iata)
+            rel == AirportRelation.ARRIVAL || rel == AirportRelation.DEPARTURE
+        }
+    }
+
+    val featuredFlight = remember(allKnownFlights, featuredCallsign) {
+        allKnownFlights.firstOrNull { it.callsign == featuredCallsign } ?: liveFlights.firstOrNull()
+    }
+
+    val queryMatches = remember(allKnownFlights, searchQuery) {
+        if (searchQuery.isBlank()) emptyList()
+        else allKnownFlights.filter { LiveFlightRadarService.matchesQuery(it, searchQuery) }
+    }
+
+    val filteredFlights = remember(liveFlights, allKnownFlights, selectedTab, searchQuery, onlyThisAirport, nearestAirport.iata) {
+        val base = if (searchQuery.isNotBlank()) allKnownFlights else liveFlights
+        val byScope = if (onlyThisAirport && searchQuery.isBlank()) {
+            base.filter {
+                val rel = it.relationTo(nearestAirport.iata)
+                rel == AirportRelation.ARRIVAL || rel == AirportRelation.DEPARTURE
+            }
+        } else base
+        val byQuery = if (searchQuery.isBlank()) byScope else byScope.filter {
+            LiveFlightRadarService.matchesQuery(it, searchQuery)
+        }
+        when (selectedTab) {
+            FlightTab.ALL -> byQuery
+            FlightTab.IN_AIR -> byQuery.filter { it.status == LiveFlightStatus.IN_AIR }
+            FlightTab.ARRIVED -> byQuery.filter { it.status == LiveFlightStatus.ARRIVED }
+            FlightTab.SCHEDULED -> byQuery.filter { it.status == LiveFlightStatus.SCHEDULED }
         }
     }
 
@@ -354,26 +462,6 @@ fun FlightModeScreen(
         LocationTimeZoneResolver.shortAbbrev(detectedZoneId)
     }
 
-    fun triggerRefresh() {
-        if (isRefreshing) return
-        isRefreshing = true
-        scope.launch {
-            if (!hasLocationPermission) {
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    )
-                )
-            }
-            delay(600)
-            isRefreshing = false
-            refreshStatusMessage = "Synced live $airportCode departures"
-            delay(2400)
-            refreshStatusMessage = null
-        }
-    }
-
     LazyColumn(
         state = listState,
         modifier = modifier
@@ -382,21 +470,45 @@ fun FlightModeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)
     ) {
-        // 1. COSMIC GLOBE FLIGHT TRACKER HERO (Exact ditto of Reference Image 1!)
+        // 0. Live Radar Hero Tracker
         item(key = "globe_hero") {
-            CosmicGlobeTrackerHero(
-                originCode = airportCode,
-                originCity = airportCity.substringBefore(','),
-                airportName = airportName,
+            LiveRadarHero(
+                airport = nearestAirport,
                 featured = featuredFlight,
+                totalLiveCount = liveFlights.size,
+                lastUpdatedText = lastUpdatedText,
                 dateLabel = localDateLabel,
                 localClockLabel = localClockLabel,
                 tzBadge = tzShortBadge,
                 gpsCoordinatesText = gpsCoordinatesText,
-                isLight = isLight,
-                isRefreshing = isRefreshing,
+                hasCustomWallpaper = hasCustomWallpaper,
+                flowPhase = flowPhase,
+                isRefreshing = isLoadingRadar,
+                isLiveAlertPinned = isLiveAlertPinned,
                 hasLocationPermission = hasLocationPermission,
                 refreshMessage = refreshStatusMessage,
+                onPinLiveAlert = {
+                    val flight = featuredFlight
+                    if (isLiveAlertPinned) {
+                        FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
+                        isLiveAlertPinned = false
+                        refreshStatusMessage = "Unpinned from Live Alerts"
+                    } else if (flight != null) {
+                        val posted = postAlertForFlight(flight)
+                        isLiveAlertPinned = posted
+                        refreshStatusMessage = if (posted) {
+                            "Pinned live flight ${flight.iataCode}"
+                        } else {
+                            "Enable Notifications permission to pin Live Alerts"
+                        }
+                    } else {
+                        refreshStatusMessage = "Wait for live radar aircraft to lock in"
+                    }
+                    scope.launch {
+                        delay(2600)
+                        refreshStatusMessage = null
+                    }
+                },
                 onDetectGps = {
                     if (!hasLocationPermission) {
                         locationPermissionLauncher.launch(
@@ -406,66 +518,176 @@ fun FlightModeScreen(
                             )
                         )
                     } else {
-                        triggerRefresh()
+                        fetchRadarNow(currentLat, currentLon, nearestAirport)
                     }
                 },
-                onRefresh = ::triggerRefresh,
-                onToggleSearch = { showSearchBar = !showSearchBar },
+                onRefresh = { fetchRadarNow(currentLat, currentLon, nearestAirport) },
+                onToggleSearch = {
+                    showSearchBar = !showSearchBar
+                    if (showSearchBar) {
+                        scope.launch { listState.animateScrollToItem(1) }
+                    }
+                },
                 onRollTheme = onRollTheme
             )
         }
 
-        // 2. VIDEO-STYLE CITY SKYLINE EDITORIAL CARD ("Your flight today")
-        if (!isLight) {
-            item(key = "skyline_card") {
-                SkylineEditorialBanner(
-                    airportCode = airportCode,
-                    airportCity = airportCity,
-                    featured = featuredFlight,
-                    isLight = false
-                )
-            }
-        } else {
-            item(key = "aurora_skyline_card") {
-                SkylineEditorialBanner(
-                    airportCode = airportCode,
-                    airportCity = airportCity,
-                    featured = featuredFlight,
-                    isLight = true
-                )
-            }
-        }
-
-        // 3. Optional expandable search bar
+        // 1. Search bar with Enter/Search button + Live suggestions dropdown
         item(key = "search_bar") {
             AnimatedVisibility(visible = showSearchBar || searchQuery.isNotBlank()) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search flight #, airline, city or IATA…", style = MaterialTheme.typography.bodyMedium) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.primary
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { next ->
+                            searchQuery = next
+                            if (next.isBlank()) {
+                                globalSearchResults = emptyList()
+                                hasSearchedGlobal = false
+                            } else {
+                                hasSearchedGlobal = false
+                            }
+                        },
+                        placeholder = {
+                            Text(
+                                "Flight no. (AS1463, 6E214), airline, or aircraft…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = "Search flights",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingIcon = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        if (searchQuery.isNotEmpty()) {
+                                            searchQuery = ""
+                                            globalSearchResults = emptyList()
+                                            hasSearchedGlobal = false
+                                        } else {
+                                            showSearchBar = false
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("flight_search_clear_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Clear or close search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(
+                                        onClick = { executeGlobalOrLocalSearch() },
+                                        modifier = Modifier.testTag("flight_search_submit_button")
+                                    ) {
+                                        if (isSearchingGlobal) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(18.dp),
+                                                strokeWidth = 2.dp,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        } else {
+                                            Surface(
+                                                shape = RoundedCornerShape(percent = 50),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                                        contentDescription = "Search flight now",
+                                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Search,
+                            capitalization = KeyboardCapitalization.Characters
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onSearch = { executeGlobalOrLocalSearch() }
+                        ),
+                        singleLine = true,
+                        shape = RoundedCornerShape(percent = 50),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.White.copy(alpha = if (isLight) 0.70f else 0.24f),
+                            focusedContainerColor = if (isLight) Color.White.copy(alpha = 0.88f) else Color(0xFF141923).copy(alpha = 0.86f),
+                            unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.68f) else Color(0xFF11151E).copy(alpha = 0.74f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(searchFocusRequester)
+                            .testTag("flight_search_input")
+                    )
+
+                    if (searchQuery.isNotBlank()) {
+                        LiveSearchSuggestionsCard(
+                            airportCode = nearestAirport.iata,
+                            suggestions = queryMatches,
+                            query = searchQuery,
+                            isSearchingGlobal = isSearchingGlobal,
+                            hasSearchedGlobal = hasSearchedGlobal,
+                            isLight = isLight,
+                            flowPhase = flowPhase,
+                            onSelect = { selected ->
+                                keyboardController?.hide()
+                                searchQuery = selected.iataCode
+                                selectedTab = FlightTab.ALL
+                                onlyThisAirport = false
+                                featuredCallsign = selected.callsign
+                                if (isLiveAlertPinned) {
+                                    postAlertForFlight(selected)
+                                }
+                                scope.launch {
+                                    // Ensure route is loaded immediately if user tapped before background pass reached it
+                                    if (selected.route == null) {
+                                        LiveFlightRadarService.fetchRouteForCallsign(selected.callsign)?.let { route ->
+                                            val updated = selected.copy(route = route)
+                                            liveFlights = liveFlights.map { if (it.hex == updated.hex) updated else it }
+                                            globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
+                                        }
+                                    }
+                                    listState.animateScrollToItem(0)
+                                }
+                            },
+                            onRunGlobalSearch = { executeGlobalOrLocalSearch() }
                         )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(percent = 50),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = Color.White.copy(alpha = if (isLight) 0.70f else 0.22f),
-                        focusedContainerColor = if (isLight) Color.White.copy(alpha = 0.85f) else Color(0xFF141923).copy(alpha = 0.88f),
-                        unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.65f) else Color(0xFF11151E).copy(alpha = 0.76f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("flight_search_input")
-                )
+                    }
+                }
             }
         }
 
-        // 4. SEGMENTED PILL CONTROL (Exact ditto of Reference Image 2 middle screen!)
+        // 2. Pure WorldPulse Airspace Summary Banner (In Air / Arrived / Scheduled counts + airport scope toggle)
+        item(key = "skyline_card") {
+            WorldPulseSkylineBanner(
+                airport = nearestAirport,
+                inAirCount = inAirCount,
+                arrivedCount = arrivedCount,
+                scheduledCount = scheduledCount,
+                localAirportCount = localAirportCount,
+                onlyThisAirport = onlyThisAirport,
+                onToggleOnlyThisAirport = { onlyThisAirport = !onlyThisAirport },
+                lastUpdatedText = lastUpdatedText,
+                isLight = isLight,
+                flowPhase = flowPhase
+            )
+        }
+
+        // 3. Status tabs: All / In Air / Arrived / Scheduled
         item(key = "segmented_tabs") {
             SegmentedFlightTabs(
                 selectedTab = selectedTab,
@@ -474,36 +696,114 @@ fun FlightModeScreen(
             )
         }
 
-        // 5. Departure cards — tap any flight to feature it live on the Globe Tracker!
-        items(filteredFlights, key = { it.flightNumber }) { flight ->
-            IosLiquidFlightCard(
-                originCode = airportCode,
-                flight = flight,
-                isFeatured = flight.flightNumber == featuredFlight.flightNumber,
-                isLight = isLight,
-                onClick = {
-                    featuredFlight = flight
-                    scope.launch { listState.animateScrollToItem(0) }
-                }
-            )
+        // 4. Real-time flights list OR honest loading / empty / not-found / offline state
+        if (isLoadingRadar && liveFlights.isEmpty()) {
+            item(key = "loading_state") {
+                RadarStateFeedbackCard(
+                    isLoading = true,
+                    errorMessage = null,
+                    emptySearchQuery = null,
+                    selectedStatusLabel = null,
+                    airport = nearestAirport,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onRetry = { fetchRadarNow(currentLat, currentLon, nearestAirport) },
+                    onClearSearch = {
+                        searchQuery = ""
+                        globalSearchResults = emptyList()
+                        hasSearchedGlobal = false
+                    },
+                    onSearchWorldwide = { executeGlobalOrLocalSearch() }
+                )
+            }
+        } else if (radarError != null && allKnownFlights.isEmpty()) {
+            item(key = "error_state") {
+                RadarStateFeedbackCard(
+                    isLoading = false,
+                    errorMessage = radarError,
+                    emptySearchQuery = null,
+                    selectedStatusLabel = null,
+                    airport = nearestAirport,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onRetry = { fetchRadarNow(currentLat, currentLon, nearestAirport) },
+                    onClearSearch = {
+                        searchQuery = ""
+                        globalSearchResults = emptyList()
+                        hasSearchedGlobal = false
+                    },
+                    onSearchWorldwide = { executeGlobalOrLocalSearch() }
+                )
+            }
+        } else if (filteredFlights.isEmpty()) {
+            item(key = "empty_state") {
+                RadarStateFeedbackCard(
+                    isLoading = false,
+                    errorMessage = null,
+                    emptySearchQuery = searchQuery.takeIf { it.isNotBlank() },
+                    selectedStatusLabel = selectedTab.label,
+                    airport = nearestAirport,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onRetry = { fetchRadarNow(currentLat, currentLon, nearestAirport) },
+                    onClearSearch = {
+                        searchQuery = ""
+                        globalSearchResults = emptyList()
+                        hasSearchedGlobal = false
+                    },
+                    onSearchWorldwide = { executeGlobalOrLocalSearch() }
+                )
+            }
+        } else {
+            items(filteredFlights, key = { it.hex }) { flight ->
+                LiveAircraftRadarCard(
+                    airportCode = nearestAirport.iata,
+                    flight = flight,
+                    isFeatured = flight.callsign == featuredFlight?.callsign,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onClick = {
+                        featuredCallsign = flight.callsign
+                        if (isLiveAlertPinned) {
+                            postAlertForFlight(flight)
+                        }
+                        scope.launch {
+                            if (flight.route == null) {
+                                LiveFlightRadarService.fetchRouteForCallsign(flight.callsign)?.let { route ->
+                                    val updated = flight.copy(route = route)
+                                    liveFlights = liveFlights.map { if (it.hex == updated.hex) updated else it }
+                                    globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
+                                    if (isLiveAlertPinned) {
+                                        postAlertForFlight(updated)
+                                    }
+                                }
+                            }
+                            listState.animateScrollToItem(0)
+                        }
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun CosmicGlobeTrackerHero(
-    originCode: String,
-    originCity: String,
-    airportName: String,
-    featured: FlightInfo,
+private fun LiveRadarHero(
+    airport: AirportMeta,
+    featured: LiveAircraftFlight?,
+    totalLiveCount: Int,
+    lastUpdatedText: String,
     dateLabel: String,
     localClockLabel: String,
     tzBadge: String,
     gpsCoordinatesText: String,
-    isLight: Boolean,
+    hasCustomWallpaper: Boolean,
+    flowPhase: Float,
     isRefreshing: Boolean,
+    isLiveAlertPinned: Boolean,
     hasLocationPermission: Boolean,
     refreshMessage: String?,
+    onPinLiveAlert: () -> Unit,
     onDetectGps: () -> Unit,
     onRefresh: () -> Unit,
     onToggleSearch: () -> Unit,
@@ -524,77 +824,85 @@ private fun CosmicGlobeTrackerHero(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(outerShape)
-            .background(Color(0xFF04070D))
-            .border(
-                width = 0.9.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.34f),
-                        Color(0xFF5AC8FA).copy(alpha = 0.22f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                ),
-                shape = outerShape
+            .livingFluidGlass(
+                shape = outerShape,
+                isLight = false,
+                accent = MaterialTheme.colorScheme.primary,
+                interiorAlpha = 0.28f,
+                borderWidth = 1.dp,
+                shimmerPhase = flowPhase,
+                highlightBorder = false
             )
             .testTag("flight_radar_banner")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // TOP GLOBE VISUAL WITH CURVED FLIGHT ARC (Image 1 ditto!)
+            // Top radar arc window (translucent over custom theme wallpapers)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(212.dp)
+                    .height(198.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_globe_dark_1798103776431),
-                    contentDescription = "Live globe flight arc",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.25f),
-                                0.65f to Color.Transparent,
-                                1.0f to Color(0xFF0A0F18)
+                if (!hasCustomWallpaper) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_globe_dark_1798103776431),
+                        contentDescription = "Live radar globe",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Black.copy(alpha = 0.22f),
+                                    0.65f to Color.Transparent,
+                                    1.0f to Color(0xFF0A0F18).copy(alpha = 0.72f)
+                                )
                             )
-                        )
-                )
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Black.copy(alpha = 0.14f),
+                                    0.55f to Color.Transparent,
+                                    1.0f to Color(0xFF080C14).copy(alpha = 0.42f)
+                                )
+                            )
+                    )
+                }
 
-                // Sweeping glowing cyan route arc from origin pill to destination pill
+                // Live arc visual
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val w = size.width
                     val h = size.height
-                    val start = Offset(w * 0.28f, h * 0.72f)
-                    val end = Offset(w * 0.74f, h * 0.24f)
-                    val ctrl = Offset(w * 0.32f, h * 0.20f)
+                    val start = Offset(w * 0.26f, h * 0.72f)
+                    val end = Offset(w * 0.76f, h * 0.24f)
+                    val ctrl = Offset(w * 0.34f, h * 0.18f)
 
                     val trackPath = Path().apply {
                         moveTo(start.x, start.y)
                         quadraticTo(ctrl.x, ctrl.y, end.x, end.y)
                     }
-                    // Faint remaining flight arc
                     drawPath(
                         path = trackPath,
                         color = Color.White.copy(alpha = 0.28f),
                         style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
                     )
 
-                    // Bright completed cyan segment
-                    val prog = (featured.progressPercent / 100f).coerceIn(0.22f, 0.88f)
-                    val dotT = (0.18f + prog * 0.64f + (beaconT - 0.5f) * 0.04f).coerceIn(0.15f, 0.88f)
+                    val dotT = (0.20f + 0.62f * beaconT).coerceIn(0.15f, 0.88f)
                     val activePath = Path().apply {
                         moveTo(start.x, start.y)
                         val steps = 28
                         for (i in 1..steps) {
                             val t = dotT * (i.toFloat() / steps)
                             val inv = 1f - t
-                            val px = inv * inv * start.x + 2f * inv * t * ctrl.x + t * t * end.x
-                            val py = inv * inv * start.y + 2f * inv * t * ctrl.y + t * t * end.y
-                            lineTo(px, py)
+                            lineTo(
+                                inv * inv * start.x + 2f * inv * t * ctrl.x + t * t * end.x,
+                                inv * inv * start.y + 2f * inv * t * ctrl.y + t * t * end.y
+                            )
                         }
                     }
                     drawPath(
@@ -606,7 +914,6 @@ private fun CosmicGlobeTrackerHero(
                         ),
                         style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
                     )
-
                     val inv = 1f - dotT
                     val bx = inv * inv * start.x + 2f * inv * dotT * ctrl.x + dotT * dotT * end.x
                     val by = inv * inv * start.y + 2f * inv * dotT * ctrl.y + dotT * dotT * end.y
@@ -622,28 +929,52 @@ private fun CosmicGlobeTrackerHero(
                     )
                 }
 
-                // Destination IATA Pill (top right on arc)
+                // Live feed status pill (top left)
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = Color(0xFF0B1220).copy(alpha = 0.78f),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(14.dp)
+                        .border(
+                            0.75.dp,
+                            (if (totalLiveCount > 0) Color(0xFF34C759) else Color(0xFFFF9F0A)).copy(alpha = 0.55f),
+                            RoundedCornerShape(percent = 50)
+                        )
+                ) {
+                    Text(
+                        text = if (totalLiveCount > 0) "● LIVE · $totalLiveCount nearby" else if (isRefreshing) "● SCANNING…" else "● NO SIGNAL",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        ),
+                        color = if (totalLiveCount > 0) Color(0xFF5AF28B) else Color(0xFFFFC166),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                // Featured destination (or callsign) pill at top right of arc
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
                     color = Color(0xFF0E1420).copy(alpha = 0.88f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 34.dp, end = 48.dp)
+                        .padding(top = 34.dp, end = 24.dp)
                         .border(0.75.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(percent = 50))
                 ) {
                     Text(
-                        text = featured.destinationCode,
+                        text = featured?.route?.destinationIata ?: featured?.iataCode ?: "RADAR",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
 
-                // Origin IATA Pill (bottom left on arc)
+                // Origin airport pill at bottom left of arc
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(bottom = 36.dp, start = 64.dp)
+                        .padding(bottom = 26.dp, start = 48.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(percent = 50),
@@ -651,36 +982,42 @@ private fun CosmicGlobeTrackerHero(
                         modifier = Modifier.border(0.75.dp, Color(0xFF5AC8FA).copy(alpha = 0.45f), RoundedCornerShape(percent = 50))
                     ) {
                         Text(
-                            text = originCode,
+                            text = featured?.route?.originIata ?: airport.iata,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                     Text(
-                        text = "● $originCity",
+                        text = "● ${featured?.route?.originCity ?: airport.city}",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.padding(start = 6.dp, top = 2.dp)
                     )
                 }
             }
 
-            // OVERLAPPING SMOKED LIQUID GLASS SUMMARY SHEET (Exact ditto of Image 1 bottom half!)
+            // Translucent summary sheet
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF141B29).copy(alpha = 0.94f),
-                                Color(0xFF0C1018).copy(alpha = 0.98f)
-                            )
+                            colors = if (hasCustomWallpaper) {
+                                listOf(
+                                    Color(0xFF101622).copy(alpha = 0.34f),
+                                    Color(0xFF070B12).copy(alpha = 0.50f)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFF141B29).copy(alpha = 0.50f),
+                                    Color(0xFF0A0E17).copy(alpha = 0.64f)
+                                )
+                            }
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
-                // Header row: Destination / Airport + Date
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -688,10 +1025,10 @@ private fun CosmicGlobeTrackerHero(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = featured.destinationCity,
+                            text = featured?.let { "${it.airline} · ${it.iataCode}" } ?: airport.city,
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 21.sp,
+                                fontSize = 20.sp,
                                 letterSpacing = (-0.4).sp
                             ),
                             color = Color.White,
@@ -699,9 +1036,9 @@ private fun CosmicGlobeTrackerHero(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$airportName · $gpsCoordinatesText",
+                            text = "${airport.name} · $gpsCoordinatesText",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = Color(0xFF8C9BB2),
+                            color = Color(0xFFB4C0D2),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -709,13 +1046,13 @@ private fun CosmicGlobeTrackerHero(
                     Text(
                         text = dateLabel,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = Color(0xFF9EAAC0)
+                        color = Color(0xFFCFD8E6)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Row of 4 squircle frosted quick-action buttons (Image 1 ditto!)
+                // 4 quick-action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -728,14 +1065,14 @@ private fun CosmicGlobeTrackerHero(
                     )
                     GlobeQuickActionTile(
                         icon = Icons.Outlined.Refresh,
-                        label = "Refresh radar",
+                        label = "Refresh live radar",
                         isLoading = isRefreshing,
                         onClick = onRefresh,
                         modifier = Modifier.weight(1f)
                     )
                     GlobeQuickActionTile(
                         icon = Icons.Outlined.Search,
-                        label = "Search flights",
+                        label = "Search live flights",
                         onClick = onToggleSearch,
                         modifier = Modifier.weight(1f)
                     )
@@ -760,283 +1097,147 @@ private fun CosmicGlobeTrackerHero(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Hero Active Flight Progress Card (Image 1 middle card ditto!)
-                val cardShape = RoundedCornerShape(22.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(cardShape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF1F2736).copy(alpha = 0.86f),
-                                    Color(0xFF141821).copy(alpha = 0.94f)
-                                )
-                            )
-                        )
-                        .border(0.75.dp, Color.White.copy(alpha = 0.16f), cardShape)
-                        .padding(14.dp)
-                ) {
+                // Highlighted live telemetry card
+                if (featured != null) {
+                    val statusColor = featured.status.color()
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .livingFluidGlass(
+                                shape = RoundedCornerShape(22.dp),
+                                isLight = false,
+                                accent = statusColor,
+                                interiorAlpha = 0.28f,
+                                shimmerPhase = flowPhase,
+                                highlightBorder = isLiveAlertPinned
+                            )
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${featured.flightNumber} · ${if (featured.isInternational) "International" else "Domestic"}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                            color = Color(0xFFAAB6CA)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(featured.status.badgeColor.copy(alpha = 0.18f))
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = featured.status.badgeColor,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = featured.status.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
-                                ),
-                                color = featured.status.badgeColor
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        // Origin
-                        Column(horizontalAlignment = Alignment.Start) {
-                            Text(
-                                text = originCity,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = Color(0xFF8C9BB2)
-                            )
-                            Text(
-                                text = originCode,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 23.sp
-                                ),
-                                color = Color.White
-                            )
-                            Text(
-                                text = featured.departureTime,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = Color(0xFF9EAAC0)
-                            )
-                        }
-
-                        // Curved semi-circular progress arc gauge (Image 1 ditto!)
-                        Box(
-                            modifier = Modifier.size(width = 128.dp, height = 66.dp),
-                            contentAlignment = Alignment.BottomCenter
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokeW = 6.dp.toPx()
-                                val inset = strokeW / 2f + 2.dp.toPx()
-                                val arcW = size.width - inset * 2f
-                                val arcH = (size.height - inset) * 2f
-                                // Background track
-                                drawArc(
-                                    color = Color.White.copy(alpha = 0.14f),
-                                    startAngle = 180f,
-                                    sweepAngle = 180f,
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = Size(arcW, arcH),
-                                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                                )
-                                // Filled white progress arc
-                                drawArc(
-                                    brush = Brush.horizontalGradient(
-                                        listOf(Color(0xFFDDE7F8), Color.White)
-                                    ),
-                                    startAngle = 180f,
-                                    sweepAngle = 180f * (featured.progressPercent / 100f),
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = Size(arcW, arcH),
-                                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(bottom = 2.dp)
-                            ) {
-                                Text(
-                                    text = "${featured.progressPercent}%",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 20.sp
-                                    ),
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = featured.remainingLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = Color(0xFF9EAAC0)
-                                )
-                            }
-                        }
-
-                        // Destination
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = featured.destinationCity,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = Color(0xFF8C9BB2),
+                                text = buildString {
+                                    featured.route?.let {
+                                        append(it.codePair)
+                                        append(" · ")
+                                        append(it.cityPair)
+                                    } ?: run {
+                                        append(featured.aircraftType)
+                                        append(" · ")
+                                        append(featured.registration)
+                                    }
+                                    if (featured.isCargo) append(" · Cargo")
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFD5DFEE),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = featured.destinationCode,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 23.sp
-                                ),
+                                text = "${featured.status.label} · ${featured.phaseDetail}",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = Color.White
                             )
                             Text(
-                                text = featured.arrivalTime,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = Color(0xFF9EAAC0)
+                                text = "WorldPulse Radar · ${featured.distanceKm} km from ${airport.iata} · $lastUpdatedText",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = Color(0xFFB4C0D2)
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(
+                                    if (isLiveAlertPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+                                    else Color.White.copy(alpha = 0.14f)
+                                )
+                                .border(
+                                    0.75.dp,
+                                    if (isLiveAlertPinned) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.30f),
+                                    RoundedCornerShape(percent = 50)
+                                )
+                                .alivePressable(onClick = onPinLiveAlert)
+                                .padding(horizontal = 11.dp, vertical = 6.dp)
+                                .testTag("pin_live_alert_button")
+                        ) {
+                            Text(
+                                text = if (isLiveAlertPinned) "● Live" else "Pin Live",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // 3 EQUAL BENTO STAT TILES (Image 1 bottom row ditto!)
+                // 3 live bento telemetry tiles
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Tile 1: Terminal / Gate / WiFi
                     BentoStatTile(modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = Icons.Rounded.Wifi,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(Icons.Rounded.Speed, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${featured.terminal} · ${featured.gate}",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
-                            ),
+                            text = featured?.groundSpeedKmh?.let { "$it km/h" } ?: "—",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
                             color = Color.White,
                             maxLines = 1
                         )
-                        Text(
-                            text = "Gate & Access",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = Color(0xFF8B96AB)
-                        )
+                        Text("Ground Speed", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color(0xFFB4C0D2))
                     }
-
-                    // Tile 2: Rainbow Weather Arc Gauge
                     BentoStatTile(modifier = Modifier.weight(1f)) {
-                        Canvas(modifier = Modifier.size(width = 48.dp, height = 22.dp)) {
+                        Canvas(modifier = Modifier.size(width = 44.dp, height = 20.dp)) {
                             val strokeW = 4.dp.toPx()
                             val inset = strokeW / 2f
-                            val arcW = size.width - inset * 2f
-                            val arcH = (size.height - inset) * 2f
                             drawArc(
                                 brush = Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFF38BDF8),
-                                        Color(0xFF34C759),
-                                        Color(0xFFFACC15),
-                                        Color(0xFFFF453A)
-                                    )
+                                    listOf(Color(0xFF38BDF8), Color(0xFF34C759), Color(0xFFFACC15), Color(0xFFFF453A))
                                 ),
                                 startAngle = 180f,
                                 sweepAngle = 180f,
                                 useCenter = false,
                                 topLeft = Offset(inset, inset),
-                                size = Size(arcW, arcH),
+                                size = Size(size.width - inset * 2f, (size.height - inset) * 2f),
                                 style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                            )
-                            drawCircle(
-                                color = Color.White,
-                                radius = 3.2.dp.toPx(),
-                                center = Offset(size.width * 0.70f, size.height * 0.42f)
                             )
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = featured.weatherTemp,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = Color.White
+                            text = featured?.altitudeFeet?.let { if (it == 0) "GND" else "$it ft" } ?: "—",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+                            color = Color.White,
+                            maxLines = 1
                         )
-                        Text(
-                            text = "Weather",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = Color(0xFF8B96AB)
-                        )
+                        Text("Altitude", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color(0xFFB4C0D2))
                     }
-
-                    // Tile 3: Yellow Timezone Badge + Live Local Clock
                     BentoStatTile(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(Color(0xFFFACC15))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Schedule,
-                                contentDescription = null,
-                                tint = Color(0xFF141820),
-                                modifier = Modifier.size(10.dp)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = tzBadge,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.5.sp
-                                ),
-                                color = Color(0xFF141820)
-                            )
+                        Surface(shape = RoundedCornerShape(percent = 50), color = Color(0xFFFFD60A)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = Color.Black, modifier = Modifier.size(10.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = tzBadge,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.5.sp),
+                                    color = Color.Black
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = localClockLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
                             color = Color.White,
                             maxLines = 1
                         )
-                        Text(
-                            text = "Timezone",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = Color(0xFF8B96AB)
-                        )
+                        Text("Local Time", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color(0xFFB4C0D2))
                     }
                 }
             }
@@ -1057,27 +1258,27 @@ private fun GlobeQuickActionTile(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .height(48.dp)
-            .clip(shape)
-            .background(Color(0xFF21293A).copy(alpha = 0.80f))
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = Color.White),
-                onClick = onClick
-            ),
+            .livingFluidGlass(
+                shape = shape,
+                isLight = false,
+                accent = MaterialTheme.colorScheme.primary,
+                interiorAlpha = 0.30f
+            )
+            .alivePressable(onClick = onClick)
+            .testTag("radar_action_${label.lowercase(Locale.ROOT).replace(' ', '_')}"),
         contentAlignment = Alignment.Center
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp,
-                color = Color(0xFF5AC8FA)
+                color = MaterialTheme.colorScheme.primary
             )
         } else {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = Color.White.copy(alpha = 0.90f),
+                tint = Color.White.copy(alpha = 0.94f),
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1092,137 +1293,17 @@ private fun BentoStatTile(
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(Color(0xFF1A202D).copy(alpha = 0.86f))
-            .border(0.75.dp, Color.White.copy(alpha = 0.12f), shape)
+            .livingFluidGlass(
+                shape = shape,
+                isLight = false,
+                accent = MaterialTheme.colorScheme.primary,
+                interiorAlpha = 0.28f
+            )
             .padding(vertical = 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         content = content
     )
-}
-
-/**
- * Video-inspired "Your flight today" editorial skyline card with frosted liquid glass footer.
- */
-@Composable
-private fun SkylineEditorialBanner(
-    airportCode: String,
-    airportCity: String,
-    featured: FlightInfo,
-    isLight: Boolean
-) {
-    val cardShape = RoundedCornerShape(26.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(
-                if (isLight) Color.White.copy(alpha = 0.72f)
-                else Color(0xFF111622).copy(alpha = 0.88f)
-            )
-            .border(
-                width = 0.85.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isLight) 0.90f else 0.24f),
-                        Color.White.copy(alpha = if (isLight) 0.30f else 0.08f)
-                    )
-                ),
-                shape = cardShape
-            )
-            .padding(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(116.dp)
-                .clip(RoundedCornerShape(18.dp))
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_city_skyline_1798103779564),
-                contentDescription = "City skyline view",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            1.0f to Color.Black.copy(alpha = 0.56f)
-                        )
-                    )
-            )
-            Text(
-                text = "Your flight today",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.6.sp
-                ),
-                color = Color.White.copy(alpha = 0.92f),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(Color.Black.copy(alpha = 0.38f))
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            )
-            Text(
-                text = "$airportCity → ${featured.destinationCity}",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(12.dp)
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = featured.departureTime,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = airportCode,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = featured.durationLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "· · · ✈ · · ·",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = featured.arrivalTime,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = featured.destinationCode,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -1237,12 +1318,12 @@ private fun SegmentedFlightTabs(
             .fillMaxWidth()
             .clip(pillShape)
             .background(
-                if (isLight) Color.White.copy(alpha = 0.60f)
-                else Color(0xFF141821).copy(alpha = 0.90f)
+                if (isLight) Color.White.copy(alpha = 0.62f)
+                else Color(0xFF141821).copy(alpha = 0.86f)
             )
             .border(
                 width = 0.75.dp,
-                color = Color.White.copy(alpha = if (isLight) 0.85f else 0.14f),
+                color = Color.White.copy(alpha = if (isLight) 0.85f else 0.16f),
                 shape = pillShape
             )
             .padding(4.dp),
@@ -1250,11 +1331,6 @@ private fun SegmentedFlightTabs(
     ) {
         FlightTab.entries.forEach { tab ->
             val isSelected = selectedTab == tab
-            val label = when (tab) {
-                FlightTab.ALL -> "All"
-                FlightTab.DOMESTIC -> "Domestic"
-                FlightTab.INTERNATIONAL -> "International"
-            }
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -1270,214 +1346,20 @@ private fun SegmentedFlightTabs(
                         indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary)
                     ) { onSelectTab(tab) }
                     .padding(vertical = 10.dp)
-                    .testTag("filter_tab_${tab.name.lowercase()}"),
+                    .testTag("filter_tab_${tab.name.lowercase(Locale.ROOT)}"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = label,
+                    text = tab.label,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 11.5.sp
                     ),
                     color = if (isSelected) {
                         if (isLight) Color.White else Color(0xFF0A0F1A)
                     } else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun IosLiquidFlightCard(
-    originCode: String = "MAA",
-    flight: FlightInfo,
-    isFeatured: Boolean = false,
-    isLight: Boolean = false,
-    onClick: () -> Unit = {}
-) {
-    val cardShape = RoundedCornerShape(22.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(
-                Brush.verticalGradient(
-                    colors = if (isLight) {
-                        listOf(
-                            Color.White.copy(alpha = 0.84f),
-                            Color(0xFFEEF2FA).copy(alpha = 0.72f)
-                        )
-                    } else {
-                        listOf(
-                            Color(0xFF181E2B).copy(alpha = 0.88f),
-                            Color(0xFF10141D).copy(alpha = 0.92f)
-                        )
-                    }
-                )
-            )
-            .border(
-                width = if (isFeatured) 1.1.dp else 0.75.dp,
-                brush = Brush.verticalGradient(
-                    colors = if (isFeatured) {
-                        listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), Color.White.copy(alpha = 0.25f))
-                    } else {
-                        listOf(Color.White.copy(alpha = if (isLight) 0.90f else 0.22f), Color.White.copy(alpha = 0.08f))
-                    }
-                ),
-                shape = cardShape
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary),
-                onClick = onClick
-            )
-            .testTag("flight_card_${flight.flightNumber}")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.FlightTakeoff,
-                                contentDescription = flight.airline,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "${flight.airline} · ${flight.flightNumber}",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${flight.aircraft} · ${flight.terminal} ${flight.gate}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = flight.status.badgeColor.copy(alpha = 0.18f)
-                ) {
-                    Text(
-                        text = flight.status.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        ),
-                        color = flight.status.badgeColor,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Sleek Image-2 flight track: MAA  ---✈---  SIN
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Text(
-                        text = originCode,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = flight.departureTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(14.dp)
-                    ) {
-                        val y = size.height / 2f
-                        drawLine(
-                            color = Color.Gray.copy(alpha = 0.45f),
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-                        )
-                        drawCircle(
-                            color = Color(0xFF5AC8FA),
-                            radius = 3.dp.toPx(),
-                            center = Offset(0f, y)
-                        )
-                        drawCircle(
-                            color = Color(0xFF5AC8FA),
-                            radius = 3.dp.toPx(),
-                            center = Offset(size.width, y)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(percent = 50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                        modifier = Modifier.border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(percent = 50))
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Flight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(11.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = flight.durationLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = flight.destinationCode,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = flight.destinationCity,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
             }
         }
     }

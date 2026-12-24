@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -346,6 +347,14 @@
             android:name=".update.UpdateCheckJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".update.FlightLiveAlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.action.DISMISS_FLIGHT_LIVE_ALERT" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -1,5 +1,37 @@
 # Changelog - WorldPulse
 
+## v2.7.0 (2026-12-24)
+- **Real Origin → Destination Routes**: Enriched live flights and search results with true route pairs (e.g., `6E508 / IGO508` displays **`BLR → RDP · Bangalore → Durgapur`**) right on the curved globe hero, flight cards, search suggestions, and pinned Live Alerts.
+- **Arrivals / Departures / Overflight Tagging**: Automatically tags every live flight relative to your detected airport (**`TO MAA`**, **`FROM MAA`**, or **`OVERFLIGHT`**), tightens the default scan radius to **95 NM** to cut down distant overflights, and adds an **All Nearby / [Airport] Only** toggle so you can focus strictly on flights serving your local airport.
+- **Search by Route**: Flight search now matches origin and destination airport codes and city names in addition to IATA/ICAO callsigns, airlines, and aircraft.
+
+## v2.6.0 (2026-12-24)
+- **Standalone WorldPulse Branding & Video Removal**: Removed the background video, Settings reel showcase, and all Skyscanner / third-party labels or links from the app UI so WorldPulse presents purely as its own standalone radar.
+- **In Air / Arrived / Scheduled Statuses + Cargo Tagging**: Upgraded the flight radar tabs to **All**, **In Air**, **Arrived**, and **Scheduled** with live status counts and clear **CARGO** badges on freighter flights (such as `UPS962`, which passenger terminal boards omit).
+- **Upgraded Flight Search**: Added a dedicated **Search / Enter** button and keyboard Search action, live dropdown suggestions beneath the search bar, automatic **IATA ↔ ICAO** flight code matching (e.g. `AS1463` matches `ASA1463`, `6E214` matches `IGO214`), worldwide live flight lookup, and a clear **"not found or not available"** message when no match exists.
+
+## v2.5.0 (2026-12-24)
+- **Real-Time Live Flight Radar (Keyless ADS-B)**: Replaced the static hardcoded flight list with genuine live aircraft telemetry around your GPS coordinates via `api.adsb.lol` (with `api.adsb.one` fallback) — displaying real callsigns, airlines, aircraft types, altitudes, ground speeds, headings, distances, and live flight phases (**Climbing / On Ground / Approaching / Airborne**). Never shows mock flights as live when offline.
+- **25+ Airport GPS Matching**: Automatically locks onto the nearest major Indian or global airport based on live coordinates (Chennai `MAA`, Bengaluru `BLR`, Hyderabad `HYD`, Mumbai `BOM`, Delhi `DEL`, Kochi, Coimbatore, Trichy, Madurai, Pune, Goa, Singapore, Dubai, London, and more).
+- **Fixed Search Button**: Search bar now opens right beneath the radar hero, scrolls immediately into view, auto-focuses the keyboard, adds a Clear/Close button, and filters live traffic by callsign, airline, aircraft, registration, or phase.
+- **Skyscanner Live Board Integration**: Added a one-tap **Skyscanner Live Board** card that opens the exact official arrivals/departures page for your detected airport in the browser for gate, terminal, and scheduled departure details.
+
+## v2.4.1 (2026-12-24)
+- **Bundled Edited Motion Reel**: Found your uploaded video, created `app/src/main/res/raw/`, and optimized it into a compact **747 KB** `worldpulse_bg.mp4` (cropped margins, 2.2× timelapse ~22.8s, 30 fps, muted, H.264 `+faststart`, smooth fade-in/out).
+- **WorldPulse Motion Showcase**: Embedded the looping reel directly inside **Settings & Themes** and added a **▶ Motion Reel** toggle button on the **Your flight today** card on Flights, while keeping full-bleed theme wallpapers sharp behind the app.
+
+## v2.4.0 (2026-12-24)
+- **Full-Bleed Theme Wallpapers**: Added custom high-resolution portrait wallpapers behind the entire app for every theme pack — including **911 GT3 R Carbon**, **Monza Rosso**, **Midnight GT**, **Hero Skyline**, and **Anime Twilight Sky** — visible right through the translucent liquid glass cards.
+- **Settings & Themes**: Moved **Theme & Wallpaper** to the top of Settings with a live wallpaper preview card, **Follow Phone / Light / Dark** selector, category chips, and a **Video Backdrop** status indicator.
+- **Translucent Flights Hero**: Made the Flights arc hero and summary sheet deeply translucent on wallpaper themes so the selected supercar, hero, or anime background shines directly behind the flight route.
+- **Looping Video Backdrop Support**: Added a zero-dependency looping `TextureView` video player that activates automatically as soon as `worldpulse_bg.mp4` is placed in `app/src/main/res/raw/`.
+
+## v2.3.0 (2026-12-24)
+- **World Time**: Automatically hides any country whose time zone ID or current UTC offset matches the detected local time zone from the **Other Countries** list.
+- **Appearance & Theme Packs**: Added **Follow Phone / Light / Dark** appearance selector plus 14 original theme packs across **Glass**, **Heroes**, **Anime**, and **Hypercars** categories (inspired by iconic hero, anime, and hypercar palettes) accessible from the header settings button.
+- **Living Fluid Glass (Flights)**: Upgraded every card and surface on the Flights screen with deeper translucency, flowing specular shimmer, and responsive spring-press touch feedback.
+- **Live Alerts / Live Updates**: Added a **Pin Live** flight tracker backed by Android 16+ promoted ongoing `ProgressStyle` notifications (with ongoing progress notification fallback on older Android versions) and an **Unpin** action.
+
 ## v2.2.1 (2026-12-24)
 - Replaced **all 16 themed launcher alias icons** (`mipmap-anydpi-v26/ic_launcher_theme_*.xml` and `mipmap-xhdpi/ic_launcher_theme_*.png`) plus default adaptive and legacy PNG icons (`mdpi`–`xxxhdpi`) with the new text-free **WorldPulse** globe & jet logo on seamless `#040A16` obsidian background.
 - Synced the splash screen badge and **App Update** circle hero logo directly to the new WorldPulse app icon.

@@ -40,6 +40,7 @@ class QuickPocketRepository(
     val activeGroupIdFlow: Flow<Long> = preferences.activeGroupIdFlow
     val groupMembersFlow: Flow<List<String>> = preferences.groupMembersFlow
     val appThemeFlow: Flow<String> = preferences.appThemeFlow
+    val appearanceModeFlow: Flow<String> = preferences.appearanceModeFlow
     val secretUnlockedFlow: Flow<Boolean> = preferences.secretUnlockedFlow
     val monthEndAutoEnabledFlow: Flow<Boolean> = preferences.monthEndAutoEnabledFlow
 
@@ -368,6 +369,7 @@ class QuickPocketRepository(
     suspend fun setLanguages(source: String, target: String) = preferences.setLanguages(source, target)
     suspend fun setGroupMembers(members: List<String>) = preferences.setGroupMembers(members)
     suspend fun setAppTheme(themeId: String) = preferences.setAppTheme(themeId)
+    suspend fun setAppearanceMode(modeId: String) = preferences.setAppearanceMode(modeId)
     suspend fun unlockSecretTheme() = preferences.unlockSecretTheme()
     suspend fun setMonthEndAutoEnabled(enabled: Boolean) = preferences.setMonthEndAutoEnabled(enabled)
 

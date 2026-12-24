@@ -33,6 +33,7 @@ class CurrencyPreferences(private val context: Context) {
         val ACTIVE_GROUP_ID = longPreferencesKey("active_group_id")
         val GROUP_MEMBERS = stringPreferencesKey("group_members_csv")
         val APP_THEME = stringPreferencesKey("app_theme_id")
+        val APPEARANCE_MODE = stringPreferencesKey("appearance_mode_id")
         val SECRET_UNLOCKED = booleanPreferencesKey("secret_theme_unlocked")
         val MONTH_END_AUTO_ENABLED = booleanPreferencesKey("month_end_auto_enabled")
     }
@@ -68,6 +69,10 @@ class CurrencyPreferences(private val context: Context) {
 
     val appThemeFlow: Flow<String> = context.quickPocketDataStore.data.map { prefs ->
         prefs[Keys.APP_THEME] ?: "sapphire"
+    }
+
+    val appearanceModeFlow: Flow<String> = context.quickPocketDataStore.data.map { prefs ->
+        prefs[Keys.APPEARANCE_MODE] ?: "system"
     }
 
     val secretUnlockedFlow: Flow<Boolean> = context.quickPocketDataStore.data.map { prefs ->
@@ -117,6 +122,10 @@ class CurrencyPreferences(private val context: Context) {
 
     suspend fun setAppTheme(themeId: String) {
         context.quickPocketDataStore.edit { it[Keys.APP_THEME] = themeId }
+    }
+
+    suspend fun setAppearanceMode(modeId: String) {
+        context.quickPocketDataStore.edit { it[Keys.APPEARANCE_MODE] = modeId }
     }
 
     suspend fun unlockSecretTheme() {

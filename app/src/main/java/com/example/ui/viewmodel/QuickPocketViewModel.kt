@@ -28,6 +28,7 @@ import com.example.ui.components.BrandLogoModel
 import com.example.ui.components.TanglishEasterEggs
 import com.example.ui.screens.AppUpdateStage
 import com.example.ui.theme.AppThemeOption
+import com.example.ui.theme.AppearanceMode
 import com.example.update.AppUpdateNotifier
 import com.example.widget.QuickPocketWidget
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +89,7 @@ data class QuickPocketUiState(
     val isCreateGroupDialogVisible: Boolean = false,
     val isJoinGroupDialogVisible: Boolean = false,
     val selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
+    val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
     val selectedLogoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     val isSecretThemeUnlocked: Boolean = false,
     val logoTapCount: Int = 0,
@@ -293,14 +295,20 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             combine(
                 repository.appThemeFlow,
+                repository.appearanceModeFlow,
                 repository.secretUnlockedFlow,
                 repository.monthEndAutoEnabledFlow
-            ) { themeId, unlocked, monthEndEnabled ->
-                Triple(themeId, unlocked, monthEndEnabled)
-            }.collect { (themeId, unlocked, monthEndEnabled) ->
+            ) { themeId, modeId, unlocked, monthEndEnabled ->
+                listOf(themeId, modeId, unlocked, monthEndEnabled)
+            }.collect { values ->
+                val themeId = values[0] as String
+                val modeId = values[1] as String
+                val unlocked = values[2] as Boolean
+                val monthEndEnabled = values[3] as Boolean
                 _uiState.update {
                     it.copy(
                         selectedTheme = AppThemeOption.fromId(themeId),
+                        appearanceMode = AppearanceMode.fromId(modeId),
                         isSecretThemeUnlocked = unlocked,
                         monthEndAutoEnabled = monthEndEnabled,
                         nextMonthEndLabel = MonthEndReportScheduler.formatNextTriggerLabel()
@@ -318,6 +326,12 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     fun selectTheme(option: AppThemeOption) {
         viewModelScope.launch {
             repository.setAppTheme(option.id)
+        }
+    }
+
+    fun selectAppearanceMode(mode: AppearanceMode) {
+        viewModelScope.launch {
+            repository.setAppearanceMode(mode.id)
         }
     }
 

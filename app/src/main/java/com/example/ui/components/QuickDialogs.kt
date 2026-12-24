@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -44,7 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -194,6 +200,7 @@ fun CurrencySettingsDialog(
     foreignCurrency: String,
     rateSnapshot: RateSnapshot,
     selectedTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
+    appearanceMode: com.example.ui.theme.AppearanceMode = com.example.ui.theme.AppearanceMode.SYSTEM,
     secretUnlocked: Boolean = false,
     groupsCount: Int = 1,
     totalExpensesCount: Int = 0,
@@ -203,11 +210,14 @@ fun CurrencySettingsDialog(
     onSelectHome: (String) -> Unit,
     onSelectForeign: (String) -> Unit,
     onSelectTheme: (AppThemeOption) -> Unit = {},
+    onSelectAppearanceMode: (com.example.ui.theme.AppearanceMode) -> Unit = {},
     onCheckUpdates: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var pickHome by remember { mutableStateOf(false) }
     var pickForeign by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf(selectedTheme.category) }
+    val dialogContext = androidx.compose.ui.platform.LocalContext.current
 
     if (pickHome) {
         CurrencyPickerDialog(
@@ -240,7 +250,7 @@ fun CurrencySettingsDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Settings & Guide", style = MaterialTheme.typography.titleLarge)
+                Text("Settings & Themes", style = MaterialTheme.typography.titleLarge)
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.primaryContainer
@@ -262,7 +272,216 @@ fun CurrencySettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // App Identity & Updates
+                // Theme & Wallpaper section right at the top of Settings
+                val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
+                val previewLight = when (appearanceMode) {
+                    com.example.ui.theme.AppearanceMode.SYSTEM -> !isSystemDark
+                    com.example.ui.theme.AppearanceMode.LIGHT -> true
+                    com.example.ui.theme.AppearanceMode.DARK -> false
+                }
+                val previewWallpaperRes = remember(selectedTheme, previewLight) {
+                    themeBackdropDrawableRes(selectedTheme, previewLight)
+                }
+
+                Text(
+                    text = "Theme & Wallpaper",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                // Live wallpaper preview card so users instantly see the backend wallpaper!
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(
+                            width = 1.dp,
+                            color = selectedTheme.swatchPrimary.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(18.dp)
+                        )
+                        .testTag("settings_wallpaper_preview")
+                ) {
+                    Image(
+                        painter = painterResource(id = previewWallpaperRes),
+                        contentDescription = "Active wallpaper for ${selectedTheme.displayName}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(112.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(112.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.72f)
+                                    )
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column {
+                            Text(
+                                text = selectedTheme.displayName,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                            Text(
+                                text = selectedTheme.subtitle,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = Color.White.copy(alpha = 0.80f)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = selectedTheme.swatchPrimary.copy(alpha = 0.28f),
+                            modifier = Modifier.border(
+                                0.75.dp,
+                                selectedTheme.swatchPrimary,
+                                RoundedCornerShape(percent = 50)
+                            )
+                        ) {
+                            Text(
+                                text = "ACTIVE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                ),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Default Appearance Mode: Follow Phone / Light / Dark
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.theme.AppearanceMode.entries.forEach { mode ->
+                        val active = appearanceMode == mode
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(percent = 50))
+                                .clickable { onSelectAppearanceMode(mode) }
+                                .testTag("appearance_mode_${mode.id}")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Theme Pack Categories (Glass / Heroes / Anime / Hypercars)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.theme.ThemePackCategory.entries.forEach { cat ->
+                        val catActive = selectedCategory == cat
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (catActive) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(percent = 50))
+                                .clickable { selectedCategory = cat }
+                                .testTag("theme_category_${cat.name.lowercase()}")
+                        ) {
+                            Text(
+                                text = cat.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (catActive) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (catActive) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+                val categoryThemes = availableThemes.filter { it.category == selectedCategory }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    categoryThemes.forEach { option ->
+                        val active = option == selectedTheme
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(percent = 50))
+                                .border(
+                                    width = if (active) 1.4.dp else 0.dp,
+                                    color = if (active) option.swatchPrimary else Color.Transparent,
+                                    shape = RoundedCornerShape(percent = 50)
+                                )
+                                .clickable { onSelectTheme(option) }
+                                .testTag("theme_option_${option.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(11.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(option.swatchPrimary, option.swatchSecondary)
+                                            )
+                                        )
+                                )
+                                Text(
+                                    text = option.displayName,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // App Identity, Live Alerts & Updates
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
@@ -273,19 +492,18 @@ fun CurrencySettingsDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "PayPannu v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            text = "WorldPulse v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Galaxy: ${selectedTheme.displayName} · $groupsCount group${if (groupsCount == 1) "" else "s"} · $totalExpensesCount expense${if (totalExpensesCount == 1) "" else "s"}",
+                            text = if (com.example.update.FlightLiveAlertNotifier.supportsNativeLiveUpdates()) {
+                                "Live Alerts: Supported on this Android version (tap Pin Live on any flight)."
+                            } else {
+                                "Live Alerts: Ongoing flight notification fallback active on this Android version."
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "Updates check GitHub Releases on launch, every 12h, and after reboot.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.primary
                         )
                         OutlinedButton(
                             onClick = onCheckUpdates,
@@ -308,6 +526,8 @@ fun CurrencySettingsDialog(
                         }
                     }
                 }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // Currencies & FX Cache
                 Text(
@@ -364,93 +584,19 @@ fun CurrencySettingsDialog(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                // Local Group Galaxy Themes Gallery
-                Text(
-                    text = "Neighboring Galaxies (${availableThemes.size})",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Tap the logo once to cycle silently through galaxies. Every 3rd tap reveals a pure-Tanglish line inline.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    availableThemes.forEach { option ->
-                        val active = option == selectedTheme
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (active) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
-                                .border(
-                                    width = if (active) 1.25.dp else 0.dp,
-                                    color = if (active) option.swatchPrimary else MaterialTheme.colorScheme.surface,
-                                    shape = RoundedCornerShape(percent = 50)
-                                )
-                                .clickable { onSelectTheme(option) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(option.swatchPrimary)
-                                )
-                                Text(
-                                    text = option.displayName,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                // Month-End Report Guide
-                Text(
-                    text = "Month-End Auto Report",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Status: ${if (monthEndAutoEnabled) "Active ($nextMonthEndLabel)" else "Paused"}\n" +
-                        "Who receives it: On the last day at 11:59 PM, PDF & Excel statements are generated for all shared groups and a notification pops up on your phone. It does not auto-send silently—tap the notification to email registered members or message each person on WhatsApp.\n" +
-                        "How to add people: Open a shared group → Settlement icon (top right) → Add Member (Name, Email & WhatsApp), or share the Join Group link.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
-                )
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
                 // Features at a Glance
                 Text(
-                    text = "Features at a Glance",
+                    text = "WorldPulse Features",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
                 val features = listOf(
-                    "Groups & smart minimum-transfer splits (Personal + Shared)",
-                    "Shareable Join Group links & offline QR codes",
+                    "Live Flights radar with GPS airport detection & Pin Live alerts",
+                    "World Time converter with automatic local timezone detection",
                     "Live & offline currency converter (13 currencies)",
-                    "On-device translator (${LanguageOption.supported.size} languages incl. Thai, Hindi & Tamil voices)",
-                    "Camera & Photo Picker receipt/menu scanner (unbundled OCR)",
-                    "PDF & Excel statements + month-end 11:59 PM scheduler",
-                    "Full-screen System Upgrade updater & home-screen widget"
+                    "On-device translator (${LanguageOption.supported.size} languages with voice)",
+                    "Camera & Photo Picker text/menu scanner (unbundled OCR)",
+                    "Full-bleed theme wallpapers (Glass, Heroes, Anime & Hypercars)"
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     features.forEach { item ->
@@ -464,17 +610,11 @@ fun CurrencySettingsDialog(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                // Privacy & Storage
                 Text(
-                    text = "Privacy & Storage",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "100% offline-first local storage (Room DB & DataStore). No ads, no tracking, and no cloud account required. Translation packs and OCR download on demand only when needed to keep the app compact.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Original wallpaper art & palettes inspired by cinema heroes, anime skies, and GT3/hyper sports cars. Offline-first local storage with no ads or tracking.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
+                    lineHeight = 16.sp
                 )
             }
         },

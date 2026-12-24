@@ -17,7 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,17 +60,18 @@ enum class BrandLogoModel {
 @Composable
 fun BrandHeaderBar(
     themeOption: AppThemeOption,
+    isLight: Boolean = themeOption.isLight,
     tapCountHint: Int = 0,
     tapTarget: Int = 3,
     secretUnlocked: Boolean = false,
     onLogoTap: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     easterEggMessage: String? = null,
     logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val glassShape = RoundedCornerShape(percent = 50)
-    val isLight = themeOption.isLight
 
     Box(
         modifier = modifier
@@ -190,22 +193,18 @@ fun BrandHeaderBar(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = if (isLight) {
-                        Color.Black.copy(alpha = 0.06f)
-                    } else {
-                        Color.White.copy(alpha = 0.10f)
-                    }
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenSettings()
+                    },
+                    modifier = Modifier.testTag("header_settings_button")
                 ) {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Theme & app settings",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
