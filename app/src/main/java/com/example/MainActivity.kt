@@ -280,6 +280,7 @@ private fun QuickPocketApp(
                             onPickRandomTheme = viewModel::pickRandomTheme,
                             onSelectAppearanceMode = viewModel::selectAppearanceMode,
                             onCheckUpdates = viewModel::checkForUpdatesManually,
+                            onOpenUpdateInfo = viewModel::openUpdateInfoScreen,
                             onRefreshRates = viewModel::manualRefreshRates
                         )
                     }

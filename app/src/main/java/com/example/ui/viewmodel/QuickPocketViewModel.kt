@@ -453,6 +453,9 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val state = _uiState.value
         val release = state.availableRelease ?: return
         when (val stage = state.updateStage) {
+            is AppUpdateStage.ReleasePreview -> {
+                checkForUpdatesManually()
+            }
             is AppUpdateStage.Ready, is AppUpdateStage.Error -> {
                 startDownloadAndInstall(release)
             }
@@ -569,6 +572,35 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                     }
                 }
             }
+        }
+    }
+
+    fun openUpdateInfoScreen() {
+        val existingRelease = _uiState.value.availableRelease
+        val infoRelease = existingRelease ?: AppUpdateNotifier.ReleaseInfo(
+            tagName = "v${com.example.BuildConfig.VERSION_NAME}",
+            htmlUrl = "https://github.com/kishore1101981/WorldPulse/releases",
+            downloadUrl = "https://github.com/kishore1101981/WorldPulse/releases",
+            notes = "Around-the-world flight update animation, live terrain radar tracking, and themeable Settings.",
+            changelogItems = listOf(
+                "Replaced rotating rings on the App Update screen with an interactive around-the-world flight animation.",
+                "Live Terrain, Street & Hybrid flight radar with departure/arrival times & aircraft details.",
+                "Glass, Cars & Anime themes with randomizer, pull-to-refresh, and unified Settings hub."
+            ),
+            isDirectApk = false
+        )
+        _uiState.update { state ->
+            state.copy(
+                availableRelease = infoRelease,
+                updateStage = if (existingRelease != null &&
+                    AppUpdateNotifier.isNewerVersion(existingRelease.tagName, com.example.BuildConfig.VERSION_NAME)
+                ) {
+                    if (state.updateStage is AppUpdateStage.ReleasePreview) AppUpdateStage.Ready else state.updateStage
+                } else {
+                    AppUpdateStage.ReleasePreview
+                },
+                isUpdateScreenVisible = true
+            )
         }
     }
 

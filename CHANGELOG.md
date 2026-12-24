@@ -2,6 +2,10 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v2.9.2 (2026-12-24)
+- Replaced the rotating circle rings on the **App Update** screen with an interactive **around-the-world flight animation** featuring a 3D rotating Earth, continents, international airport hubs (`SFO → JFK → LHR → DXB → BLR → SIN → HND`), great-circle contrails, and a banking jet aircraft (plus automatic `res/raw/world_flight_update` video playback support).
+- Added a **View App Update Screen & Notes** button in **Settings** so you can view the App Update page and release notes anytime.
+
 ## v2.9.1 (2026-12-24)
 - Switched live flight radar default map to **Terrain** with layer switching (`Terrain`, `Street`, `Hybrid`), green-to-white origin-to-destination tracks, IATA airport badges, heading-rotated jet silhouette, and metric/imperial scale bar.
 - Added mandatory **Departure Times** (Gate Departure & Takeoff), **Arrival Times** (Landing & Gate Arrival), and **Aircraft Details & Flight Data** cards plus expanded **250 NM** international radar coverage and **Intl** tab filter.

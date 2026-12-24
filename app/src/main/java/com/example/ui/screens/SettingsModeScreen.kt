@@ -99,6 +99,7 @@ fun SettingsModeScreen(
     onPickRandomTheme: () -> Unit,
     onSelectAppearanceMode: (AppearanceMode) -> Unit,
     onCheckUpdates: () -> Unit,
+    onOpenUpdateInfo: () -> Unit,
     onRefreshRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -532,6 +533,23 @@ fun SettingsModeScreen(
                     } else {
                         Text("Check for New Update")
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenUpdateInfo,
+                    shape = RoundedCornerShape(percent = 50),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("settings_view_update_info_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Flight,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("View App Update Screen & Notes")
                 }
             }
         }

@@ -1,13 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,22 +37,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,11 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.example.ui.components.WorldFlightAnimationHero
 import com.example.ui.theme.AppThemeOption
 import com.example.update.AppUpdateNotifier
 import java.io.File
 
 sealed interface AppUpdateStage {
+    data object ReleasePreview : AppUpdateStage
     data object Ready : AppUpdateStage
     data class Downloading(
         val downloadedBytes: Long,
@@ -86,7 +72,7 @@ sealed interface AppUpdateStage {
 }
 
 /**
- * Full-screen in-app update experience with animated concentric orbital rings,
+ * Full-screen in-app update experience with an around-the-world live flight globe animation,
  * live 3-step Ready -> Download -> Install progress, metadata pills, and release notes.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -114,6 +100,7 @@ fun AppUpdateScreen(
     val accent = themeOption.logoAccentColor
     val accentSecondary = themeOption.swatchSecondary
     val statusDotColor = when (stage) {
+        is AppUpdateStage.ReleasePreview -> Color(0xFF10B981)
         is AppUpdateStage.Ready -> Color(0xFF4F8CFF)
         is AppUpdateStage.Downloading -> Color(0xFF38F2C6)
         is AppUpdateStage.PermissionRequired -> Color(0xFFFFB020)
@@ -122,6 +109,7 @@ fun AppUpdateScreen(
     }
 
     val statusLabel = when (stage) {
+        is AppUpdateStage.ReleasePreview -> "CURRENT RELEASE"
         is AppUpdateStage.Ready -> "APP UPDATE"
         is AppUpdateStage.Downloading -> "DOWNLOADING UPDATE"
         is AppUpdateStage.PermissionRequired -> "PERMISSION NEEDED"
@@ -130,6 +118,7 @@ fun AppUpdateScreen(
     }
 
     val headline = when (stage) {
+        is AppUpdateStage.ReleasePreview -> "You're up to date"
         is AppUpdateStage.Ready -> "Update ready"
         is AppUpdateStage.Downloading -> "Downloading update…"
         is AppUpdateStage.PermissionRequired -> "Allow app installs"
@@ -138,6 +127,8 @@ fun AppUpdateScreen(
     }
 
     val subtitle = when (stage) {
+        is AppUpdateStage.ReleasePreview ->
+            "WorldPulse v${BuildConfig.VERSION_NAME} is active with global flight tracking, world time, FX rates, and offline tools."
         is AppUpdateStage.Ready ->
             "A newer version is ready to install over your current app with your settings and preferences intact."
         is AppUpdateStage.Downloading -> {
@@ -155,12 +146,14 @@ fun AppUpdateScreen(
     }
 
     val activeStep = when (stage) {
+        is AppUpdateStage.ReleasePreview -> 4
         is AppUpdateStage.Ready, is AppUpdateStage.Error -> 1
         is AppUpdateStage.Downloading -> 2
         is AppUpdateStage.PermissionRequired, is AppUpdateStage.ReadyToInstall -> 3
     }
 
     val primaryButtonLabel = when (stage) {
+        is AppUpdateStage.ReleasePreview -> "Check GitHub for newer build"
         is AppUpdateStage.Ready -> "Update now"
         is AppUpdateStage.Downloading -> {
             if (stage.totalBytes > 0L) "Downloading… ${(stage.progress * 100).toInt()}%"
@@ -289,15 +282,21 @@ fun AppUpdateScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Animated concentric multicolor orbital rings around circular WorldPulse emblem
-                OrbitalLogoHero(
+                // Animated around-the-world flight globe & jet animation
+                WorldFlightAnimationHero(
                     accentStart = accent,
                     accentEnd = accentSecondary,
                     isDownloading = stage is AppUpdateStage.Downloading,
-                    modifier = Modifier.size(210.dp)
+                    downloadProgress = (stage as? AppUpdateStage.Downloading)?.progress ?: 0f,
+                    statusBadgeLabel = when (stage) {
+                        is AppUpdateStage.ReleasePreview -> "INSTALLED"
+                        is AppUpdateStage.Downloading -> "IN TRANSIT"
+                        is AppUpdateStage.ReadyToInstall -> "READY"
+                        else -> "WORLD FLIGHT"
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
                     text = headline,
@@ -332,19 +331,33 @@ fun AppUpdateScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     UpdateMetaChip(
-                        text = "Current: v${BuildConfig.VERSION_NAME}",
-                        highlighted = false,
-                        containerColor = subtleSurface,
-                        borderColor = borderColor,
-                        contentColor = secondaryText
+                        text = if (stage is AppUpdateStage.ReleasePreview) {
+                            "Installed: v${BuildConfig.VERSION_NAME}"
+                        } else {
+                            "Current: v${BuildConfig.VERSION_NAME}"
+                        },
+                        highlighted = stage is AppUpdateStage.ReleasePreview,
+                        containerColor = if (stage is AppUpdateStage.ReleasePreview) {
+                            if (isDark) Color.White else MaterialTheme.colorScheme.primary
+                        } else {
+                            subtleSurface
+                        },
+                        borderColor = if (stage is AppUpdateStage.ReleasePreview) Color.Transparent else borderColor,
+                        contentColor = if (stage is AppUpdateStage.ReleasePreview) {
+                            if (isDark) Color(0xFF0A0C12) else MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            secondaryText
+                        }
                     )
-                    UpdateMetaChip(
-                        text = "New: ${release.tagName}",
-                        highlighted = true,
-                        containerColor = if (isDark) Color.White else MaterialTheme.colorScheme.primary,
-                        borderColor = Color.Transparent,
-                        contentColor = if (isDark) Color(0xFF0A0C12) else MaterialTheme.colorScheme.onPrimary
-                    )
+                    if (stage !is AppUpdateStage.ReleasePreview) {
+                        UpdateMetaChip(
+                            text = "New: ${release.tagName}",
+                            highlighted = true,
+                            containerColor = if (isDark) Color.White else MaterialTheme.colorScheme.primary,
+                            borderColor = Color.Transparent,
+                            contentColor = if (isDark) Color(0xFF0A0C12) else MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
                     val sizeLabel = AppUpdateNotifier.formatMegabytes(release.assetSizeBytes)
                     if (sizeLabel.isNotEmpty()) {
                         UpdateMetaChip(
@@ -500,7 +513,11 @@ fun AppUpdateScreen(
                             .testTag("update_not_now_button")
                     ) {
                         Text(
-                            text = if (stage is AppUpdateStage.Downloading) "Hide" else "Not now",
+                            text = when (stage) {
+                                is AppUpdateStage.Downloading -> "Hide"
+                                is AppUpdateStage.ReleasePreview -> "Close"
+                                else -> "Not now"
+                            },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = primaryText.copy(alpha = 0.85f)
                         )
@@ -512,141 +529,13 @@ fun AppUpdateScreen(
                             .testTag("update_browser_button")
                     ) {
                         Text(
-                            text = "Download in browser",
+                            text = if (stage is AppUpdateStage.ReleasePreview) "View releases" else "Download in browser",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = primaryText.copy(alpha = 0.85f)
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun OrbitalLogoHero(
-    accentStart: Color,
-    accentEnd: Color,
-    isDownloading: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val transition = rememberInfiniteTransition(label = "update_orbit")
-    val outerAngle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isDownloading) 3800 else 11000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "outer_orbit"
-    )
-    val midAngle by transition.animateFloat(
-        initialValue = 360f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isDownloading) 2900 else 8500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "mid_orbit"
-    )
-    val innerAngle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isDownloading) 2200 else 6500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "inner_orbit"
-    )
-
-    val ringColors = listOf(
-        Color(0xFF22D3EE),
-        Color(0xFF10B981),
-        Color(0xFFA78BFA),
-        Color(0xFFFF6B81),
-        Color(0xFFF59E0B)
-    )
-
-    Box(
-        modifier = modifier.semantics {
-            contentDescription = "WorldPulse update animation"
-        },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeW = 4.5.dp.toPx()
-            val center = Offset(size.width / 2f, size.height / 2f)
-
-            fun drawRing(radiusFactor: Float, angle: Float, c1: Color, c2: Color, c3: Color) {
-                val r = (size.minDimension / 2f) * radiusFactor
-                val topLeft = Offset(center.x - r, center.y - r)
-                val arcSize = Size(r * 2f, r * 2f)
-                // Track
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.06f),
-                    radius = r,
-                    center = center,
-                    style = Stroke(width = strokeW)
-                )
-                rotate(degrees = angle, pivot = center) {
-                    drawArc(
-                        color = c1,
-                        startAngle = -70f,
-                        sweepAngle = 115f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = c2,
-                        startAngle = 70f,
-                        sweepAngle = 95f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = c3,
-                        startAngle = 195f,
-                        sweepAngle = 75f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                    )
-                }
-            }
-
-            drawRing(0.95f, outerAngle, ringColors[1], ringColors[0], ringColors[4])
-            drawRing(0.82f, midAngle, ringColors[4], ringColors[3], ringColors[2])
-            drawRing(0.69f, innerAngle, ringColors[0], ringColors[2], ringColors[1])
-        }
-
-        // Center circular WorldPulse app icon matching the launcher logo
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF040A16))
-                .border(
-                    width = 1.5.dp,
-                    brush = Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.48f), accentStart.copy(alpha = 0.72f))
-                    ),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_worldpulse_logo_1798104223036),
-                contentDescription = "WorldPulse app icon",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-            )
         }
     }
 }
