@@ -12,7 +12,7 @@ enum class AppMode(val routeKey: String) {
     TIME("time"),
     CONVERT("convert"),
     TRANSLATE("translate"),
-    SCAN("scan");
+    SETTINGS("settings");
 
     companion object {
         fun fromKey(key: String?): AppMode =

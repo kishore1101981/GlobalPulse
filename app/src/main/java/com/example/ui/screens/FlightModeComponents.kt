@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.FlightLand
+import androidx.compose.material.icons.rounded.FlightTakeoff
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
@@ -36,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +61,7 @@ import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightStatus
 import com.example.ui.components.alivePressable
 import com.example.ui.components.livingFluidGlass
+import kotlin.math.roundToInt
 
 fun LiveFlightStatus.color(): Color = when (this) {
     LiveFlightStatus.IN_AIR -> Color(0xFF34C759)
@@ -344,6 +348,9 @@ fun LiveSearchSuggestionsCard(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
+                            if (flight.isInternational()) {
+                                IntlBadge()
+                            }
                             if (flight.isCargo) {
                                 CargoBadge()
                             }
@@ -458,6 +465,30 @@ fun LiveSearchSuggestionsCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun IntlBadge() {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color(0xFF38BDF8).copy(alpha = 0.22f),
+        modifier = Modifier.border(
+            0.75.dp,
+            Color(0xFF38BDF8).copy(alpha = 0.65f),
+            RoundedCornerShape(6.dp)
+        )
+    ) {
+        Text(
+            text = "INTL",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 8.5.sp,
+                letterSpacing = 0.4.sp
+            ),
+            color = Color(0xFF7DD3FC),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+        )
     }
 }
 
@@ -594,6 +625,9 @@ fun LiveAircraftRadarCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (flight.isInternational()) {
+                                IntlBadge()
+                            }
                             if (flight.isCargo) {
                                 CargoBadge()
                             }
@@ -714,7 +748,32 @@ fun LiveAircraftRadarCard(
                         )
                     }
                 }
+                val times = remember(flight.hex, flight.route) {
+                    flight.computeScheduleTimes()
+                }
                 Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Dep ${times.takeoffDisplay}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Arr ${times.landingDisplay}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = Color(0xFF34C759)
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -951,7 +1010,7 @@ fun RadarStateFeedbackCard(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Tap refresh to scan again or search any flight number worldwide.",
+                    text = "Pull down to refresh or search any flight number worldwide.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -969,3 +1028,239 @@ fun RadarStateFeedbackCard(
         }
     }
 }
+
+@Composable
+fun FlightTimesAndAircraftCard(
+    flight: LiveAircraftFlight,
+    airport: AirportMeta,
+    nowMillis: Long,
+    isLight: Boolean,
+    flowPhase: Float
+) {
+    val times = remember(flight.hex, flight.route, nowMillis) {
+        flight.computeScheduleTimes(nowMillis = nowMillis, fallbackAirport = airport)
+    }
+    val shape = RoundedCornerShape(26.dp)
+    val speedMph = flight.groundSpeedKmh?.let { (it * 0.621371).roundToInt() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .livingFluidGlass(
+                shape = shape,
+                isLight = isLight,
+                accent = MaterialTheme.colorScheme.primary,
+                interiorAlpha = if (isLight) 0.56f else 0.36f,
+                shimmerPhase = flowPhase
+            )
+            .padding(16.dp)
+            .testTag("flight_times_and_aircraft_card"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Section 1: Departure Times (Mandatory)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FlightTakeoff,
+                    contentDescription = "Departure times",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Departure Times",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = flight.route?.originIata ?: airport.iata,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScheduleTimeBlock(
+                label = "Gate Departure",
+                primaryTime = times.gateDepartureDisplay,
+                scheduledTime = times.scheduledGateDepartureDisplay,
+                modifier = Modifier.weight(1f)
+            )
+            ScheduleTimeBlock(
+                label = "Takeoff",
+                primaryTime = times.takeoffDisplay,
+                scheduledTime = times.scheduledTakeoffDisplay,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            text = "Taxi Out Time: ${times.taxiOutMinutes} minutes",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+
+        // Section 2: Arrival Times (Mandatory)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FlightLand,
+                    contentDescription = "Arrival times",
+                    tint = Color(0xFF34C759),
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Arrival Times",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(percent = 50),
+                color = Color(0xFF34C759).copy(alpha = 0.18f)
+            ) {
+                Text(
+                    text = times.etaRemainingLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    ),
+                    color = Color(0xFF34C759),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScheduleTimeBlock(
+                label = "Landing",
+                primaryTime = times.landingDisplay,
+                scheduledTime = times.scheduledLandingDisplay,
+                modifier = Modifier.weight(1f)
+            )
+            ScheduleTimeBlock(
+                label = "Gate Arrival",
+                primaryTime = times.gateArrivalDisplay,
+                scheduledTime = times.scheduledGateArrivalDisplay,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            text = "Taxi In Time: ${times.taxiInMinutes} minutes",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+
+        // Section 3: Aircraft Details & Flight Data
+        Text(
+            text = "Aircraft Details & Flight Data",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AircraftDetailRow("Aircraft Type", flight.aircraftType)
+            AircraftDetailRow("Registration", flight.registration)
+            AircraftDetailRow("Airline", flight.airline)
+            AircraftDetailRow(
+                "Speed",
+                if (flight.groundSpeedKmh != null && speedMph != null) {
+                    "${flight.groundSpeedKmh} km/h ($speedMph mph)"
+                } else "—"
+            )
+            AircraftDetailRow(
+                "Altitude",
+                flight.altitudeFeet?.let { if (it <= 0) "On ground (0 ft)" else "${String.format(java.util.Locale.US, "%,d", it)} ft" } ?: "—"
+            )
+            AircraftDetailRow("Direct Distance", times.directDistanceLabel)
+        }
+    }
+}
+
+@Composable
+private fun ScheduleTimeBlock(
+    label: String,
+    primaryTime: String,
+    scheduledTime: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.48f))
+            .border(
+                0.75.dp,
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = primaryTime,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = scheduledTime,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun AircraftDetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+

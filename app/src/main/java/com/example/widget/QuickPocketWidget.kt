@@ -171,12 +171,12 @@ private fun QuickPocketWidgetContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             WidgetModePill(
-                label = "Scan",
+                label = "Flights",
                 cardColor = cardColor,
                 textColor = mintColor,
                 modifier = GlanceModifier
                     .defaultWeight()
-                    .clickable(actionStartActivity(deepLinkIntent(context, "scan")))
+                    .clickable(actionStartActivity(deepLinkIntent(context, "flights")))
             )
             Spacer(modifier = GlanceModifier.width(6.dp))
             WidgetModePill(

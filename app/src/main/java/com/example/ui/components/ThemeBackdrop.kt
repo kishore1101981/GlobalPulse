@@ -45,26 +45,21 @@ fun themeBackdropDrawableRes(
         return R.drawable.img_aurora_frost_1798103779410
     }
     return when (themeOption) {
-        // Hypercar photographic wallpapers
+        // Car photographic wallpapers
         AppThemeOption.CARBON_APEX -> R.drawable.img_bg_gt3r_carbon_1798107047531
         AppThemeOption.MONZA_ROSSO,
         AppThemeOption.PAPAYA_AERO -> R.drawable.img_bg_monza_rosso_1798107049381
         AppThemeOption.MIDNIGHT_GT,
         AppThemeOption.SILVER_ARROW -> R.drawable.img_bg_midnight_gt_1798107048712
-        // Hero pack atmospheric metropolis skyline wallpaper
-        AppThemeOption.ARC_ARMOR,
-        AppThemeOption.NIGHT_VIGILANTE,
-        AppThemeOption.AZURE_VALOR,
-        AppThemeOption.EMERALD_WILL,
-        AppThemeOption.CRIMSON_STRIDE -> R.drawable.img_bg_hero_skyline_1798107047938
-        // Anime pack twilight sky & ocean wallpaper
+        // Anime twilight sky & ocean wallpaper
         AppThemeOption.GRAND_LINE,
         AppThemeOption.SUN_CLOUD,
         AppThemeOption.HIDDEN_LEAF,
         AppThemeOption.AZURE_STORM -> R.drawable.img_bg_anime_sky_1798107050196
-        // Core glass themes
+        // Glass themes
         AppThemeOption.DAYLIGHT -> R.drawable.img_aurora_frost_1798103779410
-        else -> R.drawable.img_globe_dark_1798103776431
+        AppThemeOption.SAPPHIRE,
+        AppThemeOption.PRISM_GLASS -> R.drawable.img_globe_dark_1798103776431
     }
 }
 
@@ -87,9 +82,9 @@ fun ThemeAnimatedBackdrop(
     modifier: Modifier = Modifier
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    val glowA = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.primary else themeOption.nebulaGlowA
-    val glowB = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.secondary else themeOption.nebulaGlowB
-    val glowC = if (themeOption == AppThemeOption.DYNAMIC) MaterialTheme.colorScheme.tertiary else themeOption.nebulaGlowC
+    val glowA = themeOption.nebulaGlowA
+    val glowB = themeOption.nebulaGlowB
+    val glowC = themeOption.nebulaGlowC
     val starColor = if (isLightOverride) themeOption.swatchPrimary else Color.White
     val isPackWallpaper = themeOption.category != ThemePackCategory.CORE
     val wallpaperRes = remember(themeOption, isLightOverride) {
@@ -207,34 +202,19 @@ fun ThemeAnimatedBackdrop(
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (themeOption) {
                 AppThemeOption.SAPPHIRE,
-                AppThemeOption.SMC,
-                AppThemeOption.SOMBRERO,
-                AppThemeOption.NIGHT_VIGILANTE,
                 AppThemeOption.MIDNIGHT_GT,
                 AppThemeOption.SILVER_ARROW -> drawAndromedaOrbit(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppThemeOption.AQUA,
-                AppThemeOption.DRACO,
-                AppThemeOption.SCULPTOR,
-                AppThemeOption.EMERALD_WILL,
+                AppThemeOption.PRISM_GLASS,
                 AppThemeOption.AZURE_STORM,
                 AppThemeOption.CARBON_APEX -> drawAuroraRibbons(
                     glowA, glowB, glowC, starColor, orbitProgress, driftProgress, pulseProgress, stars
                 )
-                AppThemeOption.VIOLET,
-                AppThemeOption.CARINA,
-                AppThemeOption.URSA_MINOR,
                 AppThemeOption.SUN_CLOUD,
-                AppThemeOption.AZURE_VALOR,
                 AppThemeOption.GRAND_LINE -> drawOrionConstellation(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppThemeOption.SUNSET,
-                AppThemeOption.CANIS_MAJOR,
-                AppThemeOption.FORNAX,
-                AppThemeOption.ARC_ARMOR,
-                AppThemeOption.CRIMSON_STRIDE,
                 AppThemeOption.HIDDEN_LEAF,
                 AppThemeOption.MONZA_ROSSO,
                 AppThemeOption.PAPAYA_AERO -> drawSolarFlareEmbers(
@@ -242,13 +222,6 @@ fun ThemeAnimatedBackdrop(
                 )
                 AppThemeOption.DAYLIGHT -> drawMilkyWayMist(
                     glowA, glowB, glowC, orbitProgress, pulseProgress
-                )
-                AppThemeOption.DYNAMIC,
-                AppThemeOption.BARNARDS -> drawDynamicWaves(
-                    glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
-                )
-                AppThemeOption.MACHA_GOLD -> drawSupernovaGold(
-                    glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress, stars
                 )
             }
         }

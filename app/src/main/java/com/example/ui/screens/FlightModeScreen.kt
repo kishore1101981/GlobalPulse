@@ -46,13 +46,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +61,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -123,14 +124,15 @@ enum class FlightTab(val label: String) {
     ALL("All"),
     IN_AIR("In Air"),
     ARRIVED("Arrived"),
-    SCHEDULED("Scheduled")
+    SCHEDULED("Scheduled"),
+    INTERNATIONAL("Intl")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlightModeScreen(
     modifier: Modifier = Modifier,
-    activeTheme: AppThemeOption = AppThemeOption.SAPPHIRE,
-    onRollTheme: () -> Unit = {}
+    activeTheme: AppThemeOption = AppThemeOption.SAPPHIRE
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -234,7 +236,7 @@ fun FlightModeScreen(
         scope.launch {
             isLoadingRadar = true
             radarError = null
-            when (val res = LiveFlightRadarService.fetchLiveTraffic(lat, lon, radiusNm = 95)) {
+            when (val res = LiveFlightRadarService.fetchLiveTraffic(lat, lon, radiusNm = 250)) {
                 is LiveRadarResult.Success -> {
                     liveFlights = sortForAirport(res.flights, airport.iata)
                     radarError = null
@@ -243,10 +245,10 @@ fun FlightModeScreen(
                     if (featuredCallsign == null || res.flights.none { it.callsign == featuredCallsign }) {
                         featuredCallsign = liveFlights.firstOrNull()?.callsign
                     }
-                    refreshStatusMessage = "Live: ${res.flights.size} flights near ${airport.iata}"
+                    refreshStatusMessage = "Live: ${res.flights.size} flights within 250 NM of ${airport.iata}"
                     isLoadingRadar = false
-                    // Enrich true Origin -> Destination routes in the background (cached per callsign)
-                    val enriched = LiveFlightRadarService.enrichRoutes(res.flights, maxLookups = 28)
+                    // Enrich true Origin -> Destination routes in the background (prioritizing international carriers)
+                    val enriched = LiveFlightRadarService.enrichRoutes(res.flights, maxLookups = 52)
                     val sorted = sortForAirport(enriched, airport.iata)
                     liveFlights = sorted
                     if (featuredCallsign == null || sorted.none { it.callsign == featuredCallsign }) {
@@ -448,6 +450,7 @@ fun FlightModeScreen(
             FlightTab.IN_AIR -> byQuery.filter { it.status == LiveFlightStatus.IN_AIR }
             FlightTab.ARRIVED -> byQuery.filter { it.status == LiveFlightStatus.ARRIVED }
             FlightTab.SCHEDULED -> byQuery.filter { it.status == LiveFlightStatus.SCHEDULED }
+            FlightTab.INTERNATIONAL -> byQuery.filter { it.isInternational() }
         }
     }
 
@@ -464,16 +467,21 @@ fun FlightModeScreen(
         LocationTimeZoneResolver.shortAbbrev(detectedZoneId)
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)
+    PullToRefreshBox(
+        isRefreshing = isLoadingRadar,
+        onRefresh = { fetchRadarNow(currentLat, currentLon, nearestAirport) },
+        modifier = modifier.fillMaxSize()
     ) {
-        // 0. Live Radar Hero Tracker
-        item(key = "globe_hero") {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)
+        ) {
+            // 0. Live Radar Hero Tracker
+            item(key = "globe_hero") {
             LiveRadarHero(
                 airport = nearestAirport,
                 featured = featuredFlight,
@@ -527,11 +535,23 @@ fun FlightModeScreen(
                 onToggleSearch = {
                     showSearchBar = !showSearchBar
                     if (showSearchBar) {
-                        scope.launch { listState.animateScrollToItem(1) }
+                        scope.launch { listState.animateScrollToItem(2) }
                     }
-                },
-                onRollTheme = onRollTheme
+                }
             )
+        }
+
+        // 0b. Mandatory Departure & Arrival Times + Aircraft Details Card for featured flight
+        if (featuredFlight != null) {
+            item(key = "featured_times_details") {
+                FlightTimesAndAircraftCard(
+                    flight = featuredFlight,
+                    airport = nearestAirport,
+                    nowMillis = nowMillis,
+                    isLight = isLight,
+                    flowPhase = flowPhase
+                )
+            }
         }
 
         // 1. Search bar with Enter/Search button + Live suggestions dropdown
@@ -787,6 +807,7 @@ fun FlightModeScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -808,8 +829,7 @@ private fun LiveRadarHero(
     onPinLiveAlert: () -> Unit,
     onDetectGps: () -> Unit,
     onRefresh: () -> Unit,
-    onToggleSearch: () -> Unit,
-    onRollTheme: () -> Unit
+    onToggleSearch: () -> Unit
 ) {
     val outerShape = RoundedCornerShape(32.dp)
     Box(
@@ -894,7 +914,7 @@ private fun LiveRadarHero(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 4 quick-action buttons
+                // 3 quick-action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -916,12 +936,6 @@ private fun LiveRadarHero(
                         icon = Icons.Outlined.Search,
                         label = "Search live flights",
                         onClick = onToggleSearch,
-                        modifier = Modifier.weight(1f)
-                    )
-                    GlobeQuickActionTile(
-                        icon = Icons.Outlined.Palette,
-                        label = "Switch theme",
-                        onClick = onRollTheme,
                         modifier = Modifier.weight(1f)
                     )
                 }

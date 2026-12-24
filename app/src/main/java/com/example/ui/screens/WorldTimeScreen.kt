@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +53,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,6 +63,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +81,7 @@ import androidx.core.content.ContextCompat
 import com.example.util.DetectedTimeZoneInfo
 import com.example.util.LocationTimeZoneResolver
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -107,12 +111,15 @@ private val MajorTenCountryZones = listOf(
     CountryZone("Brazil", "🇧🇷", "São Paulo", "America/Sao_Paulo", "BRT", "Americas")
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorldTimeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    var isPullRefreshing by remember { mutableStateOf(false) }
 
     var systemZoneInfo by remember { mutableStateOf(LocationTimeZoneResolver.fromSystemDefault()) }
     var gpsZoneInfo by remember { mutableStateOf<DetectedTimeZoneInfo?>(null) }
@@ -633,22 +640,48 @@ fun WorldTimeScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = isPullRefreshing,
+            onRefresh = {
+                scope.launch {
+                    isPullRefreshing = true
+                    currentTimeMillis = System.currentTimeMillis()
+                    systemZoneInfo = LocationTimeZoneResolver.fromSystemDefault()
+                    if (hasLocationPermission) {
+                        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        try {
+                            val best = lm?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                                ?: lm?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                                ?: lm?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+                            if (best != null) {
+                                resolveFromLocation(best.latitude, best.longitude)
+                            }
+                        } catch (_: SecurityException) {
+                        }
+                    }
+                    delay(450)
+                    isPullRefreshing = false
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 104.dp)
+                .weight(1f)
         ) {
-            items(filteredZones) { zone ->
-                CountryZoneCard(
-                    zone = zone,
-                    currentInstant = currentInstant,
-                    localZoneId = localZoneId,
-                    timeFormatter = shortTimeFormatter,
-                    dateFormatter = dateFormatter,
-                    isLight = isLight
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 104.dp)
+            ) {
+                items(filteredZones) { zone ->
+                    CountryZoneCard(
+                        zone = zone,
+                        currentInstant = currentInstant,
+                        localZoneId = localZoneId,
+                        timeFormatter = shortTimeFormatter,
+                        dateFormatter = dateFormatter,
+                        isLight = isLight
+                    )
+                }
             }
         }
     }

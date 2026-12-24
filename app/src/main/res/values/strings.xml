@@ -17,14 +17,14 @@
     <string name="launcher_label_dynamic">WorldPulse</string>
     <string name="launcher_label_macha_gold">WorldPulse</string>
     <string name="widget_label">WorldPulse</string>
-    <string name="widget_description">Live flight radar, World Time zone converter, Currency, Translate, and Scan tools.</string>
+    <string name="widget_description">Live flight radar, World Time zone converter, Currency, Translate, and Settings tools.</string>
 
     <!-- Modes -->
     <string name="mode_flights">Flights</string>
     <string name="mode_time">Time</string>
     <string name="mode_convert">Convert</string>
     <string name="mode_translate">Translate</string>
-    <string name="mode_scan">Scan</string>
+    <string name="mode_settings">Settings</string>
 
     <!-- Top status pill -->
     <string name="daily_spend_label">Today</string>

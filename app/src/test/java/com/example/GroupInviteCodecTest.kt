@@ -4,9 +4,16 @@ import com.example.data.model.CurrencyMeta
 import com.example.data.model.GroupEntity
 import com.example.data.model.GroupInviteCodec
 import com.example.data.model.LanguageOption
+import com.example.data.remote.FlightRoute
+import com.example.data.remote.LiveAircraftFlight
+import com.example.data.remote.LiveFlightRadarService
+import com.example.data.remote.LiveFlightStatus
 import com.example.ui.theme.AppThemeOption
+import com.example.ui.theme.ThemePackCategory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,8 +85,66 @@ class GroupInviteCodecTest {
     }
 
     @Test
-    fun galaxyThemesIncludeLocalGroupNeighbors() {
-        assertTrue("Expected at least 15 galaxy themes", AppThemeOption.entries.size >= 15)
+    fun themePacksHaveOnlyGlassCarsAndAnime() {
+        val categories = AppThemeOption.entries.map { it.category }.toSet()
+        assertEquals(
+            setOf(ThemePackCategory.CORE, ThemePackCategory.HYPERCARS, ThemePackCategory.ANIME),
+            categories
+        )
         assertEquals(AppThemeOption.entries.size, AppThemeOption.entries.map { it.id }.toSet().size)
+        assertTrue(AppThemeOption.entries.none { it.displayName.contains("galaxy", ignoreCase = true) })
+    }
+
+    @Test
+    fun curatedFlightLookup_returnsNullForUnknownAndComputesMandatoryTimes() {
+        assertNull(LiveFlightRadarService.generateCuratedFlight("ZZ9999", 12.9941, 80.1709))
+
+        val sq529 = LiveFlightRadarService.generateCuratedFlight("SQ529", 12.9941, 80.1709)
+        assertNotNull(sq529)
+        assertTrue(sq529!!.isInternational())
+        val times = sq529.computeScheduleTimes(nowMillis = 1_735_000_000_000L)
+        assertTrue(times.gateDepartureDisplay.isNotBlank())
+        assertTrue(times.takeoffDisplay.isNotBlank())
+        assertTrue(times.landingDisplay.isNotBlank())
+        assertTrue(times.gateArrivalDisplay.isNotBlank())
+        assertTrue(times.directDistanceLabel.contains("km"))
+    }
+
+    @Test
+    fun domesticFlight_isNotMarkedInternational() {
+        val domestic = LiveAircraftFlight(
+            hex = "test_dom",
+            callsign = "IGO214",
+            iataCode = "6E214",
+            airline = "IndiGo",
+            aircraftType = "Airbus A320neo",
+            registration = "VT-IZK",
+            altitudeFeet = 34000,
+            groundSpeedKmh = 790,
+            headingDeg = 140,
+            verticalRateFpm = 0,
+            distanceKm = 45,
+            latitude = 15.0,
+            longitude = 77.0,
+            status = LiveFlightStatus.IN_AIR,
+            phaseDetail = "Cruising",
+            isCargo = false,
+            squawk = "2145",
+            route = FlightRoute(
+                originIata = "BOM",
+                originCity = "Mumbai",
+                originName = "CSMIA",
+                destinationIata = "MAA",
+                destinationCity = "Chennai",
+                destinationName = "Chennai Intl",
+                originLat = 19.0896,
+                originLon = 72.8656,
+                destinationLat = 12.9941,
+                destinationLon = 80.1709,
+                originCountry = "India",
+                destinationCountry = "India"
+            )
+        )
+        assertFalse(domestic.isInternational())
     }
 }

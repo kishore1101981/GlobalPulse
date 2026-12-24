@@ -55,20 +55,17 @@ import com.example.data.model.AppMode
 import com.example.data.model.GroupInviteCodec
 import com.example.ui.components.AddExpenseDialog
 import com.example.ui.components.BrandHeaderBar
-import com.example.ui.components.CurrencySettingsDialog
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
 import com.example.ui.components.ThumbModeSwitcher
-import com.example.ui.components.TopStatusPill
 import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
 import com.example.ui.screens.FlightModeScreen
 import com.example.ui.screens.WorldTimeScreen
 import com.example.ui.screens.JoinGroupDialog
-import com.example.ui.screens.ScanModeScreen
-import com.example.ui.screens.SplitModeScreen
+import com.example.ui.screens.SettingsModeScreen
 import com.example.ui.screens.TranslateModeScreen
 import com.example.ui.screens.WorldPulseSplashScreen
 import com.example.ui.theme.QuickPocketTheme
@@ -209,13 +206,7 @@ private fun QuickPocketApp(
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     isLight = useLightMode,
-                    tapCountHint = state.logoTapCount,
-                    tapTarget = state.logoTapTarget,
-                    secretUnlocked = state.isSecretThemeUnlocked,
-                    onLogoTap = viewModel::onBrandLogoTap,
-                    onOpenSettings = { viewModel.setSettingsDialogVisible(true) },
-                    easterEggMessage = state.easterEggMessage,
-                    logoModel = state.selectedLogoModel,
+                    onOpenSettings = { viewModel.selectMode(AppMode.SETTINGS) },
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
@@ -232,8 +223,7 @@ private fun QuickPocketApp(
                 ) { mode ->
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen(
-                            activeTheme = state.selectedTheme,
-                            onRollTheme = viewModel::onBrandLogoTap
+                            activeTheme = state.selectedTheme
                         )
 
                         AppMode.TIME -> WorldTimeScreen()
@@ -276,20 +266,21 @@ private fun QuickPocketApp(
                             modifier = Modifier.padding(top = 12.dp)
                         )
 
-                        AppMode.SCAN -> ScanModeScreen(
-                            scannedItems = state.scannedItems,
-                            isScanning = state.isScanningFrame,
-                            isFrozen = state.isScanFrozen,
-                            statusMessage = state.scanStatusMessage,
-                            foreignCurrency = state.foreignCurrency,
+                        AppMode.SETTINGS -> SettingsModeScreen(
                             homeCurrency = state.homeCurrency,
-                            sourceLang = state.sourceLang,
-                            targetLang = state.targetLang,
-                            onFrameCaptured = viewModel::scanCameraFrame,
-                            onPhotoPicked = viewModel::scanPhotoUri,
-                            onResumeLive = viewModel::resumeLiveScan,
-                            onLogItem = viewModel::logScannedItem,
-                            modifier = Modifier.padding(top = 12.dp)
+                            foreignCurrency = state.foreignCurrency,
+                            rateSnapshot = state.rateSnapshot,
+                            selectedTheme = state.selectedTheme,
+                            appearanceMode = state.appearanceMode,
+                            isCheckingUpdates = state.isCheckingUpdates,
+                            isSyncingRates = state.isSyncingRates,
+                            onSelectHome = viewModel::setHomeCurrency,
+                            onSelectForeign = viewModel::setForeignCurrency,
+                            onSelectTheme = viewModel::selectTheme,
+                            onPickRandomTheme = viewModel::pickRandomTheme,
+                            onSelectAppearanceMode = viewModel::selectAppearanceMode,
+                            onCheckUpdates = viewModel::checkForUpdatesManually,
+                            onRefreshRates = viewModel::manualRefreshRates
                         )
                     }
                 }
@@ -337,27 +328,6 @@ private fun QuickPocketApp(
         )
     }
 
-    if (state.isSettingsDialogVisible) {
-        CurrencySettingsDialog(
-            homeCurrency = state.homeCurrency,
-            foreignCurrency = state.foreignCurrency,
-            rateSnapshot = state.rateSnapshot,
-            selectedTheme = state.selectedTheme,
-            appearanceMode = state.appearanceMode,
-            secretUnlocked = state.isSecretThemeUnlocked,
-            groupsCount = state.groups.size,
-            totalExpensesCount = state.allExpenses.size,
-            monthEndAutoEnabled = state.monthEndAutoEnabled,
-            nextMonthEndLabel = state.nextMonthEndLabel,
-            isCheckingUpdates = state.isCheckingUpdates,
-            onSelectHome = viewModel::setHomeCurrency,
-            onSelectForeign = viewModel::setForeignCurrency,
-            onSelectTheme = viewModel::selectTheme,
-            onSelectAppearanceMode = viewModel::selectAppearanceMode,
-            onCheckUpdates = viewModel::checkForUpdatesManually,
-            onDismiss = { viewModel.setSettingsDialogVisible(false) }
-        )
-    }
 
     if (state.isAddExpenseDialogVisible) {
         AddExpenseDialog(

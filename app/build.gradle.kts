@@ -13,11 +13,12 @@ android {
     applicationId = "com.aistudio.quickpocket.kpwrmn"
     minSdk = 24
     targetSdk = 37
-    versionCode = 25
-    versionName = "2.8.0"
+    versionCode = 26
+    versionName = "2.9.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
+    manifestPlaceholders["MAPS_API_KEY"] = "UNSET"
     androidResources {
       localeFilters += listOf("en", "ta", "hi", "th")
     }

@@ -6,38 +6,41 @@ import android.content.pm.PackageManager
 import android.util.Log
 
 /**
- * Safely switches the home-screen launcher icon and short themed label using
- * <activity-alias> entries declared in AndroidManifest.xml.
- *
- * Always called from MainActivity.onStop() (when !isChangingConfigurations) so
- * changing themes inside the app is instantaneous and never terminates the UI.
+ * Safely switches the home-screen launcher icon using <activity-alias> entries
+ * declared in AndroidManifest.xml.
  */
 object ThemeLauncherIconManager {
 
     private const val TAG = "ThemeLauncherIcon"
 
-    private val aliasForTheme: Map<AppThemeOption, String> = mapOf(
-        AppThemeOption.SAPPHIRE to "com.example.LauncherSapphire",
-        AppThemeOption.AQUA to "com.example.LauncherAqua",
-        AppThemeOption.VIOLET to "com.example.LauncherViolet",
-        AppThemeOption.SMC to "com.example.LauncherSmc",
-        AppThemeOption.CANIS_MAJOR to "com.example.LauncherCanisMajor",
-        AppThemeOption.SUNSET to "com.example.LauncherSunset",
-        AppThemeOption.URSA_MINOR to "com.example.LauncherUrsaMinor",
-        AppThemeOption.DRACO to "com.example.LauncherDraco",
-        AppThemeOption.SCULPTOR to "com.example.LauncherSculptor",
-        AppThemeOption.CARINA to "com.example.LauncherCarina",
-        AppThemeOption.FORNAX to "com.example.LauncherFornax",
-        AppThemeOption.BARNARDS to "com.example.LauncherBarnards",
-        AppThemeOption.SOMBRERO to "com.example.LauncherSombrero",
-        AppThemeOption.DAYLIGHT to "com.example.LauncherDaylight",
-        AppThemeOption.DYNAMIC to "com.example.LauncherDynamic",
-        AppThemeOption.MACHA_GOLD to "com.example.LauncherMachaGold"
+    private val allManifestAliases = listOf(
+        "com.example.LauncherSapphire",
+        "com.example.LauncherAqua",
+        "com.example.LauncherViolet",
+        "com.example.LauncherSmc",
+        "com.example.LauncherCanisMajor",
+        "com.example.LauncherSunset",
+        "com.example.LauncherUrsaMinor",
+        "com.example.LauncherDraco",
+        "com.example.LauncherSculptor",
+        "com.example.LauncherCarina",
+        "com.example.LauncherFornax",
+        "com.example.LauncherBarnards",
+        "com.example.LauncherSombrero",
+        "com.example.LauncherDaylight",
+        "com.example.LauncherDynamic",
+        "com.example.LauncherMachaGold"
     )
+
+    private fun aliasFor(themeOption: AppThemeOption): String = when (themeOption) {
+        AppThemeOption.DAYLIGHT -> "com.example.LauncherDaylight"
+        AppThemeOption.PRISM_GLASS -> "com.example.LauncherAqua"
+        else -> "com.example.LauncherSapphire"
+    }
 
     fun applyIfNeeded(context: Context, themeOption: AppThemeOption) {
         val pm = context.packageManager
-        val targetClass = aliasForTheme[themeOption] ?: return
+        val targetClass = aliasFor(themeOption)
         val targetComponent = ComponentName(context.packageName, targetClass)
 
         val currentTargetState = runCatching {
@@ -47,7 +50,7 @@ object ThemeLauncherIconManager {
             return
         }
 
-        val otherAliases = aliasForTheme.values.filter { it != targetClass }
+        val otherAliases = allManifestAliases.filter { it != targetClass }
         val othersAlreadyDisabled = otherAliases.all { alias ->
             val state = runCatching {
                 pm.getComponentEnabledSetting(ComponentName(context.packageName, alias))
@@ -61,7 +64,6 @@ object ThemeLauncherIconManager {
 
         if (targetAlreadyEnabled && othersAlreadyDisabled) return
 
-        // 1. Enable the new alias first so the app always has an active launcher entry
         runCatching {
             pm.setComponentEnabledSetting(
                 targetComponent,
@@ -73,7 +75,6 @@ object ThemeLauncherIconManager {
             return
         }
 
-        // 2. Disable all other aliases
         otherAliases.forEach { alias ->
             runCatching {
                 pm.setComponentEnabledSetting(

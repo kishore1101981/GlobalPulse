@@ -335,61 +335,25 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun pickRandomTheme(): AppThemeOption {
+        val current = _uiState.value.selectedTheme
+        val candidates = AppThemeOption.entries.filter { it != current }
+        val chosen = if (candidates.isNotEmpty()) candidates.random() else current
+        viewModelScope.launch {
+            repository.setAppTheme(chosen.id)
+        }
+        _events.tryEmit(UiEvent.HapticConfirm)
+        _events.tryEmit(UiEvent.Toast("Theme: ${chosen.displayName}"))
+        return chosen
+    }
+
     fun onBrandLogoTap() {
-        val current = _uiState.value
-        val nextTap = current.logoTapCount + 1
-        val isEasterEggTap = nextTap >= 3
-        val pool = if (current.isSecretThemeUnlocked) {
-            AppThemeOption.entries
-        } else {
-            AppThemeOption.entries.filterNot { it.isSecret }
-        }
-        val currentIndex = pool.indexOf(current.selectedTheme).takeIf { it >= 0 } ?: 0
-        val nextTheme = pool[(currentIndex + 1) % pool.size]
-
-        val nextLogoModel = (BrandLogoModel.entries - current.selectedLogoModel).random()
-
-        if (isEasterEggTap) {
-            val (chosenIndex, line) = TanglishEasterEggs.pickNext(lastEasterEggIndex)
-            lastEasterEggIndex = chosenIndex
-            _uiState.update {
-                it.copy(
-                    selectedLogoModel = nextLogoModel,
-                    logoTapCount = 0,
-                    logoTapTarget = 3,
-                    easterEggMessage = line
-                )
-            }
-            easterEggClearJob?.cancel()
-            easterEggClearJob = viewModelScope.launch {
-                delay(4_500L)
-                _uiState.update { it.copy(easterEggMessage = null) }
-            }
-            viewModelScope.launch {
-                val firstUnlock = !_uiState.value.isSecretThemeUnlocked
-                repository.unlockSecretTheme()
-                val appliedTheme = if (firstUnlock) AppThemeOption.MACHA_GOLD else nextTheme
-                repository.setAppTheme(appliedTheme.id)
-            }
-        } else {
-            easterEggClearJob?.cancel()
-            _uiState.update {
-                it.copy(
-                    selectedLogoModel = nextLogoModel,
-                    logoTapCount = nextTap,
-                    easterEggMessage = null
-                )
-            }
-            viewModelScope.launch {
-                repository.setAppTheme(nextTheme.id)
-            }
-        }
+        pickRandomTheme()
     }
 
     fun selectMode(mode: AppMode) {
         _uiState.update { it.copy(activeMode = mode) }
         when (mode) {
-            AppMode.SCAN -> prepareOcrModule()
             AppMode.CONVERT -> refreshRates() // Always pull live real-time FX when opening Convert
             else -> Unit
         }

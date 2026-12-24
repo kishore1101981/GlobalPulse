@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.AddCircle
@@ -22,12 +24,14 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +60,7 @@ import java.util.Locale
  * Convert Mode: Distraction-free ColorOS 17 Liquid Glass real-time currency calculator
  * (header hidden intentionally per user request) with live sync timestamp and one-tap refresh.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConvertModeScreen(
     inputText: String,
@@ -107,13 +112,22 @@ fun ConvertModeScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-            .padding(top = 14.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+    PullToRefreshBox(
+        isRefreshing = isSyncing,
+        onRefresh = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onRefreshRates()
+        },
+        modifier = modifier.fillMaxSize()
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 14.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
         // Minimal real-time title + refresh row (no dollar spend header)
         Row(
             modifier = Modifier
@@ -342,6 +356,7 @@ fun ConvertModeScreen(
                     )
                 }
             }
+        }
         }
     }
 }
