@@ -2,6 +2,10 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v2.9.4 (2026-12-24)
+- Fixed in-app and background update checks to pull live GitHub Releases from `kishore1101981/PayPannu` (with fallback to `WorldPulse`), resolving the false "is up to date" message.
+- Added an **Automatic Updates** toggle in **Settings** (`Auto-checks every 15 min & pre-downloads new APKs`) plus last-checked status so updates are pre-downloaded and ready for 1-tap install.
+
 ## v2.9.3 (2026-12-24)
 - Removed Cars and Anime themes and introduced a switchable **7-Theme Travel Design System** persisted via DataStore Preferences with animated transitions and `LocalTravelThemeTokens` (`Gemini Tonal`, `Red-Eye Cockpit`, `Departure Board`, `Aero Minimalist`, `First-Class Lounge`, `Passport & Postcard`, and `Material You Native`).
 - Added bundled Google Fonts (`Roboto Flex`, `IBM Plex Mono`, `Plus Jakarta Sans`, `Playfair Display`, `Poppins`, `Space Grotesk`, `JetBrains Mono`, `Inter`), tabular numerals (`tnum`) across clocks, flights, and FX calculators, subtle module accents, and 4 day/night time-zone gradients.

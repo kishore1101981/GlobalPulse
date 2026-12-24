@@ -144,4 +144,19 @@ class AppUpdateNotifierTest {
         assertNull(AppUpdateNotifier.parseReleaseJson("""{"tag_name": "", "html_url": "https://example.com"}"""))
         assertNull(AppUpdateNotifier.parseReleaseJson("not json"))
     }
+
+    @Test
+    fun autoUpdateTogglePersistsAndControlsScheduledChecks() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AppUpdateNotifier.setAutoUpdateEnabled(ctx, true)
+        assertTrue(AppUpdateNotifier.isAutoUpdateEnabled(ctx))
+
+        AppUpdateNotifier.setAutoUpdateEnabled(ctx, false)
+        assertFalse(AppUpdateNotifier.isAutoUpdateEnabled(ctx))
+        assertFalse(AppUpdateNotifier.shouldRunResumeCheck(ctx))
+
+        AppUpdateNotifier.setAutoUpdateEnabled(ctx, true)
+        assertTrue(AppUpdateNotifier.isAutoUpdateEnabled(ctx))
+        assertTrue(AppUpdateNotifier.RELEASES_PAGE_URL.contains("kishore1101981/PayPannu"))
+    }
 }

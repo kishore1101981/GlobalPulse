@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -75,12 +76,15 @@ fun SettingsModeScreen(
     selectedTheme: AppTheme,
     appearanceMode: AppearanceMode,
     isCheckingUpdates: Boolean,
+    autoUpdateEnabled: Boolean,
+    lastUpdateCheckMillis: Long,
     isSyncingRates: Boolean,
     onSelectHome: (String) -> Unit,
     onSelectForeign: (String) -> Unit,
     onSelectTheme: (AppTheme) -> Unit,
     onPickRandomTheme: () -> Unit,
     onSelectAppearanceMode: (AppearanceMode) -> Unit,
+    onToggleAutoUpdate: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenUpdateInfo: () -> Unit,
     onRefreshRates: () -> Unit,
@@ -200,6 +204,65 @@ fun SettingsModeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                // Automatic Updates Toggle
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.78f else 0.56f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable { onToggleAutoUpdate(!autoUpdateEnabled) }
+                        .testTag("settings_auto_update_row")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Automatic Updates",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (autoUpdateEnabled) {
+                                    "Auto-checks every 15 min & pre-downloads new APKs (Android asks 1-tap to install)."
+                                } else {
+                                    "Paused — tap Check for New Update anytime."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = autoUpdateEnabled,
+                            onCheckedChange = onToggleAutoUpdate,
+                            modifier = Modifier.testTag("settings_auto_update_switch")
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Last update check: ${formatLastCheckedLabel(lastUpdateCheckMillis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 Button(
                     onClick = onCheckUpdates,
@@ -481,5 +544,17 @@ private fun FeatureGuideRow(
                 lineHeight = 17.sp
             )
         }
+    }
+}
+
+private fun formatLastCheckedLabel(timestampMs: Long): String {
+    if (timestampMs <= 0L) return "Not checked yet"
+    val diffMs = (System.currentTimeMillis() - timestampMs).coerceAtLeast(0L)
+    val mins = diffMs / 60_000L
+    return when {
+        mins < 1L -> "Just now"
+        mins < 60L -> "$mins min ago"
+        mins < 1_440L -> "${mins / 60L} hr ago"
+        else -> "${mins / 1_440L} day(s) ago"
     }
 }

@@ -47,11 +47,15 @@ object AppUpdateNotifier {
     private const val PREFS_NAME = "worldpulse_update_prefs"
     private const val KEY_LAST_NOTIFIED_TAG = "last_notified_tag"
     private const val KEY_LAST_CHECK_MS = "last_check_ms"
+    private const val KEY_AUTO_UPDATE_ENABLED = "auto_update_enabled"
     private const val RESUME_CHECK_COOLDOWN_MS = 45 * 1000L
     private const val PERIODIC_INTERVAL_MS = 15 * 60 * 1000L
     private const val MIN_VALID_APK_BYTES = 100_000L
-    private const val LATEST_RELEASE_API =
+    const val RELEASES_PAGE_URL = "https://github.com/kishore1101981/PayPannu/releases"
+    private val RELEASE_API_ENDPOINTS = listOf(
+        "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest",
         "https://api.github.com/repos/kishore1101981/WorldPulse/releases/latest"
+    )
     private const val TAG = "AppUpdateNotifier"
     private const val MAX_REDIRECTS = 5
 
@@ -66,7 +70,28 @@ object AppUpdateNotifier {
         val isDirectApk: Boolean = false
     )
 
+    fun isAutoUpdateEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_AUTO_UPDATE_ENABLED, true)
+    }
+
+    fun setAutoUpdateEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_AUTO_UPDATE_ENABLED, enabled).apply()
+        if (enabled) {
+            schedulePeriodicChecks(context, forceReschedule = true)
+        } else {
+            cancelPeriodicChecks(context)
+        }
+    }
+
+    fun getLastCheckMillis(context: Context): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getLong(KEY_LAST_CHECK_MS, 0L)
+    }
+
     fun schedulePeriodicChecks(context: Context, forceReschedule: Boolean = false) {
+        if (!isAutoUpdateEnabled(context)) return
         scheduleJobCheck(context, forceReschedule)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, AppUpdateReceiver::class.java).apply {
@@ -96,6 +121,25 @@ object AppUpdateNotifier {
         )
     }
 
+    fun cancelPeriodicChecks(context: Context) {
+        val scheduler = context.getSystemService(JobScheduler::class.java)
+        runCatching { scheduler?.cancel(JOB_ID_UPDATE_CHECK) }
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, AppUpdateReceiver::class.java).apply {
+            action = ACTION_CHECK_UPDATE
+        }
+        val existing = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_ALARM,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (existing != null) {
+            alarmManager.cancel(existing)
+            existing.cancel()
+        }
+    }
+
     private fun scheduleJobCheck(context: Context, forceReschedule: Boolean) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         val existing = scheduler.allPendingJobs.any { it.id == JOB_ID_UPDATE_CHECK }
@@ -112,6 +156,7 @@ object AppUpdateNotifier {
     }
 
     fun shouldRunResumeCheck(context: Context): Boolean {
+        if (!isAutoUpdateEnabled(context)) return false
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastCheck = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
         return (System.currentTimeMillis() - lastCheck) >= RESUME_CHECK_COOLDOWN_MS
@@ -119,6 +164,9 @@ object AppUpdateNotifier {
 
     suspend fun checkAndNotify(context: Context, forceCheck: Boolean = false): ReleaseInfo? =
         withContext(Dispatchers.IO) {
+            if (!forceCheck && !isAutoUpdateEnabled(context)) {
+                return@withContext null
+            }
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit().putLong(KEY_LAST_CHECK_MS, System.currentTimeMillis()).apply()
             val release = fetchLatestRelease() ?: return@withContext null
@@ -129,6 +177,13 @@ object AppUpdateNotifier {
             // Wait until the APK asset is attached before marking notified or posting the alert
             if (!release.isDirectApk) {
                 return@withContext release
+            }
+
+            // Pre-download APK automatically when Auto-Update is enabled so install is 1-tap ready
+            if (isAutoUpdateEnabled(context) && getCachedApkIfValid(context, release) == null) {
+                runCatching {
+                    downloadApk(context, release) { _, _ -> }
+                }
             }
 
             val alreadyNotified = prefs.getString(KEY_LAST_NOTIFIED_TAG, null)
@@ -155,9 +210,20 @@ object AppUpdateNotifier {
     }
 
     fun fetchLatestRelease(): ReleaseInfo? {
+        var bestRelease: ReleaseInfo? = null
+        for (endpoint in RELEASE_API_ENDPOINTS) {
+            val candidate = fetchReleaseFromEndpoint(endpoint) ?: continue
+            if (bestRelease == null || isNewerVersion(candidate.tagName, bestRelease.tagName)) {
+                bestRelease = candidate
+            }
+        }
+        return bestRelease
+    }
+
+    private fun fetchReleaseFromEndpoint(endpointUrl: String): ReleaseInfo? {
         var connection: HttpURLConnection? = null
         return try {
-            val url = URL(LATEST_RELEASE_API)
+            val url = URL(endpointUrl)
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 useCaches = false
@@ -173,7 +239,7 @@ object AppUpdateNotifier {
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             parseReleaseJson(body)
         } catch (t: Throwable) {
-            Log.w(TAG, "Update check skipped: ${t.localizedMessage}")
+            Log.w(TAG, "Update check skipped for $endpointUrl: ${t.localizedMessage}")
             null
         } finally {
             connection?.disconnect()

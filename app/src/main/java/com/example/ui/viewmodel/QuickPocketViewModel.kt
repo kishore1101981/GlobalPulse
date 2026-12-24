@@ -104,6 +104,8 @@ data class QuickPocketUiState(
     val isUpdateScreenVisible: Boolean = false,
     val updateStage: AppUpdateStage = AppUpdateStage.Ready,
     val isCheckingUpdates: Boolean = false,
+    val autoUpdateEnabled: Boolean = true,
+    val lastUpdateCheckMillis: Long = 0L,
     val easterEggMessage: String? = null,
     val prefillJoinInput: String = ""
 ) {
@@ -218,21 +220,27 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     private var lastEasterEggIndex: Int = -1
 
     init {
+        val autoEnabled = AppUpdateNotifier.isAutoUpdateEnabled(getApplication())
+        val lastCheckMs = AppUpdateNotifier.getLastCheckMillis(getApplication())
+        _uiState.update {
+            it.copy(
+                autoUpdateEnabled = autoEnabled,
+                lastUpdateCheckMillis = lastCheckMs
+            )
+        }
         viewModelScope.launch {
             repository.ensureDefaultPersonalGroup(CurrencyMeta.DEFAULT_HOME_CURRENCY)
         }
         observeLocalStreams()
         refreshRates()
-        AppUpdateNotifier.schedulePeriodicChecks(getApplication())
-        viewModelScope.launch {
-            val newer = AppUpdateNotifier.checkAndNotify(getApplication())
-            if (newer != null) {
-                _uiState.update { state ->
-                    state.copy(
-                        availableRelease = newer,
-                        isUpdateScreenVisible = true,
-                        updateStage = AppUpdateStage.Ready
-                    )
+        if (autoEnabled) {
+            AppUpdateNotifier.schedulePeriodicChecks(getApplication())
+            viewModelScope.launch {
+                val newer = AppUpdateNotifier.checkAndNotify(getApplication())
+                val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
+                _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
+                if (newer != null) {
+                    presentDetectedUpdate(newer, showScreen = true)
                 }
             }
         }
@@ -400,21 +408,63 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun toggleAutoUpdate(enabled: Boolean) {
+        AppUpdateNotifier.setAutoUpdateEnabled(getApplication(), enabled)
+        _uiState.update { it.copy(autoUpdateEnabled = enabled) }
+        _events.tryEmit(UiEvent.HapticConfirm)
+        if (enabled) {
+            _events.tryEmit(UiEvent.Toast("Auto-Update enabled — checks & pre-downloads new builds"))
+            viewModelScope.launch {
+                _uiState.update { it.copy(isCheckingUpdates = true) }
+                val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+                val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
+                _uiState.update { it.copy(isCheckingUpdates = false, lastUpdateCheckMillis = checkedAt) }
+                if (newer != null) {
+                    presentDetectedUpdate(newer, showScreen = true)
+                }
+            }
+        } else {
+            _events.tryEmit(UiEvent.Toast("Auto-Update paused — manual check still available"))
+        }
+    }
+
+    private fun resolveInitialUpdateStage(release: AppUpdateNotifier.ReleaseInfo): AppUpdateStage {
+        val cachedApk = AppUpdateNotifier.getCachedApkIfValid(getApplication(), release)
+        return if (cachedApk != null) {
+            if (AppUpdateNotifier.canInstallPackages(getApplication())) {
+                AppUpdateStage.ReadyToInstall(cachedApk)
+            } else {
+                AppUpdateStage.PermissionRequired(cachedApk)
+            }
+        } else {
+            AppUpdateStage.Ready
+        }
+    }
+
+    private fun presentDetectedUpdate(
+        release: AppUpdateNotifier.ReleaseInfo,
+        showScreen: Boolean
+    ) {
+        val nextStage = resolveInitialUpdateStage(release)
+        _uiState.update { state ->
+            state.copy(
+                availableRelease = release,
+                isSettingsDialogVisible = if (showScreen) false else state.isSettingsDialogVisible,
+                isUpdateScreenVisible = showScreen || state.isUpdateScreenVisible,
+                updateStage = if (state.updateStage is AppUpdateStage.Downloading) state.updateStage else nextStage
+            )
+        }
+    }
+
     fun checkForUpdatesManually() {
         if (_uiState.value.isCheckingUpdates) return
         viewModelScope.launch {
             _uiState.update { it.copy(isCheckingUpdates = true) }
             val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
-            _uiState.update { it.copy(isCheckingUpdates = false) }
+            val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
+            _uiState.update { it.copy(isCheckingUpdates = false, lastUpdateCheckMillis = checkedAt) }
             if (newer != null) {
-                _uiState.update { state ->
-                    state.copy(
-                        availableRelease = newer,
-                        isSettingsDialogVisible = false,
-                        isUpdateScreenVisible = true,
-                        updateStage = AppUpdateStage.Ready
-                    )
-                }
+                presentDetectedUpdate(newer, showScreen = true)
             } else {
                 _events.tryEmit(UiEvent.Toast("WorldPulse v${com.example.BuildConfig.VERSION_NAME} is up to date"))
             }
@@ -431,15 +481,11 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             }
         }
         viewModelScope.launch {
-            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
+            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
+            _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
             if (newer != null) {
-                _uiState.update { state ->
-                    state.copy(
-                        availableRelease = newer,
-                        isUpdateScreenVisible = true,
-                        updateStage = if (state.updateStage is AppUpdateStage.Downloading) state.updateStage else AppUpdateStage.Ready
-                    )
-                }
+                presentDetectedUpdate(newer, showScreen = true)
                 if (autoInstall && _uiState.value.updateStage !is AppUpdateStage.Downloading) {
                     startDownloadAndInstall(newer)
                 }
@@ -562,14 +608,10 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         if (AppUpdateNotifier.shouldRunResumeCheck(getApplication())) {
             viewModelScope.launch {
                 val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
+                val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
+                _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
                 if (newer != null && _uiState.value.availableRelease?.tagName != newer.tagName) {
-                    _uiState.update { state ->
-                        state.copy(
-                            availableRelease = newer,
-                            isUpdateScreenVisible = true,
-                            updateStage = AppUpdateStage.Ready
-                        )
-                    }
+                    presentDetectedUpdate(newer, showScreen = true)
                 }
             }
         }
@@ -579,13 +621,13 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         val existingRelease = _uiState.value.availableRelease
         val infoRelease = existingRelease ?: AppUpdateNotifier.ReleaseInfo(
             tagName = "v${com.example.BuildConfig.VERSION_NAME}",
-            htmlUrl = "https://github.com/kishore1101981/WorldPulse/releases",
-            downloadUrl = "https://github.com/kishore1101981/WorldPulse/releases",
-            notes = "Around-the-world flight update animation, live terrain radar tracking, and themeable Settings.",
+            htmlUrl = AppUpdateNotifier.RELEASES_PAGE_URL,
+            downloadUrl = AppUpdateNotifier.RELEASES_PAGE_URL,
+            notes = "7-Theme Travel Design System, Auto-Update pre-download & live terrain radar tracking.",
             changelogItems = listOf(
-                "Replaced rotating rings on the App Update screen with an interactive around-the-world flight animation.",
-                "Live Terrain, Street & Hybrid flight radar with departure/arrival times & aircraft details.",
-                "Glass, Cars & Anime themes with randomizer, pull-to-refresh, and unified Settings hub."
+                "7 switchable travel themes (Gemini Tonal, Red-Eye Cockpit, Departure Board, Aero Minimalist, First-Class Lounge, Passport & Postcard, Material You Native).",
+                "Fixed automatic GitHub Releases sync & added Auto-Update background APK pre-downloading in Settings.",
+                "Around-the-world flight update animation, live Terrain/Street/Hybrid radar, and departure/arrival telemetry."
             ),
             isDirectApk = false
         )
@@ -595,7 +637,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 updateStage = if (existingRelease != null &&
                     AppUpdateNotifier.isNewerVersion(existingRelease.tagName, com.example.BuildConfig.VERSION_NAME)
                 ) {
-                    if (state.updateStage is AppUpdateStage.ReleasePreview) AppUpdateStage.Ready else state.updateStage
+                    resolveInitialUpdateStage(existingRelease)
                 } else {
                     AppUpdateStage.ReleasePreview
                 },
