@@ -65,14 +65,14 @@ fun ConvertModeScreen(
     unitRate: Double,
     rateSnapshot: RateSnapshot,
     isSyncing: Boolean,
-    splitEnabled: Boolean,
+    splitEnabled: Boolean = false,
     onKeypadTap: (String) -> Unit,
     onSwapCurrencies: () -> Unit,
     onSelectForeignCurrency: (String) -> Unit,
     onSelectHomeCurrency: (String) -> Unit,
     onRefreshRates: () -> Unit,
-    onToggleSplit: (Boolean) -> Unit,
-    onLogAsExpense: () -> Unit,
+    onToggleSplit: (Boolean) -> Unit = {},
+    onLogAsExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -265,49 +265,8 @@ fun ConvertModeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(vertical = 8.dp)
+                .padding(vertical = 4.dp)
         )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassCard(
-                shape = RoundedCornerShape(percent = 50),
-                alpha = 0.08f,
-                borderAlpha = 0.3f
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Split",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Switch(checked = splitEnabled, onCheckedChange = onToggleSplit)
-                }
-            }
-
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLogAsExpense()
-                },
-                shape = RoundedCornerShape(percent = 50),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(54.dp)
-                    .testTag("convert_log_expense_button")
-            ) {
-                Icon(Icons.Rounded.AddCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.convert_log_expense))
-            }
-        }
 
         val rows = listOf(
             listOf("7", "8", "9"),

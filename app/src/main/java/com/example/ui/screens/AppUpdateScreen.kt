@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
-import com.example.ui.components.PayPannuMonogram
+import com.example.R
 import com.example.ui.theme.AppThemeOption
 import com.example.update.AppUpdateNotifier
 import java.io.File
@@ -136,7 +139,7 @@ fun AppUpdateScreen(
 
     val subtitle = when (stage) {
         is AppUpdateStage.Ready ->
-            "A newer version is ready to install over your current app with your saved groups & settings intact."
+            "A newer version is ready to install over your current app with your settings and preferences intact."
         is AppUpdateStage.Downloading -> {
             val pct = (stage.progress * 100).toInt()
             val downloadedText = AppUpdateNotifier.formatMegabytes(stage.downloadedBytes).ifBlank { "0.0 MB" }
@@ -145,7 +148,7 @@ fun AppUpdateScreen(
             else "$downloadedText downloaded…"
         }
         is AppUpdateStage.PermissionRequired ->
-            "Turn on \"Allow from this source\" for PayPannu so Android can install the downloaded update cleanly."
+            "Turn on \"Allow from this source\" for WorldPulse so Android can install the downloaded update cleanly."
         is AppUpdateStage.ReadyToInstall ->
             "Download complete. Tap below to launch the Android installer and keep all your data intact."
         is AppUpdateStage.Error -> stage.message
@@ -197,26 +200,19 @@ fun AppUpdateScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Box(
+                Image(
+                    painter = painterResource(id = R.drawable.img_worldpulse_logo_1798104223036),
+                    contentDescription = "WorldPulse logo",
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFF111521))
-                        .border(1.dp, borderColor, RoundedCornerShape(11.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PayPannuMonogram(
-                        letterColor = Color.White,
-                        accentStart = accent,
-                        accentEnd = accentSecondary,
-                        isLight = false,
-                        modifier = Modifier.size(width = 34.dp, height = 20.dp)
-                    )
-                }
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, borderColor, CircleShape)
+                )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.Start) {
                     Text(
-                        text = "PayPannu",
+                        text = "WorldPulse",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
@@ -293,7 +289,7 @@ fun AppUpdateScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Animated concentric multicolor orbital rings around PayPannu logo
+                // Animated concentric multicolor orbital rings around circular WorldPulse emblem
                 OrbitalLogoHero(
                     accentStart = accent,
                     accentEnd = accentSecondary,
@@ -573,7 +569,7 @@ private fun OrbitalLogoHero(
 
     Box(
         modifier = modifier.semantics {
-            contentDescription = "PayPannu update animation"
+            contentDescription = "WorldPulse update animation"
         },
         contentAlignment = Alignment.Center
     ) {
@@ -628,31 +624,28 @@ private fun OrbitalLogoHero(
             drawRing(0.69f, innerAngle, ringColors[0], ringColors[2], ringColors[1])
         }
 
-        // Center PayPannu app icon card
+        // Center circular WorldPulse app icon matching the launcher logo
         Box(
             modifier = Modifier
-                .size(86.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF141824), Color(0xFF0C0F17))
-                    )
-                )
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF040A16))
                 .border(
-                    width = 1.25.dp,
+                    width = 1.5.dp,
                     brush = Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.25f), accentStart.copy(alpha = 0.4f))
+                        listOf(Color.White.copy(alpha = 0.48f), accentStart.copy(alpha = 0.72f))
                     ),
-                    shape = RoundedCornerShape(24.dp)
+                    shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            PayPannuMonogram(
-                letterColor = Color.White,
-                accentStart = accentStart,
-                accentEnd = accentEnd,
-                isLight = false,
-                modifier = Modifier.size(width = 68.dp, height = 39.dp)
+            Image(
+                painter = painterResource(id = R.drawable.img_worldpulse_logo_1798104223036),
+                contentDescription = "WorldPulse app icon",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
             )
         }
     }

@@ -36,7 +36,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +69,7 @@ import com.example.ui.screens.JoinGroupDialog
 import com.example.ui.screens.ScanModeScreen
 import com.example.ui.screens.SplitModeScreen
 import com.example.ui.screens.TranslateModeScreen
+import com.example.ui.screens.WorldPulseSplashScreen
 import com.example.ui.theme.QuickPocketTheme
 import com.example.ui.theme.ThemeLauncherIconManager
 import com.example.ui.viewmodel.QuickPocketViewModel
@@ -117,6 +121,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
     val haptic = LocalHapticFeedback.current
     val view = LocalView.current
     val context = LocalContext.current
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -208,7 +213,9 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     label = "mode_canvas_morph"
                 ) { mode ->
                     when (mode) {
-                        AppMode.FLIGHTS -> FlightModeScreen()
+                        AppMode.FLIGHTS -> FlightModeScreen(
+                            onRollTheme = viewModel::onBrandLogoTap
+                        )
 
                         AppMode.TIME -> WorldTimeScreen()
 
@@ -268,6 +275,16 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     }
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = showSplash,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(520))
+        ) {
+            WorldPulseSplashScreen(
+                onFinish = { showSplash = false }
+            )
         }
     }
 

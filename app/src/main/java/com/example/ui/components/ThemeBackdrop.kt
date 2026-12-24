@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.AppThemeOption
 import kotlin.math.PI
 import kotlin.math.cos
@@ -115,6 +119,36 @@ fun ThemeAnimatedBackdrop(
             .fillMaxSize()
             .background(bgColor)
     ) {
+        if (themeOption.isLight) {
+            Image(
+                painter = painterResource(id = R.drawable.img_aurora_frost_1798103779410),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (themeOption == AppThemeOption.SAPPHIRE) {
+            Image(
+                painter = painterResource(id = R.drawable.img_globe_dark_1798103776431),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.24f,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Soft diagonal obsidian light rays matching reference Image 2
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF04060A).copy(alpha = 0.72f),
+                                Color(0xFF1A2840).copy(alpha = 0.34f),
+                                Color(0xFF04060A).copy(alpha = 0.90f)
+                            )
+                        )
+                    )
+            )
+        }
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (themeOption) {
                 AppThemeOption.SAPPHIRE,

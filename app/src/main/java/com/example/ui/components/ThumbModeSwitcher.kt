@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,19 +32,25 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -66,8 +73,8 @@ private val ModeSpecs = listOf(
 )
 
 /**
- * Floating Liquid Glass bottom dock: Groups | Split | Convert | Translate | Scan.
- * Respects navigation bar insets and maintains accessible >= 48dp touch targets.
+ * Floating iOS Liquid Glass dock inspired by the Obsidian Globe & Aurora Frost references:
+ * Active tab sits inside a luminous radial glowing pill with Material ripple and haptics.
  */
 @Composable
 fun ThumbModeSwitcher(
@@ -75,12 +82,15 @@ fun ThumbModeSwitcher(
     onSelectMode: (AppMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val dockShape = RoundedCornerShape(percent = 50)
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -88,21 +98,26 @@ fun ThumbModeSwitcher(
                 .fillMaxWidth()
                 .clip(dockShape)
                 .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.90f)
-                        )
+                    Brush.verticalGradient(
+                        colors = if (isLight) {
+                            listOf(
+                                Color.White.copy(alpha = 0.78f),
+                                Color(0xFFE6EAF5).copy(alpha = 0.68f)
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFF151923).copy(alpha = 0.90f),
+                                Color(0xFF0A0D14).copy(alpha = 0.94f)
+                            )
+                        }
                     )
                 )
                 .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
+                    width = 0.9.dp,
+                    brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.48f),
-                            Color(0xFF6BE0FF).copy(alpha = 0.28f),
-                            Color.White.copy(alpha = 0.14f)
+                            Color.White.copy(alpha = if (isLight) 0.90f else 0.30f),
+                            Color.White.copy(alpha = if (isLight) 0.30f else 0.08f)
                         )
                     ),
                     shape = dockShape
@@ -111,48 +126,73 @@ fun ThumbModeSwitcher(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 5.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ModeSpecs.forEach { spec ->
                     val isSelected = spec.mode == activeMode
-                    val pillColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
-                        else Color.Transparent,
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        label = "mode_pill_bg"
-                    )
+                    val itemShape = RoundedCornerShape(percent = 50)
+
+                    val activeFg = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                    val inactiveFg = if (isLight) {
+                        Color(0xFF4C576D)
+                    } else {
+                        Color(0xFF8B96AB)
+                    }
                     val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (isSelected) activeFg else inactiveFg,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "mode_pill_fg"
                     )
                     val label = stringResource(spec.labelRes)
-                    val itemShape = RoundedCornerShape(percent = 50)
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(itemShape)
-                            .background(pillColor)
                             .then(
                                 if (isSelected) {
-                                    Modifier.border(
-                                        width = 1.dp,
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(
-                                                Color.White.copy(alpha = 0.55f),
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                    Modifier
+                                        .background(
+                                            Brush.radialGradient(
+                                                colors = if (isLight) {
+                                                    listOf(
+                                                        Color.White.copy(alpha = 0.95f),
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                                    )
+                                                } else {
+                                                    listOf(
+                                                        Color.White.copy(alpha = 0.24f),
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                                        Color(0xFF1F2736).copy(alpha = 0.72f)
+                                                    )
+                                                }
                                             )
-                                        ),
-                                        shape = itemShape
-                                    )
+                                        )
+                                        .border(
+                                            width = 0.85.dp,
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(
+                                                    Color.White.copy(alpha = if (isLight) 0.95f else 0.45f),
+                                                    Color.White.copy(alpha = if (isLight) 0.30f else 0.10f)
+                                                )
+                                            ),
+                                            shape = itemShape
+                                        )
                                 } else Modifier
                             )
                             .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(
+                                    bounded = true,
+                                    color = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                                ),
                                 role = Role.Tab,
-                                onClick = { onSelectMode(spec.mode) }
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectMode(spec.mode)
+                                }
                             )
                             .padding(vertical = 8.dp)
                             .testTag(spec.testTag)
@@ -172,7 +212,10 @@ fun ThumbModeSwitcher(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
                                 color = contentColor,
                                 maxLines = 1
                             )
