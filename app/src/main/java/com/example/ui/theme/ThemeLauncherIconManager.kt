@@ -32,10 +32,14 @@ object ThemeLauncherIconManager {
         "com.example.LauncherMachaGold"
     )
 
-    private fun aliasFor(themeOption: AppThemeOption): String = when (themeOption) {
-        AppThemeOption.DAYLIGHT -> "com.example.LauncherDaylight"
-        AppThemeOption.PRISM_GLASS -> "com.example.LauncherAqua"
-        else -> "com.example.LauncherSapphire"
+    private fun aliasFor(themeOption: AppTheme): String = when (themeOption) {
+        AppTheme.GEMINI_TONAL,
+        AppTheme.AERO_MINIMALIST -> "com.example.LauncherDaylight"
+        AppTheme.RED_EYE_COCKPIT -> "com.example.LauncherAqua"
+        AppTheme.DEPARTURE_BOARD,
+        AppTheme.FIRST_CLASS_LOUNGE -> "com.example.LauncherMachaGold"
+        AppTheme.PASSPORT_POSTCARD -> "com.example.LauncherSunset"
+        AppTheme.MATERIAL_YOU_NATIVE -> "com.example.LauncherDynamic"
     }
 
     fun applyIfNeeded(context: Context, themeOption: AppThemeOption) {

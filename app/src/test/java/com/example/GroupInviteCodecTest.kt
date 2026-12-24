@@ -8,8 +8,11 @@ import com.example.data.remote.FlightRoute
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightRadarService
 import com.example.data.remote.LiveFlightStatus
-import com.example.ui.theme.AppThemeOption
-import com.example.ui.theme.ThemePackCategory
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.GeminiLightColorScheme
+import com.example.ui.theme.resolveThemeTokens
+import com.example.ui.theme.tabular
+import androidx.compose.ui.text.TextStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -85,14 +88,29 @@ class GroupInviteCodecTest {
     }
 
     @Test
-    fun themePacksHaveOnlyGlassCarsAndAnime() {
-        val categories = AppThemeOption.entries.map { it.category }.toSet()
+    fun travelThemeSystem_hasAllSevenThemesAndTabularNumerals() {
+        assertEquals(7, AppTheme.entries.size)
         assertEquals(
-            setOf(ThemePackCategory.CORE, ThemePackCategory.HYPERCARS, ThemePackCategory.ANIME),
-            categories
+            setOf(
+                AppTheme.GEMINI_TONAL,
+                AppTheme.RED_EYE_COCKPIT,
+                AppTheme.DEPARTURE_BOARD,
+                AppTheme.AERO_MINIMALIST,
+                AppTheme.FIRST_CLASS_LOUNGE,
+                AppTheme.PASSPORT_POSTCARD,
+                AppTheme.MATERIAL_YOU_NATIVE
+            ),
+            AppTheme.entries.toSet()
         )
-        assertEquals(AppThemeOption.entries.size, AppThemeOption.entries.map { it.id }.toSet().size)
-        assertTrue(AppThemeOption.entries.none { it.displayName.contains("galaxy", ignoreCase = true) })
+        assertEquals(AppTheme.entries.size, AppTheme.entries.map { it.id }.toSet().size)
+        val forbiddenThemeWords = Regex("\\b(car|cars|hypercar|anime|galaxy)\\b", RegexOption.IGNORE_CASE)
+        assertTrue(AppTheme.entries.none { forbiddenThemeWords.containsMatchIn(it.displayName) })
+        assertEquals(AppTheme.GEMINI_TONAL, AppTheme.fromId("unknown_theme"))
+        assertEquals("tnum", TextStyle.Default.tabular().fontFeatureSettings)
+
+        val tokens = resolveThemeTokens(AppTheme.DEPARTURE_BOARD, isDark = true, colorScheme = GeminiLightColorScheme)
+        assertTrue(tokens.hasCenterSplitFlaps)
+        assertEquals(4, listOf(tokens.sunriseGradient, tokens.daylightGradient, tokens.duskGradient, tokens.nightGradient).size)
     }
 
     @Test

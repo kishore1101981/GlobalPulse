@@ -2,6 +2,11 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v2.9.3 (2026-12-24)
+- Removed Cars and Anime themes and introduced a switchable **7-Theme Travel Design System** persisted via DataStore Preferences with animated transitions and `LocalTravelThemeTokens` (`Gemini Tonal`, `Red-Eye Cockpit`, `Departure Board`, `Aero Minimalist`, `First-Class Lounge`, `Passport & Postcard`, and `Material You Native`).
+- Added bundled Google Fonts (`Roboto Flex`, `IBM Plex Mono`, `Plus Jakarta Sans`, `Playfair Display`, `Poppins`, `Space Grotesk`, `JetBrains Mono`, `Inter`), tabular numerals (`tnum`) across clocks, flights, and FX calculators, subtle module accents, and 4 day/night time-zone gradients.
+- Added an interactive **Theme Picker & Live Preview** inside **Settings** showing miniature Flight, Time Zone, and Currency cards as you switch themes in real time.
+
 ## v2.9.2 (2026-12-24)
 - Replaced the rotating circle rings on the **App Update** screen with an interactive **around-the-world flight animation** featuring a 3D rotating Earth, continents, international airport hubs (`SFO → JFK → LHR → DXB → BLR → SIN → HND`), great-circle contrails, and a banking jet aircraft (plus automatic `res/raw/world_flight_update` video playback support).
 - Added a **View App Update Screen & Notes** button in **Settings** so you can view the App Update page and release notes anytime.

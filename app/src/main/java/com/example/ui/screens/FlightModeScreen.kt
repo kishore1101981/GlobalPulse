@@ -109,8 +109,8 @@ import com.example.data.remote.LiveRadarResult
 import com.example.ui.components.alivePressable
 import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
-import com.example.ui.theme.AppThemeOption
-import com.example.ui.theme.ThemePackCategory
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.LocalTravelThemeTokens
 import com.example.update.FlightLiveAlertNotifier
 import com.example.util.LocationTimeZoneResolver
 import kotlinx.coroutines.delay
@@ -132,7 +132,7 @@ enum class FlightTab(val label: String) {
 @Composable
 fun FlightModeScreen(
     modifier: Modifier = Modifier,
-    activeTheme: AppThemeOption = AppThemeOption.SAPPHIRE
+    activeTheme: AppTheme = AppTheme.GEMINI_TONAL
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,7 +140,8 @@ fun FlightModeScreen(
     val searchFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val hasCustomWallpaper = activeTheme.category != ThemePackCategory.CORE
+    val tokens = LocalTravelThemeTokens.current
+    val hasCustomWallpaper = !tokens.isTonalNoShadow
     val flowPhase = rememberLivingShimmerPhase(durationMillis = 6200)
     var isLiveAlertPinned by remember { mutableStateOf(false) }
 

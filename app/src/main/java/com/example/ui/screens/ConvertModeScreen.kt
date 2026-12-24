@@ -52,6 +52,8 @@ import com.example.data.model.RateSnapshot
 import com.example.data.repository.QuickPocketRepository
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.GlassCard
+import com.example.ui.theme.LocalTravelThemeTokens
+import com.example.ui.theme.tabular
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -173,6 +175,7 @@ fun ConvertModeScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        val tokens = LocalTravelThemeTokens.current
         // Stacked glass currency cards with overlapping swap button
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -205,7 +208,7 @@ fun ConvertModeScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "${foreignMeta.symbol} $inputText",
-                            style = MaterialTheme.typography.displayMedium,
+                            style = MaterialTheme.typography.displayMedium.tabular(),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -215,7 +218,7 @@ fun ConvertModeScreen(
 
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    tintColor = MaterialTheme.colorScheme.primary,
+                    tintColor = tokens.currencyAccent,
                     alpha = 0.13f,
                     borderAlpha = 0.5f
                 ) {
@@ -228,22 +231,22 @@ fun ConvertModeScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(percent = 50),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            color = tokens.currencyAccent.copy(alpha = 0.22f),
                             onClick = { pickingHome = true },
                             modifier = Modifier.testTag("convert_home_picker")
                         ) {
                             Text(
                                 text = "${homeMeta.flag} ${homeMeta.code} ▾",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = tokens.currencyAccent,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.displayMedium.tabular(),
+                            color = tokens.currencyAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -253,7 +256,7 @@ fun ConvertModeScreen(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
+                color = tokens.currencyAccent,
                 shadowElevation = 8.dp,
                 modifier = Modifier.align(Alignment.Center)
             ) {
@@ -275,7 +278,7 @@ fun ConvertModeScreen(
 
         Text(
             text = String.format(Locale.US, "1 %s = %.4f %s", foreignCurrency, unitRate, homeCurrency),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tabular(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)

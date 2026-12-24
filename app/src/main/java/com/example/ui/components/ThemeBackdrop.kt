@@ -28,38 +28,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.AppThemeOption
-import com.example.ui.theme.ThemePackCategory
+import com.example.ui.theme.AppTheme
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Resolves the full-bleed background wallpaper drawable resource for any theme pack.
+ * Resolves a subtle atmospheric background drawable for any of the 7 travel themes.
  */
 fun themeBackdropDrawableRes(
-    themeOption: AppThemeOption,
+    themeOption: AppTheme,
     isLightOverride: Boolean = themeOption.isLight
 ): Int {
-    if (isLightOverride && themeOption.category == ThemePackCategory.CORE) {
-        return R.drawable.img_aurora_frost_1798103779410
-    }
-    return when (themeOption) {
-        // Car photographic wallpapers
-        AppThemeOption.CARBON_APEX -> R.drawable.img_bg_gt3r_carbon_1798107047531
-        AppThemeOption.MONZA_ROSSO,
-        AppThemeOption.PAPAYA_AERO -> R.drawable.img_bg_monza_rosso_1798107049381
-        AppThemeOption.MIDNIGHT_GT,
-        AppThemeOption.SILVER_ARROW -> R.drawable.img_bg_midnight_gt_1798107048712
-        // Anime twilight sky & ocean wallpaper
-        AppThemeOption.GRAND_LINE,
-        AppThemeOption.SUN_CLOUD,
-        AppThemeOption.HIDDEN_LEAF,
-        AppThemeOption.AZURE_STORM -> R.drawable.img_bg_anime_sky_1798107050196
-        // Glass themes
-        AppThemeOption.DAYLIGHT -> R.drawable.img_aurora_frost_1798103779410
-        AppThemeOption.SAPPHIRE,
-        AppThemeOption.PRISM_GLASS -> R.drawable.img_globe_dark_1798103776431
+    return if (isLightOverride) {
+        R.drawable.img_aurora_frost_1798103779410
+    } else {
+        R.drawable.img_globe_dark_1798103776431
     }
 }
 
@@ -77,7 +61,7 @@ private data class StarSpec(
  */
 @Composable
 fun ThemeAnimatedBackdrop(
-    themeOption: AppThemeOption,
+    themeOption: AppTheme,
     isLightOverride: Boolean = themeOption.isLight,
     modifier: Modifier = Modifier
 ) {
@@ -86,7 +70,9 @@ fun ThemeAnimatedBackdrop(
     val glowB = themeOption.nebulaGlowB
     val glowC = themeOption.nebulaGlowC
     val starColor = if (isLightOverride) themeOption.swatchPrimary else Color.White
-    val isPackWallpaper = themeOption.category != ThemePackCategory.CORE
+    val isTonalClean = themeOption == AppTheme.GEMINI_TONAL ||
+        themeOption == AppTheme.AERO_MINIMALIST ||
+        themeOption == AppTheme.MATERIAL_YOU_NATIVE
     val wallpaperRes = remember(themeOption, isLightOverride) {
         themeBackdropDrawableRes(themeOption, isLightOverride)
     }
@@ -137,15 +123,7 @@ fun ThemeAnimatedBackdrop(
             StarSpec(0.89f, 0.48f, 1.5f, 2.6f, 1.0f),
             StarSpec(0.06f, 0.58f, 1.3f, 4.4f, 1.1f),
             StarSpec(0.31f, 0.62f, 1.8f, 0.9f, 0.8f),
-            StarSpec(0.62f, 0.57f, 1.1f, 3.3f, 1.4f),
-            StarSpec(0.81f, 0.66f, 1.4f, 5.5f, 1.0f),
-            StarSpec(0.14f, 0.77f, 1.6f, 2.0f, 0.9f),
-            StarSpec(0.44f, 0.79f, 1.0f, 4.8f, 1.5f),
-            StarSpec(0.71f, 0.82f, 1.5f, 1.3f, 1.1f),
-            StarSpec(0.91f, 0.75f, 1.2f, 3.6f, 1.3f),
-            StarSpec(0.26f, 0.91f, 1.3f, 0.6f, 1.0f),
-            StarSpec(0.54f, 0.94f, 1.7f, 2.7f, 0.8f),
-            StarSpec(0.84f, 0.92f, 1.1f, 4.9f, 1.2f)
+            StarSpec(0.62f, 0.57f, 1.1f, 3.3f, 1.4f)
         )
     }
 
@@ -154,73 +132,47 @@ fun ThemeAnimatedBackdrop(
             .fillMaxSize()
             .background(bgColor)
     ) {
-        Image(
-            painter = painterResource(id = wallpaperRes),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alpha = when {
-                isPackWallpaper && isLightOverride -> 0.56f
-                isPackWallpaper -> 0.92f
-                isLightOverride -> 1.0f
-                else -> 0.42f
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+        if (!isTonalClean) {
+            Image(
+                painter = painterResource(id = wallpaperRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isLightOverride) 0.18f else 0.24f,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
-        // Tailored atmospheric scrim so the wallpaper stays bold while glass text remains crisp
+        // Low-glare tinted scrim preserving Material 3 surface contrast
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    if (isLightOverride) {
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (isPackWallpaper) 0.36f else 0.08f),
-                                glowA.copy(alpha = 0.10f),
-                                Color(0xFFEDF1FA).copy(alpha = if (isPackWallpaper) 0.54f else 0.12f)
-                            )
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            bgColor.copy(alpha = if (isTonalClean) 0.96f else 0.82f),
+                            glowA.copy(alpha = if (isLightOverride) 0.04f else 0.08f),
+                            bgColor.copy(alpha = if (isTonalClean) 0.98f else 0.90f)
                         )
-                    } else if (isPackWallpaper) {
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                themeOption.swatchBg.copy(alpha = 0.36f),
-                                glowA.copy(alpha = 0.14f),
-                                themeOption.swatchBg.copy(alpha = 0.44f)
-                            )
-                        )
-                    } else {
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF04060A).copy(alpha = 0.62f),
-                                glowA.copy(alpha = 0.18f),
-                                Color(0xFF04060A).copy(alpha = 0.84f)
-                            )
-                        )
-                    }
+                    )
                 )
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (themeOption) {
-                AppThemeOption.SAPPHIRE,
-                AppThemeOption.MIDNIGHT_GT,
-                AppThemeOption.SILVER_ARROW -> drawAndromedaOrbit(
+                AppTheme.RED_EYE_COCKPIT -> drawAndromedaOrbit(
                     glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
                 )
-                AppThemeOption.PRISM_GLASS,
-                AppThemeOption.AZURE_STORM,
-                AppThemeOption.CARBON_APEX -> drawAuroraRibbons(
+                AppTheme.DEPARTURE_BOARD -> drawOrionConstellation(
+                    glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
+                )
+                AppTheme.FIRST_CLASS_LOUNGE -> drawSupernovaGold(
+                    glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress, stars
+                )
+                AppTheme.PASSPORT_POSTCARD -> drawAuroraRibbons(
                     glowA, glowB, glowC, starColor, orbitProgress, driftProgress, pulseProgress, stars
                 )
-                AppThemeOption.SUN_CLOUD,
-                AppThemeOption.GRAND_LINE -> drawOrionConstellation(
-                    glowA, glowB, glowC, starColor, orbitProgress, pulseProgress, stars
-                )
-                AppThemeOption.HIDDEN_LEAF,
-                AppThemeOption.MONZA_ROSSO,
-                AppThemeOption.PAPAYA_AERO -> drawSolarFlareEmbers(
-                    glowA, glowB, glowC, orbitProgress, driftProgress, pulseProgress
-                )
-                AppThemeOption.DAYLIGHT -> drawMilkyWayMist(
+                AppTheme.GEMINI_TONAL,
+                AppTheme.AERO_MINIMALIST,
+                AppTheme.MATERIAL_YOU_NATIVE -> drawMilkyWayMist(
                     glowA, glowB, glowC, orbitProgress, pulseProgress
                 )
             }

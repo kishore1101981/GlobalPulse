@@ -68,7 +68,7 @@ class CurrencyPreferences(private val context: Context) {
     }
 
     val appThemeFlow: Flow<String> = context.quickPocketDataStore.data.map { prefs ->
-        prefs[Keys.APP_THEME] ?: "sapphire"
+        prefs[Keys.APP_THEME] ?: "gemini_tonal"
     }
 
     val appearanceModeFlow: Flow<String> = context.quickPocketDataStore.data.map { prefs ->

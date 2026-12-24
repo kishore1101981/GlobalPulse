@@ -61,6 +61,8 @@ import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightStatus
 import com.example.ui.components.alivePressable
 import com.example.ui.components.livingFluidGlass
+import com.example.ui.theme.LocalTravelThemeTokens
+import com.example.ui.theme.tabular
 import kotlin.math.roundToInt
 
 fun LiveFlightStatus.color(): Color = when (this) {
@@ -555,7 +557,8 @@ fun LiveAircraftRadarCard(
     flowPhase: Float,
     onClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
+    val tokens = LocalTravelThemeTokens.current
+    val cardShape = tokens.cardShape
     val statusColor = flight.status.color()
     val relation = flight.relationTo(airportCode)
     val statusIcon = when (flight.status) {
@@ -575,9 +578,9 @@ fun LiveAircraftRadarCard(
             .livingFluidGlass(
                 shape = cardShape,
                 isLight = isLight,
-                accent = MaterialTheme.colorScheme.primary,
+                accent = tokens.flightAccent,
                 interiorAlpha = if (isLight) 0.50f else 0.34f,
-                borderWidth = if (isFeatured) 1.3.dp else 0.85.dp,
+                borderWidth = if (isFeatured) 1.3.dp else tokens.borderWidth,
                 shimmerPhase = flowPhase,
                 highlightBorder = isFeatured
             )
@@ -620,7 +623,7 @@ fun LiveAircraftRadarCard(
                         ) {
                             Text(
                                 text = flightTitle,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

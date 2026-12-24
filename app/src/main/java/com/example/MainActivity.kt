@@ -86,7 +86,8 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
             val useLightMode = when (state.appearanceMode) {
-                com.example.ui.theme.AppearanceMode.SYSTEM -> !systemDark
+                com.example.ui.theme.AppearanceMode.SYSTEM ->
+                    if (state.selectedTheme.isDarkPreferred) false else !systemDark
                 com.example.ui.theme.AppearanceMode.LIGHT -> true
                 com.example.ui.theme.AppearanceMode.DARK -> false
             }

@@ -1,29 +1,21 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Info
@@ -44,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,17 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
@@ -72,30 +56,29 @@ import com.example.data.model.RateSnapshot
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
-import com.example.ui.components.themeBackdropDrawableRes
-import com.example.ui.theme.AppThemeOption
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearanceMode
-import com.example.ui.theme.ThemePackCategory
+import com.example.ui.theme.LocalTravelThemeTokens
+import com.example.ui.theme.ThemePickerPreviewSection
 import com.example.update.FlightLiveAlertNotifier
 
 /**
  * Permanent Settings hub for WorldPulse.
- * Holds the app's sole Theme & Wallpaper controls (Glass, Cars, Anime + Random Theme icon),
+ * Holds the app's sole 7-theme Travel Design System switcher + live miniature preview,
  * update checker, currency preferences, and feature guide.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsModeScreen(
     homeCurrency: String,
     foreignCurrency: String,
     rateSnapshot: RateSnapshot,
-    selectedTheme: AppThemeOption,
+    selectedTheme: AppTheme,
     appearanceMode: AppearanceMode,
     isCheckingUpdates: Boolean,
     isSyncingRates: Boolean,
     onSelectHome: (String) -> Unit,
     onSelectForeign: (String) -> Unit,
-    onSelectTheme: (AppThemeOption) -> Unit,
+    onSelectTheme: (AppTheme) -> Unit,
     onPickRandomTheme: () -> Unit,
     onSelectAppearanceMode: (AppearanceMode) -> Unit,
     onCheckUpdates: () -> Unit,
@@ -103,17 +86,12 @@ fun SettingsModeScreen(
     onRefreshRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val flowPhase = rememberLivingShimmerPhase(durationMillis = 6400)
+    val tokens = LocalTravelThemeTokens.current
 
     var pickHome by remember { mutableStateOf(false) }
     var pickForeign by remember { mutableStateOf(false) }
-    var selectedCategory by remember { mutableStateOf(selectedTheme.category) }
-
-    LaunchedEffect(selectedTheme) {
-        selectedCategory = selectedTheme.category
-    }
 
     if (pickHome) {
         CurrencyPickerDialog(
@@ -132,16 +110,6 @@ fun SettingsModeScreen(
         )
     }
 
-    val isSystemDark = isSystemInDarkTheme()
-    val previewLight = when (appearanceMode) {
-        AppearanceMode.SYSTEM -> !isSystemDark
-        AppearanceMode.LIGHT -> true
-        AppearanceMode.DARK -> false
-    }
-    val previewWallpaperRes = remember(selectedTheme, previewLight) {
-        themeBackdropDrawableRes(selectedTheme, previewLight)
-    }
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -150,307 +118,27 @@ fun SettingsModeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(top = 6.dp, bottom = 104.dp)
     ) {
-        // 1. Themes & Wallpaper (Sole theme management location)
+        // 1. 7-Theme Travel Design System Switcher & Live Preview
         item(key = "settings_themes") {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .livingFluidGlass(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = tokens.cardShape,
                         isLight = isLight,
                         accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.54f else 0.36f,
+                        interiorAlpha = if (isLight) 0.56f else 0.38f,
                         shimmerPhase = flowPhase
                     )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Palette,
-                                    contentDescription = "Themes",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = "Themes & Wallpaper",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Glass · Cars · Anime · Tap dice for random",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    // Random Theme Icon Button
-                    Surface(
-                        shape = RoundedCornerShape(percent = 50),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(percent = 50))
-                            .border(
-                                width = 0.9.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(percent = 50)
-                            )
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onPickRandomTheme()
-                            }
-                            .testTag("settings_random_theme_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Casino,
-                                contentDescription = "Pick random theme",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Random",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-                // Live Wallpaper Preview Card (tapping preview also picks a random theme!)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(128.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(
-                            width = 1.dp,
-                            color = selectedTheme.swatchPrimary.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPickRandomTheme()
-                        }
-                        .testTag("settings_wallpaper_preview")
-                ) {
-                    Image(
-                        painter = painterResource(id = previewWallpaperRes),
-                        contentDescription = "Active wallpaper for ${selectedTheme.displayName}. Tap for random theme.",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.Black.copy(alpha = 0.76f)
-                                    )
-                                )
-                            )
-                    )
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = selectedTheme.displayName,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                            Text(
-                                text = "${selectedTheme.category.label} · ${selectedTheme.subtitle}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = Color.White.copy(alpha = 0.84f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = selectedTheme.swatchPrimary.copy(alpha = 0.30f),
-                            modifier = Modifier.border(
-                                0.75.dp,
-                                selectedTheme.swatchPrimary,
-                                RoundedCornerShape(percent = 50)
-                            )
-                        ) {
-                            Text(
-                                text = "ACTIVE",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp
-                                ),
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Appearance Mode (Follow Phone / Light / Dark)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AppearanceMode.entries.forEach { mode ->
-                        val active = appearanceMode == mode
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (active) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(percent = 50))
-                                .clickable { onSelectAppearanceMode(mode) }
-                                .testTag("appearance_mode_${mode.id}")
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp)
-                            ) {
-                                Text(
-                                    text = mode.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = if (active) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Theme Categories: Glass / Cars / Anime
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemePackCategory.entries.forEach { cat ->
-                        val catActive = selectedCategory == cat
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (catActive) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(percent = 50))
-                                .border(
-                                    width = if (catActive) 1.dp else 0.dp,
-                                    color = if (catActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.Transparent,
-                                    shape = RoundedCornerShape(percent = 50)
-                                )
-                                .clickable { selectedCategory = cat }
-                                .testTag("theme_category_${cat.name.lowercase()}")
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = cat.label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (catActive) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (catActive) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Theme Pills within Category
-                val categoryThemes = remember(selectedCategory) {
-                    AppThemeOption.entries.filter { it.category == selectedCategory }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categoryThemes.forEach { option ->
-                        val active = option == selectedTheme
-                        Surface(
-                            shape = RoundedCornerShape(percent = 50),
-                            color = if (active) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(percent = 50))
-                                .border(
-                                    width = if (active) 1.4.dp else 0.dp,
-                                    color = if (active) option.swatchPrimary else Color.Transparent,
-                                    shape = RoundedCornerShape(percent = 50)
-                                )
-                                .clickable { onSelectTheme(option) }
-                                .testTag("theme_option_${option.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(option.swatchPrimary, option.swatchSecondary)
-                                            )
-                                        )
-                                )
-                                Text(
-                                    text = option.displayName,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.5.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
+                ThemePickerPreviewSection(
+                    selectedTheme = selectedTheme,
+                    appearanceMode = appearanceMode,
+                    onSelectTheme = onSelectTheme,
+                    onPickRandomTheme = onPickRandomTheme,
+                    onSelectAppearanceMode = onSelectAppearanceMode
+                )
             }
         }
 
@@ -746,8 +434,8 @@ fun SettingsModeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Palette,
-                    title = "Glass, Cars & Anime Themes",
-                    description = "Choose curated Glass, Cars, or Anime wallpapers with Follow Phone, Light, or Dark appearance or roll a random theme anytime."
+                    title = "7 Travel Design Themes",
+                    description = "Switch seamlessly between Gemini Tonal, Red-Eye Cockpit, Departure Board, Aero Minimalist, First-Class Lounge, Passport & Postcard, and Material You Native."
                 )
 
                 Text(

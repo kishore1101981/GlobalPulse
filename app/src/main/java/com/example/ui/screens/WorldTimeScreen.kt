@@ -78,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.ui.theme.LocalTravelThemeTokens
+import com.example.ui.theme.tabular
 import com.example.util.DetectedTimeZoneInfo
 import com.example.util.LocationTimeZoneResolver
 import kotlinx.coroutines.delay
@@ -410,7 +412,7 @@ fun WorldTimeScreen(
                     Column {
                         Text(
                             text = localZoned.format(timeFormatter),
-                            style = MaterialTheme.typography.headlineMedium.copy(
+                            style = MaterialTheme.typography.headlineMedium.tabular().copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.4.sp
                             ),
@@ -739,34 +741,22 @@ fun CountryZoneCard(
         }
     }
 
-    val cardShape = RoundedCornerShape(22.dp)
+    val tokens = LocalTravelThemeTokens.current
+    val cardGradient = when (targetHour) {
+        in 5..7 -> tokens.sunriseGradient
+        in 8..16 -> tokens.daylightGradient
+        in 17..19 -> tokens.duskGradient
+        else -> tokens.nightGradient
+    }
+    val cardShape = tokens.cardShape
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(
-                Brush.verticalGradient(
-                    colors = if (isLight) {
-                        listOf(
-                            Color.White.copy(alpha = 0.84f),
-                            Color(0xFFEEF2FA).copy(alpha = 0.72f)
-                        )
-                    } else {
-                        listOf(
-                            Color(0xFF181E2B).copy(alpha = 0.88f),
-                            Color(0xFF10141D).copy(alpha = 0.92f)
-                        )
-                    }
-                )
-            )
+            .background(Brush.verticalGradient(colors = cardGradient))
             .border(
-                width = 0.75.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isLight) 0.90f else 0.22f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                ),
+                width = tokens.borderWidth,
+                color = tokens.borderColor,
                 shape = cardShape
             )
             .testTag("zone_card_${zone.country.replace(" ", "_")}")
@@ -847,13 +837,13 @@ fun CountryZoneCard(
                     Icon(
                         imageVector = if (isDaytime) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                         contentDescription = if (isDaytime) "Daytime" else "Nighttime",
-                        tint = if (isDaytime) Color(0xFFF59E0B) else Color(0xFF8EA8FF),
+                        tint = if (isDaytime) tokens.timeAccent else MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = targetZoned.format(timeFormatter),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
