@@ -157,7 +157,7 @@ fun BrandHeaderBar(
     val wordmark = remember(animatedLetter, animatedAccent, animatedSecondary) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = animatedLetter, fontWeight = FontWeight.ExtraBold)) {
-                append("Pay")
+                append("World")
             }
             withStyle(
                 SpanStyle(
@@ -165,7 +165,7 @@ fun BrandHeaderBar(
                     fontWeight = FontWeight.ExtraBold
                 )
             ) {
-                append("Pannu")
+                append("Pulse")
             }
         }
     }
@@ -224,7 +224,7 @@ fun BrandHeaderBar(
                 var candidate = 34f
                 while (candidate > 14f) {
                     val measured = textMeasurer.measure(
-                        text = "PayPannu",
+                        text = "WorldPulse",
                         style = baseDisplayStyle.copy(
                             fontSize = candidate.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -283,7 +283,7 @@ fun BrandHeaderBar(
                     }
                     .testTag("brand_logo_easter_egg")
                     .semantics {
-                        contentDescription = "PayPannu logo. ${themeOption.displayName} theme. Tap to switch theme and randomize logo style."
+                        contentDescription = "WorldPulse logo. ${themeOption.displayName} theme. Tap to switch theme and randomize logo style."
                     },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -317,7 +317,7 @@ fun BrandHeaderBar(
                         ),
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.testTag("brand_title_paypannu")
+                        modifier = Modifier.testTag("brand_title_worldpulse")
                     )
                     if (showSecretBadge) {
                         Spacer(modifier = Modifier.width(6.dp))
@@ -432,14 +432,11 @@ fun PayPannuMonogram(
     val paths = remember {
         MonogramPaths(
             leftP = PathParser().parsePathString(
-                "M29.6,46.6 L35.0,46.6 A4.4,4.4 0 0 1 39.4,51.0 A4.4,4.4 0 0 1 35.0,55.4 " +
-                    "L32.8,55.4 L32.8,61.4 L29.6,61.4 Z " +
-                    "M32.8,49.3 L32.8,52.7 L34.8,52.7 A1.7,1.7 0 0 0 36.5,51.0 A1.7,1.7 0 0 0 34.8,49.3 Z"
-            ).toPath().apply { fillType = PathFillType.EvenOdd },
+                "M25.5,47.0 L29.5,47.0 L32.5,56.5 L35.5,47.0 L38.5,47.0 L34.5,61.0 L31.5,61.0 L28.8,51.8 L26.2,61.0 L23.2,61.0 Z"
+            ).toPath(),
             rightP = PathParser().parsePathString(
-                "M69.0,46.6 L74.4,46.6 A4.4,4.4 0 0 1 78.8,51.0 A4.4,4.4 0 0 1 74.4,55.4 " +
-                    "L72.2,55.4 L72.2,61.4 L69.0,61.4 Z " +
-                    "M72.2,49.3 L72.2,52.7 L74.2,52.7 A1.7,1.7 0 0 0 75.9,51.0 A1.7,1.7 0 0 0 74.2,49.3 Z"
+                "M68.0,47.0 L74.2,47.0 A4.2,4.2 0 0 1 78.4,51.2 A4.2,4.2 0 0 1 74.2,55.4 L71.2,55.4 L71.2,61.0 L68.0,61.0 Z " +
+                    "M71.2,49.6 L71.2,52.8 L73.8,52.8 A1.6,1.6 0 0 0 75.4,51.2 A1.6,1.6 0 0 0 73.8,49.6 Z"
             ).toPath().apply { fillType = PathFillType.EvenOdd },
             inrTop = PathParser().parsePathString("M48.4,45.0 L59.8,45.0 L58.6,47.6 L48.4,47.6 Z").toPath(),
             inrMid = PathParser().parsePathString("M48.4,49.5 L59.3,49.5 L58.1,52.0 L48.4,52.0 Z").toPath(),
@@ -785,16 +782,25 @@ fun PayPannuMonogram(
                 drawPath(path = paths.leftP, color = letterColor)
                 drawPath(path = paths.rightP, color = letterColor)
 
-                // Animated pulsing & shimmering central INR ₹ logo in all 4 models
+                // Animated central Globe & digital Pulse core in all 4 models
+                drawCircle(color = accentStart.copy(alpha = 0.38f), radius = 8.8f, center = inrCenter, style = Stroke(width = 1.2f))
+                drawOval(
+                    color = accentEnd.copy(alpha = 0.55f),
+                    topLeft = Offset(50.5f, 45.2f),
+                    size = Size(7.0f, 17.6f),
+                    style = Stroke(width = 1.0f)
+                )
+                drawLine(
+                    color = accentStart.copy(alpha = 0.65f),
+                    start = Offset(45.2f, 54f),
+                    end = Offset(62.8f, 54f),
+                    strokeWidth = 1.0f
+                )
+
+                // Rhythmic digital heartbeat pulse
                 scale(scaleX = inrPulse, scaleY = inrPulse, pivot = inrCenter) {
-                    withTransform({ translate(top = 1.0f) }) {
-                        drawPath(path = paths.inrTop, color = textShadowColor)
-                        drawPath(path = paths.inrMid, color = textShadowColor)
-                        drawPath(path = paths.inrLeg, color = textShadowColor)
-                    }
-                    drawPath(path = paths.inrTop, brush = accentBrush)
-                    drawPath(path = paths.inrMid, brush = accentBrush)
-                    drawPath(path = paths.inrLeg, brush = accentBrush)
+                    drawCircle(brush = accentBrush, radius = 3.6f, center = inrCenter)
+                    drawCircle(color = Color.White, radius = 1.6f, center = inrCenter)
                 }
             }
         }

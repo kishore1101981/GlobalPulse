@@ -1,4 +1,4 @@
-rootProject.name = "PayPannu"
+rootProject.name = "WorldPulse"
 
 pluginManagement {
   repositories {

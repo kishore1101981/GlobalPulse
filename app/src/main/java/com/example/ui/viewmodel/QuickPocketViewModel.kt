@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
  * Immutable UI state for QuickPocket's unified ColorOS 17 glass workspace.
  */
 data class QuickPocketUiState(
-    val activeMode: AppMode = AppMode.GROUPS,
+    val activeMode: AppMode = AppMode.FLIGHTS,
     val groups: List<GroupEntity> = emptyList(),
     val activeGroupId: Long = 0L,
     val expenses: List<ExpenseEntity> = emptyList(),
@@ -413,7 +413,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 val codeParam = uri.getQueryParameter("code").orEmpty().ifBlank { uri.toString() }
                 _uiState.update {
                     it.copy(
-                        activeMode = AppMode.GROUPS,
+                        activeMode = AppMode.FLIGHTS,
                         prefillJoinInput = codeParam,
                         isJoinGroupDialogVisible = true
                     )
@@ -632,7 +632,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.setActiveGroupId(groupId)
             if (openSplitMode) {
-                _uiState.update { it.copy(activeMode = AppMode.SPLIT) }
+                _uiState.update { it.copy(activeMode = AppMode.FLIGHTS) }
             }
         }
     }
@@ -670,7 +670,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 members = members
             )
             _uiState.update {
-                it.copy(isCreateGroupDialogVisible = false, activeMode = AppMode.SPLIT)
+                it.copy(isCreateGroupDialogVisible = false, activeMode = AppMode.FLIGHTS)
             }
             _events.tryEmit(UiEvent.HapticConfirm)
             _events.tryEmit(UiEvent.Toast(if (isPersonal) "Created personal tracker \"$name\"" else "Created group \"$name\""))
@@ -689,7 +689,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             )
             result.onSuccess { group ->
                 _uiState.update {
-                    it.copy(isJoinGroupDialogVisible = false, activeMode = AppMode.SPLIT)
+                    it.copy(isJoinGroupDialogVisible = false, activeMode = AppMode.FLIGHTS)
                 }
                 _events.tryEmit(UiEvent.HapticConfirm)
                 _events.tryEmit(UiEvent.Toast("Joined \"${group.name}\" as $memberName"))

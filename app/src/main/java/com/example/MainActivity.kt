@@ -61,7 +61,7 @@ import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
 import com.example.ui.screens.FlightModeScreen
-import com.example.ui.screens.GroupsModeScreen
+import com.example.ui.screens.WorldTimeScreen
 import com.example.ui.screens.JoinGroupDialog
 import com.example.ui.screens.ScanModeScreen
 import com.example.ui.screens.SplitModeScreen
@@ -163,9 +163,6 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
 
     val themeOption = state.selectedTheme
 
-    // Hide the spend/currency header on Convert, Translate, and Scan for a clean utility focus
-    val showTopSpendHeader = state.activeMode == AppMode.SPLIT || state.activeMode == AppMode.GROUPS
-
     Box(modifier = Modifier.fillMaxSize()) {
         ThemeAnimatedBackdrop(themeOption = themeOption)
         Scaffold(
@@ -188,7 +185,6 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     .padding(bottom = innerPadding.calculateBottomPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Full-width theme-adaptive PayPannu logo & name (single tap cycles theme; 3rd tap gives Tanglish Easter egg)
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     tapCountHint = state.logoTapCount,
@@ -199,25 +195,6 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     logoModel = state.selectedLogoModel,
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
-
-                AnimatedVisibility(
-                    visible = showTopSpendHeader,
-                    enter = expandVertically() + fadeIn(tween(180)),
-                    exit = shrinkVertically() + fadeOut(tween(140))
-                ) {
-                    TopStatusPill(
-                        dailyTotal = state.activeGroupTotalSpend,
-                        homeCurrency = state.homeCurrency,
-                        activeTrackerName = state.activeGroup?.name ?: "Personal",
-                        isLiveRates = state.rateSnapshot.isLive,
-                        isSyncing = state.isSyncingRates,
-                        pendingTransfersCount = state.settlementTransfers.size,
-                        onOpenCurrencySettings = { viewModel.setSettingsDialogVisible(true) },
-                        onOpenSettlement = { viewModel.setSettlementSheetVisible(true) },
-                        onRefreshRates = viewModel::manualRefreshRates,
-                        modifier = Modifier.widthIn(max = 600.dp)
-                    )
-                }
 
                 AnimatedContent(
                     targetState = state.activeMode,
@@ -233,48 +210,7 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen()
 
-                        AppMode.SPLIT -> SplitModeScreen(
-                            expenses = state.activeGroupExpenses,
-                            homeCurrency = state.homeCurrency,
-                            activeTrackerName = state.activeGroup?.name ?: "Personal",
-                            isPersonalTracker = state.isCurrentTrackerPersonal,
-                            groupMembers = state.effectiveGroupMembers,
-                            isListeningVoice = state.isListeningVoice,
-                            onSwipeRightSplit = viewModel::swipeRightToSplit,
-                            onSwipeLeftArchive = viewModel::swipeLeftToArchive,
-                            onCustomizeSplit = viewModel::toggleSplitParticipantDialog,
-                            onPresetTap = viewModel::logQuickPreset,
-                            onOpenAddDialog = { viewModel.setAddExpenseDialogVisible(true) },
-                            onStartVoiceLog = viewModel::startVoiceExpenseLog,
-                            onStopVoiceLog = viewModel::stopVoiceListening,
-                            onLoadSampleTrip = viewModel::loadSampleTrip,
-                            onOpenGroups = { viewModel.selectMode(AppMode.GROUPS) }
-                        )
-
-                        AppMode.GROUPS -> GroupsModeScreen(
-                            groups = state.groups,
-                            activeGroupId = state.activeGroup?.id ?: 0L,
-                            activeTrackerName = state.activeGroup?.name ?: "Personal",
-                            homeCurrency = state.homeCurrency,
-                            monthEndAutoEnabled = state.monthEndAutoEnabled,
-                            nextMonthEndLabel = state.nextMonthEndLabel,
-                            balanceForGroup = state::groupBalanceForYou,
-                            totalSpendForGroup = state::groupTotalSpend,
-                            expenseCountForGroup = state::groupExpenseCount,
-                            onSelectGroup = { id -> viewModel.selectGroup(id, openSplitMode = true) },
-                            onOpenSplit = { viewModel.selectMode(AppMode.SPLIT) },
-                            onOpenCreateGroup = { viewModel.setCreateGroupDialogVisible(true) },
-                            onOpenJoinGroup = { viewModel.setJoinGroupDialogVisible(true) },
-                            onOpenSettlement = { id ->
-                                viewModel.selectGroup(id, openSplitMode = false)
-                                viewModel.setSettlementSheetVisible(true)
-                            },
-                            onDeleteGroup = viewModel::deleteGroup,
-                            onLoadSampleGroups = viewModel::loadSampleTrip,
-                            onExportPdf = { viewModel.exportActiveGroupPdf() },
-                            onExportExcel = { viewModel.exportActiveGroupExcel() },
-                            onToggleMonthEnd = viewModel::toggleMonthEndSchedule
-                        )
+                        AppMode.TIME -> WorldTimeScreen()
 
                         AppMode.CONVERT -> ConvertModeScreen(
                             inputText = state.calculatorInput,
