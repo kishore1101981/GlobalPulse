@@ -60,6 +60,7 @@ import com.example.ui.components.TopStatusPill
 import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
+import com.example.ui.screens.FlightModeScreen
 import com.example.ui.screens.GroupsModeScreen
 import com.example.ui.screens.JoinGroupDialog
 import com.example.ui.screens.ScanModeScreen
@@ -137,8 +138,8 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
         }
     }
 
-    BackHandler(enabled = state.activeMode != AppMode.GROUPS) {
-        viewModel.selectMode(AppMode.GROUPS)
+    BackHandler(enabled = state.activeMode != AppMode.FLIGHTS) {
+        viewModel.selectMode(AppMode.FLIGHTS)
     }
 
     LaunchedEffect(Unit) {
@@ -230,6 +231,8 @@ private fun QuickPocketApp(viewModel: QuickPocketViewModel) {
                     label = "mode_canvas_morph"
                 ) { mode ->
                     when (mode) {
+                        AppMode.FLIGHTS -> FlightModeScreen()
+
                         AppMode.SPLIT -> SplitModeScreen(
                             expenses = state.activeGroupExpenses,
                             homeCurrency = state.homeCurrency,

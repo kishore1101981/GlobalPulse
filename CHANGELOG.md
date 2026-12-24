@@ -2,6 +2,9 @@
 
 All notable changes to **PayPannu** are documented in this file.
 
+## v1.0.10 (2026-12-23)
+- Added a prominent **"Check for updates"** button inside the Settings & Guide dialog (accessible via the top status pill) so you can manually trigger an immediate GitHub Releases check and install newer versions instantly.
+
 ## v1.0.9 (2026-12-23)
 - Arranged the app logo and **PayPannu** app name **side-by-side** in the top header with a clean horizontal layout and auto-fitting text scaling.
 

@@ -267,7 +267,7 @@ fun BrandHeaderBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp)
+                    .padding(top = 4.dp, bottom = 14.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -328,47 +328,6 @@ fun BrandHeaderBar(
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                }
-            }
-
-            // Inline 3rd-tap Tanglish Easter egg / counter
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                AnimatedVisibility(
-                    visible = !easterEggMessage.isNullOrBlank(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Text(
-                        text = "✨ ${easterEggMessage.orEmpty()}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp
-                        ),
-                        color = animatedAccent,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                AnimatedVisibility(
-                    visible = easterEggMessage.isNullOrBlank() && tapCountHint in 1 until tapTarget,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    val remaining = (tapTarget - tapCountHint).coerceAtLeast(1)
-                    Text(
-                        text = if (remaining == 1) "Innum oru thadava thodu macha…" else "Innum $remaining thadava thodu da…",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = animatedAccent,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
 
