@@ -157,6 +157,13 @@ class AppUpdateNotifierTest {
 
         AppUpdateNotifier.setAutoUpdateEnabled(ctx, true)
         assertTrue(AppUpdateNotifier.isAutoUpdateEnabled(ctx))
-        assertTrue(AppUpdateNotifier.RELEASES_PAGE_URL.contains("kishore1101981/PayPannu"))
+    }
+
+    @Test
+    fun releasesPagePointsToWorldPulse() {
+        assertEquals(
+            "https://github.com/kishore1101981/WorldPulse/releases",
+            AppUpdateNotifier.RELEASES_PAGE_URL
+        )
     }
 }
