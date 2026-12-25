@@ -1204,7 +1204,7 @@ fun FlightTimesAndAircraftCard(
 }
 
 @Composable
-private fun ScheduleTimeBlock(
+fun ScheduleTimeBlock(
     label: String,
     primaryTime: String,
     scheduledTime: String,
@@ -1245,7 +1245,7 @@ private fun ScheduleTimeBlock(
 }
 
 @Composable
-private fun AircraftDetailRow(label: String, value: String) {
+fun AircraftDetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1253,17 +1253,125 @@ private fun AircraftDetailRow(label: String, value: String) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
+
+@Composable
+fun CurrentLocationArrivalsSection(
+    airport: AirportMeta,
+    arrivals: List<LiveAircraftFlight>,
+    isLight: Boolean,
+    flowPhase: Float,
+    onSelectFlight: (LiveAircraftFlight) -> Unit
+) {
+    if (arrivals.isEmpty()) return
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .livingFluidGlass(
+                shape = shape,
+                isLight = isLight,
+                accent = Color(0xFF34C759),
+                interiorAlpha = if (isLight) 0.52f else 0.34f,
+                shimmerPhase = flowPhase
+            )
+            .padding(14.dp)
+            .testTag("current_location_arrivals_section"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF34C759).copy(alpha = 0.20f),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.FlightLand,
+                            contentDescription = null,
+                            tint = Color(0xFF34C759),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Column {
+                    Text(
+                        text = "Arrivals at Current Location (${airport.iata})",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${airport.name} · ${arrivals.size} incoming flights",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        arrivals.take(4).forEach { flight ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = if (isLight) 0.78f else 0.55f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(0.75.dp, Color(0xFF34C759).copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    .alivePressable(onClick = { onSelectFlight(flight) })
+                    .testTag("current_arrival_item_${flight.callsign}")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${flight.airline} · ${flight.iataCode}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = flight.route?.let { "From ${it.originCity} (${it.originIata})" } ?: flight.aircraftType,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = Color(0xFF34C759).copy(alpha = 0.20f)
+                    ) {
+                        Text(
+                            text = flight.status.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                            color = Color(0xFF34C759),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 

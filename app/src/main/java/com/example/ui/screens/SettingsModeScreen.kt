@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Button
@@ -40,16 +41,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
 import com.example.BuildConfig
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.LanguageOption
@@ -61,7 +65,9 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearanceMode
 import com.example.ui.theme.LocalTravelThemeTokens
 import com.example.ui.theme.ThemePickerPreviewSection
+import com.example.update.AppApkSharer
 import com.example.update.FlightLiveAlertNotifier
+import kotlinx.coroutines.launch
 
 /**
  * Permanent Settings hub for WorldPulse.
@@ -90,9 +96,14 @@ fun SettingsModeScreen(
     onRefreshRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val flowPhase = rememberLivingShimmerPhase(durationMillis = 6400)
     val tokens = LocalTravelThemeTokens.current
+
+    var isSharingApk by remember { mutableStateOf(false) }
+    val installedApkSize = remember(context) { AppApkSharer.installedApkSizeLabel(context) }
 
     var pickHome by remember { mutableStateOf(false) }
     var pickForeign by remember { mutableStateOf(false) }
@@ -301,6 +312,54 @@ fun SettingsModeScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("View App Update Screen & Notes")
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        if (!isSharingApk) {
+                            isSharingApk = true
+                            scope.launch {
+                                val res = AppApkSharer.shareInstalledApk(context)
+                                isSharingApk = false
+                                res.onFailure { err ->
+                                    Toast.makeText(
+                                        context,
+                                        err.localizedMessage ?: "Unable to export APK right now",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isSharingApk,
+                    shape = RoundedCornerShape(percent = 50),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("settings_share_apk_button")
+                ) {
+                    if (isSharingApk) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Preparing APK to share…")
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = "Share APK",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (installedApkSize.isNotBlank()) {
+                                "Share App APK ($installedApkSize)"
+                            } else {
+                                "Share App APK"
+                            }
+                        )
+                    }
                 }
             }
         }
