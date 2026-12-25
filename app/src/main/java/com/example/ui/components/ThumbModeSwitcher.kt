@@ -22,12 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,8 +67,7 @@ private val ModeSpecs = listOf(
     ModeTabSpec(AppMode.FLIGHTS, R.string.mode_flights, Icons.Rounded.Flight, Icons.Outlined.Flight, "mode_flights"),
     ModeTabSpec(AppMode.TIME, R.string.mode_time, Icons.Rounded.Schedule, Icons.Outlined.Schedule, "mode_time"),
     ModeTabSpec(AppMode.CONVERT, R.string.mode_convert, Icons.Rounded.CurrencyExchange, Icons.Outlined.CurrencyExchange, "mode_convert"),
-    ModeTabSpec(AppMode.TRANSLATE, R.string.mode_translate, Icons.Rounded.Translate, Icons.Outlined.Translate, "mode_translate"),
-    ModeTabSpec(AppMode.SETTINGS, R.string.mode_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, "mode_settings")
+    ModeTabSpec(AppMode.TRANSLATE, R.string.mode_translate, Icons.Rounded.Translate, Icons.Outlined.Translate, "mode_translate")
 )
 
 /**

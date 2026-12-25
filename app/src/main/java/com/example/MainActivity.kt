@@ -198,12 +198,18 @@ private fun QuickPocketApp(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    ThumbModeSwitcher(
-                        activeMode = state.activeMode,
-                        onSelectMode = viewModel::selectMode,
-                        modifier = Modifier.widthIn(max = 580.dp)
-                    )
+                AnimatedVisibility(
+                    visible = state.activeMode != AppMode.SETTINGS,
+                    enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.96f),
+                    exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.96f)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        ThumbModeSwitcher(
+                            activeMode = state.activeMode,
+                            onSelectMode = viewModel::selectMode,
+                            modifier = Modifier.widthIn(max = 580.dp)
+                        )
+                    }
                 }
             }
         ) { innerPadding ->
@@ -217,7 +223,14 @@ private fun QuickPocketApp(
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     isLight = useLightMode,
-                    onOpenSettings = { viewModel.selectMode(AppMode.SETTINGS) },
+                    isSettingsOpen = state.activeMode == AppMode.SETTINGS,
+                    onOpenSettings = {
+                        if (state.activeMode == AppMode.SETTINGS) {
+                            viewModel.selectMode(AppMode.FLIGHTS)
+                        } else {
+                            viewModel.selectMode(AppMode.SETTINGS)
+                        }
+                    },
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
@@ -318,7 +331,8 @@ private fun QuickPocketApp(
                             onToggleAutoUpdate = viewModel::toggleAutoUpdate,
                             onCheckUpdates = viewModel::checkForUpdatesManually,
                             onOpenUpdateInfo = viewModel::openUpdateInfoScreen,
-                            onRefreshRates = viewModel::manualRefreshRates
+                            onRefreshRates = viewModel::manualRefreshRates,
+                            onBack = { viewModel.selectMode(AppMode.FLIGHTS) }
                         )
                     }
                 }

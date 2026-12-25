@@ -49,6 +49,7 @@ enum class BrandLogoModel {
 fun BrandHeaderBar(
     themeOption: AppThemeOption,
     isLight: Boolean = themeOption.isLight,
+    isSettingsOpen: Boolean = false,
     onOpenSettings: () -> Unit = {},
     logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     modifier: Modifier = Modifier
@@ -173,8 +174,8 @@ fun BrandHeaderBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Open Settings",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        contentDescription = if (isSettingsOpen) "Close Settings" else "Open Settings",
+                        tint = if (isSettingsOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }

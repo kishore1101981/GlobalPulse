@@ -1,5 +1,9 @@
 # Changelog - WorldPulse
 
+## v3.4.0 (2026-12-25)
+- **Clean 4-Tab Bottom Dock & Top-Only Settings Access**: Removed the redundant **Settings** tab from the bottom navigation dock; **Settings** now stays hidden until tapped from the top-right Settings icon and hides the bottom dock while open.
+- **Dedicated Settings Back Button**: Added a top **Back** button inside **Settings** (plus top-icon toggle support) that returns directly to the **Flights** home page and hides Settings.
+
 ## v3.3.0 (2026-12-25)
 - **Google Flights Route Search & Cabin Fares**: Added Google Flights-inspired search in **Flights** with GPS-detected Source, searchable Source & Destination combo boxes, swap button, trip type/passenger/cabin selectors, departure/return date pickers, live route matches, and Economy / Premium Economy / Business / First Class fare estimates that open live Google Flights prices.
 - **55 Currencies & Detailed Conversion Insights**: Expanded **Convert** to 55 global currencies with a searchable picker plus inverse rates, a card/bank FX markup estimator, quick reference table, multi-currency comparison, central bank info, subunits, and common banknotes.

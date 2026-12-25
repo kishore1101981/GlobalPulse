@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.outlined.Analytics
@@ -106,6 +108,7 @@ fun SettingsModeScreen(
     onCheckUpdates: () -> Unit,
     onOpenUpdateInfo: () -> Unit,
     onRefreshRates: () -> Unit,
+    onBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -140,12 +143,75 @@ fun SettingsModeScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .padding(horizontal = 14.dp)
             .testTag("settings_mode_screen"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 104.dp)
+        contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp)
     ) {
-        // 1. 7-Theme Travel Design System Switcher & Live Preview
+        // 0. Back to Home bar (takes user back to Home / Flights and hides Settings)
+        item(key = "settings_back_header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .livingFluidGlass(
+                        shape = tokens.cardShape,
+                        isLight = isLight,
+                        accent = MaterialTheme.colorScheme.primary,
+                        interiorAlpha = if (isLight) 0.62f else 0.42f,
+                        shimmerPhase = flowPhase
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.14f else 0.22f),
+                    onClick = onBack,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .border(
+                            width = 0.9.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(percent = 50)
+                        )
+                        .testTag("settings_back_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back to Home",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Back",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Tap Back to return to Flights",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // 1. Theme Switcher & Live Preview
         item(key = "settings_themes") {
             Box(
                 modifier = Modifier
@@ -614,7 +680,16 @@ fun SettingsModeScreen(
 
                 ChangelogVersionRow(
                     version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
-                    date = "Latest Release",
+                    date = "Streamlined Navigation",
+                    highlights = listOf(
+                        "Removed the redundant Settings tab from the bottom bar—Settings stays hidden and opens exclusively via the top-right Settings icon.",
+                        "Added a top Back button inside Settings (plus top-icon toggle) to return directly to the Flights home page and hide Settings."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.3",
+                    date = "Flights Search, 55 Currencies & 10 Themes",
                     highlights = listOf(
                         "Google Flights-style route search in Flights with GPS-detected Source, Destination combo box, and Economy / Premium / Business / First Class fare estimates.",
                         "55 global currencies with searchable picker, FX markup estimator, quick conversion table, multi-currency compare, and central bank/banknote facts.",

@@ -57,11 +57,11 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
+        "Streamlined 4-tab bottom bar: Settings opens from the top-right Settings icon and includes a dedicated Back button to return to Home.",
         "Google Flights-style route search with GPS auto-detected origin, Source & Destination combo boxes, and Economy / Business / First Class fare guides.",
         "Expanded to 55 global currencies with FX markup estimator, inverse rates, multi-currency comparison, and banknote facts.",
         "10 clean curated themes (including AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth & OEM Stock) with bouncy tab transitions.",
-        "New Home-Screen Widgets for Flights, Currency Converter, and World Time (available from your widget picker & Settings).",
-        "Year-round global seasonal animations in the WorldPulse title (Christmas snow, Diwali, Holi, Chinese New Year, Sakura, and more)."
+        "New Home-Screen Widgets for Flights, Currency Converter, and World Time, plus year-round global seasonal animations."
     )
 
     /**
