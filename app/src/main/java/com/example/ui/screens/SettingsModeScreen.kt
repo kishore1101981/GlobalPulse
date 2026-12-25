@@ -20,11 +20,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
@@ -847,6 +849,81 @@ fun SettingsModeScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+            }
+        }
+
+        // 7. Google AI Studio Usage & Rate Limits browser shortcut
+        item(key = "settings_ai_studio_usage") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .livingFluidGlass(
+                        shape = RoundedCornerShape(26.dp),
+                        isLight = isLight,
+                        accent = MaterialTheme.colorScheme.primary,
+                        interiorAlpha = if (isLight) 0.56f else 0.36f,
+                        shimmerPhase = flowPhase
+                    )
+                    .padding(16.dp)
+                    .testTag("settings_ai_studio_usage_card"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Analytics,
+                        contentDescription = "AI Studio usage and rate limits",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = "AI Studio Usage & Limits",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Live daily tokens & model quotas",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                Text(
+                    text = "Check your live daily token usage, % used, and remaining quota for each model in Google AI Studio. Because no public quota API exists for apps, this opens the official dashboard in your browser.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val usageIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://aistudio.google.com/rate-limit")
+                            )
+                            context.startActivity(usageIntent)
+                        }.onFailure {
+                            Toast.makeText(context, "Could not open browser", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("settings_ai_studio_usage_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.OpenInBrowser,
+                        contentDescription = "Open Google AI Studio rate limits",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Open AI Studio Rate Limits")
                 }
             }
         }
