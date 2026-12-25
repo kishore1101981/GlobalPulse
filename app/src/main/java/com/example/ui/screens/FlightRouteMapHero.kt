@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -293,7 +294,10 @@ fun FlightRouteMapViewport(
         BuildConfig.MAPS_API_KEY.let { it.isNotBlank() && !it.equals("UNSET", ignoreCase = true) }
     }
 
-    Box(modifier = modifier) {
+    Box(
+        modifier = modifier
+            .clipToBounds()
+    ) {
         if (useGoogleMapsSdk) {
             GoogleMapsFlightView(
                 airport = airport,
@@ -523,6 +527,7 @@ private fun SlippyFlightTerrainMap(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .clipToBounds()
             .background(
                 when (mapLayer) {
                     FlightMapLayer.HYBRID -> Color(0xFF0A192F)
@@ -590,6 +595,7 @@ private fun SlippyFlightTerrainMap(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
+                .clipToBounds()
                 .pointerInput(zoomFloat, centerLat, centerLon) {
                     detectTransformGestures { _, pan, zoomChange, _ ->
                         val nextZoom = (zoomFloat + ln(zoomChange.toDouble()).toFloat() / ln(2f)).coerceIn(2.0f, 12.0f)

@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.LocalTaxi
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Train
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FlightLand
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.TravelBookingDirectory
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.LiveAircraftFlight
 import com.example.ui.components.livingFluidGlass
@@ -53,12 +53,13 @@ import kotlin.math.roundToInt
 
 data class TransportServiceOption(
     val name: String,
-    val category: String, // "Cab", "Transit", or "Hotel"
+    val category: String, // "Cab", "Transit", "Food", or "Hotel"
     val badge: String,
     val description: String,
     val etaOrRate: String,
     val color: Color,
-    val bookingUrl: String
+    val bookingUrl: String,
+    val packageName: String? = null
 )
 
 @Composable
@@ -79,21 +80,63 @@ fun FullFlightDetailsModal(
     }
 
     val destCity = flight.route?.destinationCity ?: nearestAirport.city
-    val services = remember(flight.hex, destCity) {
+    val destCountry = flight.route?.destinationCountry ?: nearestAirport.country
+    val destLat = flight.route?.destinationLat ?: nearestAirport.lat
+    val destLon = flight.route?.destinationLon ?: nearestAirport.lon
+    val regionalBookings = remember(destCountry, destCity, destLat, destLon) {
+        val code = TravelBookingDirectory.inferCountryCode(destCountry, destLat, destLon)
+        TravelBookingDirectory.forCountry(code, destCity)
+    }
+    val services = remember(flight.hex, destCity, regionalBookings) {
         val list = mutableListOf<TransportServiceOption>()
-        // Cabs
-        list.add(TransportServiceOption("Uber", "Cab", "Instant Pickup", "Terminal curbside pickup · Sedan, SUV & Moto", "2–4 mins", Color(0xFF111111), "https://m.uber.com"))
-        list.add(TransportServiceOption("OLA Cabs", "Cab", "Popular Local", "Prime Sedan & Auto rickshaw dedicated bays", "3–6 mins", Color(0xFF22C55E), "https://www.olacabs.com"))
-        list.add(TransportServiceOption("Rapido", "Cab", "Budget Bike & Cab", "Quick bike taxis and budget auto rides", "1–3 mins", Color(0xFFFFCC00), "https://www.rapido.bike"))
-
+        // Cabs (dynamic by location)
+        regionalBookings.cabs.forEach { app ->
+            list.add(
+                TransportServiceOption(
+                    name = app.name,
+                    category = "Cab",
+                    badge = app.badge,
+                    description = app.subtitle,
+                    etaOrRate = "Live ETA",
+                    color = app.brandColor,
+                    bookingUrl = app.webUrl,
+                    packageName = app.packageName
+                )
+            )
+        }
         // Metro & Transit
         list.add(TransportServiceOption("Airport Metro", "Transit", "Direct Express", "High-speed rapid metro link to city center", "Every 10m", Color(0xFF2563EB), "https://www.google.com/maps/search/airport+metro+station+$destCity"))
         list.add(TransportServiceOption("Airport Express Train", "Transit", "Intercity Rail", "Connecting railway station at terminal bay", "Every 20m", Color(0xFF9333EA), "https://www.rome2rio.com"))
-
-        // Hotels
-        list.add(TransportServiceOption("OYO Rooms", "Hotel", "Near $destCity Airport", "Clean AC rooms with 24/7 check-in & Wi-Fi", "10–15m away", Color(0xFFE11D48), "https://www.oyorooms.com"))
-        list.add(TransportServiceOption("Airbnb", "Hotel", "Verified Stays", "Private apartments & villas near arrival gate", "Flexible", Color(0xFFFF385C), "https://www.airbnb.com"))
-        list.add(TransportServiceOption("Booking.com", "Hotel", "Airport Transit", "Top-rated hotels with free airport shuttle", "Instant", Color(0xFF003580), "https://www.booking.com"))
+        // Hotels (dynamic by location)
+        regionalBookings.hotels.forEach { app ->
+            list.add(
+                TransportServiceOption(
+                    name = app.name,
+                    category = "Hotel",
+                    badge = app.badge,
+                    description = app.subtitle,
+                    etaOrRate = "Instant",
+                    color = app.brandColor,
+                    bookingUrl = app.webUrl,
+                    packageName = app.packageName
+                )
+            )
+        }
+        // Food delivery (dynamic by location)
+        regionalBookings.foods.forEach { app ->
+            list.add(
+                TransportServiceOption(
+                    name = app.name,
+                    category = "Food",
+                    badge = app.badge,
+                    description = app.subtitle,
+                    etaOrRate = "Delivery",
+                    color = app.brandColor,
+                    bookingUrl = app.webUrl,
+                    packageName = app.packageName
+                )
+            )
+        }
         list
     }
 
@@ -298,20 +341,23 @@ fun FullFlightDetailsModal(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Book Cab, Metro, Train & Hotel in $destCity",
+                    text = "Book Cab, Transit, Hotel & Food in $destCity",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
-                text = "Tap any service to open booking & transit links right as you land:",
+                text = "Tap any service to open the installed app directly, or in your browser if not installed:",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 services.forEach { service ->
+                    val isInstalled = remember(service.packageName) {
+                        TravelBookingDirectory.isPackageInstalled(context, service.packageName)
+                    }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -319,10 +365,11 @@ fun FullFlightDetailsModal(
                             .fillMaxWidth()
                             .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                             .clickable {
-                                runCatching {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(service.bookingUrl))
-                                    context.startActivity(intent)
-                                }
+                                TravelBookingDirectory.openUrlOrPackage(
+                                    context = context,
+                                    webUrl = service.bookingUrl,
+                                    packageName = service.packageName
+                                )
                             }
                             .testTag("service_option_${service.name.lowercase().replace(" ", "_")}")
                     ) {
@@ -347,11 +394,13 @@ fun FullFlightDetailsModal(
                                         val iconVector = when (service.category) {
                                             "Cab" -> Icons.Outlined.DirectionsCar
                                             "Transit" -> Icons.Outlined.Train
+                                            "Food" -> Icons.Outlined.Restaurant
                                             else -> Icons.Outlined.Hotel
                                         }
                                         val iconTint = when (service.category) {
                                             "Cab" -> MaterialTheme.colorScheme.primary
                                             "Transit" -> Color(0xFF2563EB)
+                                            "Food" -> Color(0xFFF97316)
                                             else -> Color(0xFF3B82F6)
                                         }
                                         Icon(
@@ -393,11 +442,20 @@ fun FullFlightDetailsModal(
                                     )
                                 }
                             }
-                            Text(
-                                text = service.etaOrRate,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = if (isInstalled) "Open App" else service.etaOrRate,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isInstalled) Color(0xFF16A34A) else MaterialTheme.colorScheme.primary
+                                )
+                                if (service.packageName != null && !isInstalled) {
+                                    Text(
+                                        text = "Browser",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }

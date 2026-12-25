@@ -34,11 +34,9 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,12 +54,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.AppMode
 import com.example.data.model.GroupInviteCodec
 import com.example.ui.components.AddExpenseDialog
+import com.example.ui.components.AppUpgradeSummary
+import com.example.ui.components.AppUpgradeTracker
 import com.example.ui.components.BrandHeaderBar
-import com.example.ui.components.FlightVideoEasterEggDialog
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
 import com.example.ui.components.ThumbModeSwitcher
+import com.example.ui.components.WhatsNewUpdatedDialog
 import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
@@ -75,6 +75,7 @@ import com.example.ui.theme.QuickPocketTheme
 import com.example.ui.theme.ThemeLauncherIconManager
 import com.example.ui.viewmodel.QuickPocketViewModel
 import com.example.ui.viewmodel.UiEvent
+import com.example.util.AppSoundManager
 
 class MainActivity : ComponentActivity() {
 
@@ -84,6 +85,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         viewModel.handleDeepLink(intent?.data)
+        if (savedInstanceState == null) {
+            AppSoundManager.playOpenSound(this)
+        }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -117,6 +121,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) {
+            AppSoundManager.playCloseSound(this)
             ThemeLauncherIconManager.applyIfNeeded(
                 context = this,
                 themeOption = viewModel.uiState.value.selectedTheme
@@ -136,8 +141,9 @@ private fun QuickPocketApp(
     val view = LocalView.current
     val context = LocalContext.current
     var showSplash by rememberSaveable { mutableStateOf(true) }
-    var easterEggTapCount by remember { mutableIntStateOf(0) }
-    var showEasterEggVideoDialog by remember { mutableStateOf(false) }
+    var recentUpgradeSummary by remember {
+        mutableStateOf<AppUpgradeSummary?>(AppUpgradeTracker.checkForRecentUpgrade(context))
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -212,14 +218,6 @@ private fun QuickPocketApp(
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     isLight = useLightMode,
-                    onLogoTap = {
-                        easterEggTapCount++
-                        if (easterEggTapCount >= 3) {
-                            easterEggTapCount = 0
-                            showEasterEggVideoDialog = true
-                            Toast.makeText(context, "World Flight Voyage Unlocked!", Toast.LENGTH_SHORT).show()
-                        }
-                    },
                     onOpenSettings = { viewModel.selectMode(AppMode.SETTINGS) },
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
@@ -395,9 +393,14 @@ private fun QuickPocketApp(
         )
     }
 
-    if (showEasterEggVideoDialog) {
-        FlightVideoEasterEggDialog(
-            onDismiss = { showEasterEggVideoDialog = false }
+    val upgradeSummary = recentUpgradeSummary
+    if (!showSplash && upgradeSummary != null) {
+        WhatsNewUpdatedDialog(
+            summary = upgradeSummary,
+            onClose = {
+                AppUpgradeTracker.markCurrentVersionSeen(context)
+                recentUpgradeSummary = null
+            }
         )
     }
 }

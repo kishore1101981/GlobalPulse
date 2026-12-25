@@ -23,14 +23,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -74,9 +84,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -228,7 +242,11 @@ fun WorldTimeScreen(
     var isLiveClock by remember { mutableStateOf(true) }
     var hourOffsetSlider by remember { mutableFloatStateOf(0f) }
     var searchQuery by remember { mutableStateOf("") }
+    var isSearchFocused by remember { mutableStateOf(false) }
     var is24HourFormat by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
+    val isSearchModeActive = isSearchFocused || searchQuery.isNotBlank() || imeBottomPx > 0
 
     LaunchedEffect(isLiveClock) {
         while (isLiveClock) {
@@ -279,9 +297,16 @@ fun WorldTimeScreen(
     ) {
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Main Local Time Card styled in Obsidian Globe / Aurora Frost liquid glass
-        val glassShape = RoundedCornerShape(26.dp)
-        Box(
+        // Collapse tall local clock banner while typing/searching so the search input & results stay 100% visible above the keyboard
+        AnimatedVisibility(
+            visible = !isSearchModeActive,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Main Local Time Card styled in Obsidian Globe / Aurora Frost liquid glass
+                val glassShape = RoundedCornerShape(26.dp)
+                Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(glassShape)
@@ -573,21 +598,26 @@ fun WorldTimeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
 
-        // Search Bar with Clear button
+        // High-contrast Search Bar with Clear button — always stays fully visible while typing
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
+                color = if (isLight) Color(0xFF0B1220) else Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
             ),
             placeholder = {
                 Text(
                     text = "Search country, city or UTC time zone…",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                    color = if (isLight) Color(0xFF475569) else Color(0xFFB4C0D2),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             leadingIcon = {
@@ -598,32 +628,44 @@ fun WorldTimeScreen(
                 )
             },
             trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
+                if (searchQuery.isNotEmpty() || isSearchFocused) {
                     IconButton(
-                        onClick = { searchQuery = "" },
+                        onClick = {
+                            if (searchQuery.isNotEmpty()) {
+                                searchQuery = ""
+                            } else {
+                                focusManager.clearFocus()
+                            }
+                        },
                         modifier = Modifier.testTag("time_search_clear_button")
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear search",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            contentDescription = "Clear or close search",
+                            tint = if (isLight) Color(0xFF0B1220) else Color.White
                         )
                     }
                 }
             },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { focusManager.clearFocus() }
+            ),
             singleLine = true,
             shape = RoundedCornerShape(percent = 50),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedTextColor = if (isLight) Color(0xFF0B1220) else Color.White,
+                unfocusedTextColor = if (isLight) Color(0xFF0B1220) else Color.White,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.White.copy(alpha = if (isLight) 0.72f else 0.22f),
-                focusedContainerColor = if (isLight) Color.White.copy(alpha = 0.85f) else Color(0xFF141923).copy(alpha = 0.88f),
-                unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.65f) else Color(0xFF11151E).copy(alpha = 0.74f),
+                unfocusedBorderColor = if (isLight) Color(0xFF94A3B8) else Color.White.copy(alpha = 0.28f),
+                focusedContainerColor = if (isLight) Color.White else Color(0xFF141B29),
+                unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.90f) else Color(0xFF111827).copy(alpha = 0.90f),
                 cursorColor = MaterialTheme.colorScheme.primary
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .onFocusChanged { isSearchFocused = it.isFocused }
                 .testTag("time_search_input")
         )
 

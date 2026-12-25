@@ -49,12 +49,7 @@ enum class BrandLogoModel {
 fun BrandHeaderBar(
     themeOption: AppThemeOption,
     isLight: Boolean = themeOption.isLight,
-    tapCountHint: Int = 0,
-    tapTarget: Int = 3,
-    secretUnlocked: Boolean = false,
-    onLogoTap: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    easterEggMessage: String? = null,
     logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     modifier: Modifier = Modifier
 ) {
@@ -101,12 +96,7 @@ fun BrandHeaderBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onLogoTap()
-                    }
+                modifier = Modifier.clip(RoundedCornerShape(8.dp))
             ) {
                 Text(
                     text = "WorldPulse",

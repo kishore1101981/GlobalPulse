@@ -25,7 +25,6 @@ import com.example.engine.VoiceSpeechHelper
 import com.example.export.MonthEndReportScheduler
 import com.example.export.ReportExporter
 import com.example.ui.components.BrandLogoModel
-import com.example.ui.components.TanglishEasterEggs
 import com.example.ui.screens.AppUpdateStage
 import com.example.ui.theme.AppThemeOption
 import com.example.ui.theme.AppearanceMode
@@ -106,7 +105,6 @@ data class QuickPocketUiState(
     val isCheckingUpdates: Boolean = false,
     val autoUpdateEnabled: Boolean = true,
     val lastUpdateCheckMillis: Long = 0L,
-    val easterEggMessage: String? = null,
     val prefillJoinInput: String = ""
 ) {
     val activeGroup: GroupEntity?
@@ -216,8 +214,6 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var translateDebounceJob: Job? = null
-    private var easterEggClearJob: Job? = null
-    private var lastEasterEggIndex: Int = -1
 
     init {
         val autoEnabled = AppUpdateNotifier.isAutoUpdateEnabled(getApplication())

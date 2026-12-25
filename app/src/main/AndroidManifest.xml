@@ -24,6 +24,47 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
+    <!-- Android 11+ package visibility for Hotel, Cab, and Food booking apps (no QUERY_ALL_PACKAGES) -->
+    <queries>
+        <!-- Hotel & Stay Apps -->
+        <package android:name="com.booking" />
+        <package android:name="com.expedia.bookings" />
+        <package android:name="com.agoda.mobile.consumer" />
+        <package android:name="com.airbnb.android" />
+        <package android:name="ctrip.english" />
+        <package android:name="com.hcom.android" />
+        <package android:name="com.priceline.android.negotiator" />
+        <package android:name="com.hoteltonight.android.prod" />
+        <package android:name="com.oyo.consumer" />
+        <package android:name="com.makemytrip" />
+        <package android:name="com.goibibo" />
+
+        <!-- Cab & Ride-Hailing Apps -->
+        <package android:name="com.ubercab" />
+        <package android:name="com.olacabs.customer" />
+        <package android:name="com.rapido.passenger" />
+        <package android:name="me.lyft.android" />
+        <package android:name="ee.mtakso.client" />
+        <package android:name="taxi.android.client" />
+        <package android:name="com.grabtaxi.passenger" />
+        <package android:name="com.didiglobal.passenger" />
+        <package android:name="com.careem.acma" />
+        <package android:name="com.cabify.rider" />
+
+        <!-- Food Delivery Apps -->
+        <package android:name="com.application.zomato" />
+        <package android:name="in.swiggy.android" />
+        <package android:name="com.ubercab.eats" />
+        <package android:name="com.dd.doordash" />
+        <package android:name="com.grubhub.android" />
+        <package android:name="com.deliveroo.orderapp" />
+        <package android:name="com.justeat.app.uk" />
+        <package android:name="com.wolt.android" />
+        <package android:name="com.glovo" />
+        <package android:name="com.global.foodpanda.android" />
+        <package android:name="com.sankuai.meituan" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

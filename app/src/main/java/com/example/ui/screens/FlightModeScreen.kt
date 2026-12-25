@@ -101,12 +101,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.model.TravelBookingDirectory
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.AirportRelation
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightRadarService
 import com.example.data.remote.LiveFlightStatus
 import com.example.data.remote.LiveRadarResult
+import com.example.ui.components.IntlDomesticFlightBoard
+import com.example.ui.components.TravelBookingPanel
 import com.example.ui.components.alivePressable
 import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
@@ -174,6 +177,7 @@ fun FlightModeScreen(
     var hasSearchedGlobal by remember { mutableStateOf(false) }
     var globalSearchResults by remember { mutableStateOf<List<LiveAircraftFlight>>(emptyList()) }
     var isLoadingRadar by remember { mutableStateOf(true) }
+    var isEnrichingRoutes by remember { mutableStateOf(false) }
     var radarError by remember { mutableStateOf<String?>(null) }
     var liveFlights by remember { mutableStateOf<List<LiveAircraftFlight>>(emptyList()) }
     var featuredCallsign by remember { mutableStateOf<String?>(null) }
@@ -184,6 +188,16 @@ fun FlightModeScreen(
     var currentLat by remember { mutableDoubleStateOf(12.9941) }
     var currentLon by remember { mutableDoubleStateOf(80.1709) }
     var nearestAirport by remember { mutableStateOf(LiveFlightRadarService.knownAirports.first()) }
+    var detectedCountryCode by remember {
+        mutableStateOf(
+            TravelBookingDirectory.inferCountryCode(
+                countryName = LiveFlightRadarService.knownAirports.first().country,
+                lat = 12.9941,
+                lon = 80.1709
+            )
+        )
+    }
+    var detectedCityHint by remember { mutableStateOf<String?>(LiveFlightRadarService.knownAirports.first().city) }
     var gpsCoordinatesText by remember { mutableStateOf("Default MAA · Grant GPS") }
     var detectedZoneId by remember { mutableStateOf(ZoneId.of("Asia/Kolkata")) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -250,11 +264,16 @@ fun FlightModeScreen(
                     refreshStatusMessage = "Live: ${res.flights.size} flights within 250 NM of ${airport.iata}"
                     isLoadingRadar = false
                     // Enrich true Origin -> Destination routes in the background (prioritizing international carriers)
-                    val enriched = LiveFlightRadarService.enrichRoutes(res.flights, maxLookups = 52)
-                    val sorted = sortForAirport(enriched, airport.iata)
-                    liveFlights = sorted
-                    if (featuredCallsign == null || sorted.none { it.callsign == featuredCallsign }) {
-                        featuredCallsign = sorted.firstOrNull()?.callsign
+                    isEnrichingRoutes = true
+                    try {
+                        val enriched = LiveFlightRadarService.enrichRoutes(res.flights, maxLookups = 52)
+                        val sorted = sortForAirport(enriched, airport.iata)
+                        liveFlights = sorted
+                        if (featuredCallsign == null || sorted.none { it.callsign == featuredCallsign }) {
+                            featuredCallsign = sorted.firstOrNull()?.callsign
+                        }
+                    } finally {
+                        isEnrichingRoutes = false
                     }
                 }
                 is LiveRadarResult.Error -> {
@@ -262,6 +281,7 @@ fun FlightModeScreen(
                     lastUpdatedText = "Offline"
                     refreshStatusMessage = "Radar signal unavailable — tap Retry"
                     isLoadingRadar = false
+                    isEnrichingRoutes = false
                 }
             }
             delay(2800)
@@ -280,7 +300,7 @@ fun FlightModeScreen(
             featuredCallsign = localHits.first().callsign
             hasSearchedGlobal = true
             scope.launch {
-                listState.animateScrollToItem(4)
+                listState.animateScrollToItem(5)
             }
         }
 
@@ -339,10 +359,15 @@ fun FlightModeScreen(
                 geocoder.getFromLocation(lat, lon, 1) { addresses ->
                     val addr = addresses.firstOrNull()
                     if (addr != null) {
+                        val city = addr.locality ?: addr.subAdminArea ?: matched.city
                         val tz = LocationTimeZoneResolver.fromCoordinates(
-                            lat, lon, addr.locality ?: addr.subAdminArea, addr.countryCode
+                            lat, lon, city, addr.countryCode
                         )
                         detectedZoneId = tz.zoneId
+                        if (!addr.countryCode.isNullOrBlank()) {
+                            detectedCountryCode = addr.countryCode.uppercase(Locale.ROOT)
+                        }
+                        detectedCityHint = city
                     }
                 }
             } else {
@@ -356,6 +381,9 @@ fun FlightModeScreen(
         } catch (_: Exception) {
         }
         detectedZoneId = LocationTimeZoneResolver.fromCoordinates(lat, lon, resolvedCity, resolvedCountryCode).zoneId
+        detectedCountryCode = resolvedCountryCode?.uppercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
+            ?: TravelBookingDirectory.inferCountryCode(matched.country, lat, lon)
+        detectedCityHint = resolvedCity?.takeIf { it.isNotBlank() } ?: matched.city
         if (airportChanged) {
             fetchRadarNow(lat, lon, matched)
         }
@@ -400,7 +428,7 @@ fun FlightModeScreen(
     // Focus keyboard immediately whenever user opens search
     LaunchedEffect(showSearchBar) {
         if (showSearchBar) {
-            listState.animateScrollToItem(1)
+            listState.animateScrollToItem(4)
             delay(120)
             try {
                 searchFocusRequester.requestFocus()
@@ -538,9 +566,42 @@ fun FlightModeScreen(
                 onToggleSearch = {
                     showSearchBar = !showSearchBar
                     if (showSearchBar) {
-                        scope.launch { listState.animateScrollToItem(2) }
+                        scope.launch { listState.animateScrollToItem(4) }
                     }
                 }
+            )
+        }
+
+        // 0a. International & Domestic Arrivals / Departures (two tabs, above Quick Bookings)
+        item(key = "intl_domestic_board") {
+            IntlDomesticFlightBoard(
+                airport = nearestAirport,
+                flights = liveFlights,
+                featuredCallsign = featuredFlight?.callsign,
+                nowMillis = nowMillis,
+                isLoading = isLoadingRadar,
+                isEnrichingRoutes = isEnrichingRoutes,
+                isLight = isLight,
+                flowPhase = flowPhase,
+                onSelectFlight = { selected ->
+                    featuredCallsign = selected.callsign
+                    if (isLiveAlertPinned) {
+                        postAlertForFlight(selected)
+                    }
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                    }
+                }
+            )
+        }
+
+        // 0b. Dynamic Location-Aware Hotel, Cab & Food Bookings
+        item(key = "dynamic_travel_bookings") {
+            TravelBookingPanel(
+                countryCode = detectedCountryCode,
+                cityHint = detectedCityHint,
+                isLight = isLight,
+                flowPhase = flowPhase
             )
         }
 
@@ -859,23 +920,89 @@ private fun LiveRadarHero(
             )
             .testTag("flight_radar_banner")
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Real coordinate-projected great-circle live flight map
-            FlightRouteMapViewport(
-                airport = airport,
-                featured = featured,
-                totalLiveCount = totalLiveCount,
-                isRefreshing = isRefreshing,
-                hasCustomWallpaper = hasCustomWallpaper,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // 1. Dedicated Flight Name & Route Header — cleanly separated ABOVE the map
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFF141B29).copy(alpha = 0.72f),
+                                Color(0xFF0A0E17).copy(alpha = 0.80f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = Color.White.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .testTag("flight_name_header_card"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = featured?.let { "${it.airline} · ${it.iataCode}" } ?: airport.city,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 19.sp,
+                            letterSpacing = (-0.4).sp
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${airport.name} · $gpsCoordinatesText",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                        color = Color(0xFFB4C0D2),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                    color = Color(0xFFCFD8E6)
+                )
+            }
+
+            // 2. Clipped, rounded live map frame — zero tile bleed over flight name or controls
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(216.dp)
-            )
+                    .clip(RoundedCornerShape(20.dp))
+                    .border(
+                        width = 0.85.dp,
+                        color = Color.White.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(20.dp)
+                    )
+            ) {
+                FlightRouteMapViewport(
+                    airport = airport,
+                    featured = featured,
+                    totalLiveCount = totalLiveCount,
+                    isRefreshing = isRefreshing,
+                    hasCustomWallpaper = hasCustomWallpaper,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
-            // Translucent summary sheet
+            // 3. Quick actions & live telemetry section
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = if (hasCustomWallpaper) {
@@ -891,41 +1018,8 @@ private fun LiveRadarHero(
                             }
                         )
                     )
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = featured?.let { "${it.airline} · ${it.iataCode}" } ?: airport.city,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.4).sp
-                            ),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${airport.name} · $gpsCoordinatesText",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = Color(0xFFB4C0D2),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = dateLabel,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = Color(0xFFCFD8E6)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
 
                 // 3 quick-action buttons
                 Row(

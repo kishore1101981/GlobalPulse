@@ -604,10 +604,10 @@ fun SettingsModeScreen(
                     version = "v3.1.0 (Current)",
                     date = "Latest Build",
                     highlights = listOf(
-                        "Secret video Easter egg: tap 3 times on the app title to launch the immersive flight loop video dialog.",
-                        "Direct Bookings & Transit links: Taxis (Uber, Ola, Rapido), Airport Metro, Express Trains, and Hotels (OYO, Airbnb, Booking.com) integrated directly into flight details.",
-                        "Windows 11 style UTC offset categorization in the World Time tab with enhanced search contrast.",
-                        "One-tap APK sharing directly from settings."
+                        "Dynamic location-aware Hotel, Cab & Food bookings right inside the Flight tab (adapts automatically to your region).",
+                        "Jet plane left-to-right launch animation with plane sound effects on app open and close.",
+                        "Windows 11 style UTC offset categorization in the World Time tab with improved search visibility.",
+                        "Automatic post-update What's New details popup and one-tap APK sharing from settings."
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
