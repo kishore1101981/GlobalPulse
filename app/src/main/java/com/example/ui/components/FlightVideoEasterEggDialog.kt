@@ -148,7 +148,7 @@ fun FlightVideoEasterEggDialog(
                     AndroidView(
                         factory = { ctx ->
                             VideoView(ctx).apply {
-                                val videoUri = Uri.parse("android.resource://${ctx.packageName}/${R.raw.worldpulse_flight_loop}")
+                                val videoUri = Uri.parse("android.resource://${ctx.packageName}/${R.raw.flight_loop}")
                                 setVideoURI(videoUri)
                                 setOnPreparedListener { mp ->
                                     mp.isLooping = true
