@@ -21,11 +21,33 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+enum class DistanceUnit(val shortLabel: String, val speedUnitLabel: String) {
+    KM("km", "km/h"),
+    MI("mi", "mph");
+
+    fun convertKm(km: Int): Int =
+        if (this == KM) km else (km * 0.621371).roundToInt()
+
+    fun convertKmDouble(km: Double): Double =
+        if (this == KM) km else km * 0.621371
+
+    fun convertSpeed(kmh: Int): Int =
+        if (this == KM) kmh else (kmh * 0.621371).roundToInt()
+
+    fun formatDistance(km: Int): String =
+        "${String.format(Locale.US, "%,d", convertKm(km))} $shortLabel"
+
+    fun formatSpeed(kmh: Int?): String =
+        if (kmh == null || kmh < 0) "Unavailable"
+        else "${String.format(Locale.US, "%,d", convertSpeed(kmh))} $speedUnitLabel"
+}
 
 data class AirportMeta(
     val iata: String,
@@ -92,7 +114,11 @@ data class FlightScheduleTimes(
     val scheduledGateArrivalDisplay: String,
     val taxiInMinutes: Int,
     val etaRemainingLabel: String,
-    val directDistanceLabel: String
+    val directDistanceLabel: String,
+    val totalDurationLabel: String = "—",
+    val elapsedDurationLabel: String = "—",
+    val remainingDurationLabel: String = "—",
+    val estimatedArrivalCompact: String = "—"
 )
 
 data class LiveAircraftFlight(
@@ -173,12 +199,52 @@ data class LiveAircraftFlight(
     }
 
     /**
+     * Smoothly interpolates live aircraft coordinates between radar polls using speed and heading
+     * (or destination bearing if heading is missing), clamped to a conservative dead-reckoning window.
+     */
+    fun interpolatedLatLon(nowMillis: Long, referenceMillis: Long): Pair<Double, Double>? {
+        val baseLat = latitude ?: return null
+        val baseLon = longitude ?: return null
+        if (status != LiveFlightStatus.IN_AIR || referenceMillis <= 0L) return baseLat to baseLon
+        val speedKmh = groundSpeedKmh ?: return baseLat to baseLon
+        if (speedKmh < 120) return baseLat to baseLon
+
+        val elapsedHours = ((nowMillis - referenceMillis).coerceIn(0L, 90_000L)) / 3_600_000.0
+        if (elapsedHours <= 0.0) return baseLat to baseLon
+
+        val bearingDeg: Double? = headingDeg?.toDouble() ?: route?.let { r ->
+            val dLat = r.destinationLat
+            val dLon = r.destinationLon
+            if (dLat != null && dLon != null) {
+                val phi1 = Math.toRadians(baseLat)
+                val phi2 = Math.toRadians(dLat)
+                val dLambda = Math.toRadians(dLon - baseLon)
+                val y = sin(dLambda) * cos(phi2)
+                val x = cos(phi1) * sin(phi2) - sin(phi1) * cos(phi2) * cos(dLambda)
+                (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
+            } else null
+        }
+        val bearingRad = Math.toRadians(bearingDeg ?: return baseLat to baseLon)
+        val angularDist = (speedKmh * elapsedHours) / 6371.0
+        val lat1 = Math.toRadians(baseLat)
+        val lon1 = Math.toRadians(baseLon)
+
+        val lat2 = asin(sin(lat1) * cos(angularDist) + cos(lat1) * sin(angularDist) * cos(bearingRad))
+        val lon2 = lon1 + atan2(
+            sin(bearingRad) * sin(angularDist) * cos(lat1),
+            cos(angularDist) - sin(lat1) * sin(lat2)
+        )
+        return Math.toDegrees(lat2) to Math.toDegrees(lon2)
+    }
+
+    /**
      * Computes Origin-TZ Departure Times (Gate Departure & Takeoff) and Destination-TZ Arrival Times
      * (Landing & Gate Arrival), plus remaining ETA and direct distance.
      */
     fun computeScheduleTimes(
         nowMillis: Long = System.currentTimeMillis(),
-        fallbackAirport: AirportMeta? = null
+        fallbackAirport: AirportMeta? = null,
+        distanceUnit: DistanceUnit = DistanceUnit.KM
     ): FlightScheduleTimes {
         val r = route
         val oLat = r?.originLat ?: fallbackAirport?.lat ?: latitude ?: 12.9941
@@ -260,8 +326,33 @@ data class LiveAircraftFlight(
             }
         }
 
-        val miles = (totalKm * 0.621371).roundToInt()
-        val distanceDisplay = "${String.format(Locale.US, "%,d", totalKm)} km (${String.format(Locale.US, "%,d", miles)} mi)"
+        val totalFlightMins = when (status) {
+            LiveFlightStatus.SCHEDULED -> remainingFlightMins
+            LiveFlightStatus.ARRIVED -> elapsedFlightMins
+            LiveFlightStatus.IN_AIR -> (elapsedFlightMins + remainingFlightMins).coerceAtLeast(30L)
+        }
+
+        fun formatDurationHM(mins: Long): String {
+            val safe = mins.coerceAtLeast(0L)
+            val h = safe / 60
+            val m = safe % 60
+            return if (h > 0) "${h}h ${m}m" else "${m}m"
+        }
+
+        val totalDurStr = formatDurationHM(totalFlightMins)
+        val elapsedDurStr = if (status == LiveFlightStatus.SCHEDULED) "Not departed" else formatDurationHM(elapsedFlightMins)
+        val remainingDurStr = if (status == LiveFlightStatus.ARRIVED) "Arrived" else formatDurationHM(remainingFlightMins)
+
+        val resolvedEtaLabel = when (status) {
+            LiveFlightStatus.ARRIVED -> "Landed · Taxiing to gate"
+            LiveFlightStatus.SCHEDULED -> "Est. duration $totalDurStr"
+            LiveFlightStatus.IN_AIR -> "$remainingDurStr left · ${distanceUnit.formatDistance(remainingKm)}"
+        }
+
+        val primaryDistance = distanceUnit.formatDistance(totalKm)
+        val secondaryUnit = if (distanceUnit == DistanceUnit.KM) DistanceUnit.MI else DistanceUnit.KM
+        val secondaryDistance = secondaryUnit.formatDistance(totalKm)
+        val distanceDisplay = "$primaryDistance ($secondaryDistance)"
 
         return FlightScheduleTimes(
             gateDepartureDisplay = formatOrigin(gateDepMillis),
@@ -274,8 +365,12 @@ data class LiveAircraftFlight(
             gateArrivalDisplay = formatDest(gateArrMillis),
             scheduledGateArrivalDisplay = "Scheduled ${formatDest(scheduledGateArrMillis)}",
             taxiInMinutes = taxiInMins,
-            etaRemainingLabel = etaLabel,
-            directDistanceLabel = distanceDisplay
+            etaRemainingLabel = resolvedEtaLabel,
+            directDistanceLabel = distanceDisplay,
+            totalDurationLabel = totalDurStr,
+            elapsedDurationLabel = elapsedDurStr,
+            remainingDurationLabel = remainingDurStr,
+            estimatedArrivalCompact = formatDest(landingMillis)
         )
     }
 }
@@ -296,71 +391,54 @@ sealed interface LiveRadarResult {
  */
 object LiveFlightRadarService {
 
-    private val cargoPrefixes = setOf("UPS", "FDX", "CLX", "GTI", "ABX", "ATN", "BDV", "BDA", "GEC", "BOX", "SQC", "UAEF", "ETD")
+    private val cargoPrefixes = setOf(
+        "UPS", "FDX", "CLX", "GTI", "ABX", "ATN", "BDV", "BDA", "GEC", "BOX", "SQC",
+        "UAEF", "ETD", "CKK", "CKS", "PAC", "K4", "CAO", "NCA", "QTRQ", "TAY", "DHK"
+    )
 
     val internationalCarriers = setOf(
         "SIA", "SQC", "TGW", "UAE", "FDB", "QTR", "ETD", "ABY", "GFA", "OMA", "KAC", "SVA",
         "BAW", "DLH", "AFR", "KLM", "THY", "MAS", "AXM", "XAX", "ALK", "THA", "AIQ",
         "CPA", "JAL", "ANA", "QFA", "ETH", "JZR", "BBC", "PIA", "ASA", "UAL", "AAL", "DAL",
-        "ACA", "WJA", "UPS", "FDX", "CLX", "GTI"
+        "ACA", "WJA", "UPS", "FDX", "CLX", "GTI", "GIA", "PAL", "CEB", "MSR", "AMX",
+        "VOI", "VIV", "EVA", "CAL", "HVN", "VJC", "KQA", "RAM", "SAA", "SWR", "AUA", "FIN",
+        "SAS", "TAP", "IBE", "ITY", "RYR", "EZY", "VIR", "EIN", "KAL", "AAR", "CCA", "CES", "CSN"
     )
 
     private val icaoToIata = mapOf(
-        "IGO" to "6E",
-        "AIC" to "AI",
-        "AXB" to "IX",
-        "SEJ" to "SG",
-        "AKJ" to "QP",
-        "VTI" to "UK",
-        "IAD" to "I5",
-        "LLR" to "9I",
-        "SIA" to "SQ",
-        "TGW" to "TR",
-        "UAE" to "EK",
-        "FDB" to "FZ",
-        "QTR" to "QR",
-        "ETD" to "EY",
-        "ABY" to "G9",
-        "GFA" to "GF",
-        "OMA" to "WY",
-        "KAC" to "KU",
-        "SVA" to "SV",
-        "BAW" to "BA",
-        "DLH" to "LH",
-        "AFR" to "AF",
-        "KLM" to "KL",
-        "THY" to "TK",
-        "MAS" to "MH",
-        "AXM" to "AK",
-        "XAX" to "D7",
-        "ALK" to "UL",
-        "THA" to "TG",
-        "AIQ" to "FD",
-        "CPA" to "CX",
-        "JAL" to "JL",
-        "ANA" to "NH",
-        "QFA" to "QF",
-        "ETH" to "ET",
-        "JZR" to "J9",
-        "BBC" to "BG",
-        "PIA" to "PK",
-        "ASA" to "AS",
-        "UAL" to "UA",
-        "AAL" to "AA",
-        "DAL" to "DL",
-        "SWA" to "WN",
-        "JBU" to "B6",
-        "HAL" to "HA",
-        "ACA" to "AC",
-        "WJA" to "WS",
-        "SKW" to "OO",
-        "FDX" to "FX",
-        "UPS" to "5X"
+        "IGO" to "6E", "AIC" to "AI", "AXB" to "IX", "SEJ" to "SG", "AKJ" to "QP", "VTI" to "UK",
+        "IAD" to "I5", "LLR" to "9I", "FLY" to "S9",
+        "SIA" to "SQ", "TGW" to "TR", "SLK" to "MI", "MAS" to "MH", "AXM" to "AK", "XAX" to "D7",
+        "MXD" to "OD", "ALK" to "UL", "THA" to "TG", "AIQ" to "FD", "BKP" to "PG", "NOK" to "DD",
+        "GIA" to "GA", "LNI" to "JT", "BTK" to "ID", "CTV" to "QG", "AWQ" to "QZ",
+        "PAL" to "PR", "CEB" to "5J", "APG" to "Z2", "HVN" to "VN", "VJC" to "VJ", "BAV" to "QH",
+        "CPA" to "CX", "HDA" to "KA", "CRK" to "HX", "CAL" to "CI", "EVA" to "BR", "SJX" to "JX",
+        "JAL" to "JL", "ANA" to "NH", "APJ" to "MM", "SKY" to "BC", "JJP" to "GK",
+        "KAL" to "KE", "AAR" to "OZ", "JJA" to "7C", "TWB" to "TW", "JNA" to "LJ",
+        "CCA" to "CA", "CES" to "MU", "CSN" to "CZ", "CHH" to "HU", "CXA" to "MF", "CSC" to "3U",
+        "UAE" to "EK", "FDB" to "FZ", "QTR" to "QR", "ETD" to "EY", "ABY" to "G9", "ADQ" to "3L",
+        "GFA" to "GF", "OMA" to "WY", "KAC" to "KU", "SVA" to "SV", "KNE" to "XY", "FAD" to "F3",
+        "RJA" to "RJ", "MEA" to "ME", "ELY" to "LY", "THY" to "TK", "PGT" to "PC", "SXS" to "XQ",
+        "MSR" to "MS", "ETH" to "ET", "KQA" to "KQ", "SAA" to "SA", "RAM" to "AT", "TAR" to "TU",
+        "MAU" to "MK", "SEY" to "HM", "BBC" to "BG", "UBG" to "BS", "PIA" to "PK", "JZR" to "J9",
+        "HIM" to "H9", "RNA" to "RA", "BDR" to "B3",
+        "BAW" to "BA", "VIR" to "VS", "EZY" to "U2", "RYR" to "FR", "EIN" to "EI", "DLH" to "LH",
+        "EWG" to "EW", "CFG" to "DE", "AFR" to "AF", "TVF" to "TO", "KLM" to "KL", "TRA" to "HV",
+        "SWR" to "LX", "AUA" to "OS", "BEL" to "SN", "ITY" to "AZ", "AZA" to "AZ", "IBE" to "IB",
+        "AEA" to "UX", "VLG" to "VY", "TAP" to "TP", "FIN" to "AY", "SAS" to "SK", "NAX" to "DY",
+        "WZZ" to "W6", "AEE" to "A3", "LOT" to "LO", "AFL" to "SU", "ICE" to "FI",
+        "ASA" to "AS", "UAL" to "UA", "AAL" to "AA", "DAL" to "DL", "SWA" to "WN", "JBU" to "B6",
+        "HAL" to "HA", "FFT" to "F9", "NKS" to "NK", "ACA" to "AC", "WJA" to "WS", "TSC" to "TS",
+        "SKW" to "OO", "RPA" to "YX", "ENY" to "MQ", "AMX" to "AM", "VOI" to "Y4", "VIV" to "VB",
+        "AVA" to "AV", "CMP" to "CM", "LAN" to "LA", "TAM" to "JJ", "GLO" to "G3", "ARG" to "AR",
+        "QFA" to "QF", "JST" to "JQ", "VOZ" to "VA", "ANZ" to "NZ", "FJI" to "FJ",
+        "FDX" to "FX", "UPS" to "5X", "CLX" to "CV", "GTI" to "5Y", "GEC" to "LH", "SQC" to "SQ"
     )
 
     private val iataToIcao: Map<String, String> = icaoToIata.entries.associate { (k, v) -> v to k }
 
     private val airlineNames = mapOf(
+        // India & South Asia
         "IGO" to "IndiGo",
         "AIC" to "Air India",
         "AXB" to "Air India Express",
@@ -369,53 +447,168 @@ object LiveFlightRadarService {
         "VTI" to "Air India",
         "IAD" to "AIX Connect",
         "LLR" to "Alliance Air",
+        "FLY" to "FlyBig",
+        "ALK" to "SriLankan Airlines",
+        "BBC" to "Biman Bangladesh Airlines",
+        "UBG" to "US-Bangla Airlines",
+        "PIA" to "Pakistan International Airlines",
+        "HIM" to "Himalaya Airlines",
+        "RNA" to "Nepal Airlines",
+        "BDR" to "Drukair Royal Bhutan",
+        // Southeast Asia
         "SIA" to "Singapore Airlines",
         "TGW" to "Scoot",
+        "SLK" to "SilkAir",
+        "MAS" to "Malaysia Airlines",
+        "AXM" to "AirAsia",
+        "XAX" to "AirAsia X",
+        "MXD" to "Batik Air Malaysia",
+        "THA" to "Thai Airways",
+        "AIQ" to "Thai AirAsia",
+        "BKP" to "Bangkok Airways",
+        "NOK" to "Nok Air",
+        "GIA" to "Garuda Indonesia",
+        "LNI" to "Lion Air",
+        "BTK" to "Batik Air",
+        "CTV" to "Citilink",
+        "AWQ" to "Indonesia AirAsia",
+        "PAL" to "Philippine Airlines",
+        "CEB" to "Cebu Pacific",
+        "APG" to "Philippines AirAsia",
+        "HVN" to "Vietnam Airlines",
+        "VJC" to "VietJet Air",
+        "BAV" to "Bamboo Airways",
+        // East Asia
+        "CPA" to "Cathay Pacific",
+        "HDA" to "Cathay Dragon",
+        "CRK" to "Hong Kong Airlines",
+        "CAL" to "China Airlines",
+        "EVA" to "EVA Air",
+        "SJX" to "STARLUX Airlines",
+        "JAL" to "Japan Airlines",
+        "ANA" to "All Nippon Airways",
+        "APJ" to "Peach Aviation",
+        "SKY" to "Skymark Airlines",
+        "JJP" to "Jetstar Japan",
+        "KAL" to "Korean Air",
+        "AAR" to "Asiana Airlines",
+        "JJA" to "Jeju Air",
+        "TWB" to "T'way Air",
+        "JNA" to "Jin Air",
+        "CCA" to "Air China",
+        "CES" to "China Eastern Airlines",
+        "CSN" to "China Southern Airlines",
+        "CHH" to "Hainan Airlines",
+        "CXA" to "XiamenAir",
+        "CSC" to "Sichuan Airlines",
+        // Middle East
         "UAE" to "Emirates",
         "FDB" to "flydubai",
         "QTR" to "Qatar Airways",
         "ETD" to "Etihad Airways",
         "ABY" to "Air Arabia",
+        "ADQ" to "Air Arabia Abu Dhabi",
         "GFA" to "Gulf Air",
         "OMA" to "Oman Air",
         "KAC" to "Kuwait Airways",
-        "SVA" to "Saudia",
-        "BAW" to "British Airways",
-        "DLH" to "Lufthansa",
-        "AFR" to "Air France",
-        "KLM" to "KLM",
-        "THY" to "Turkish Airlines",
-        "MAS" to "Malaysia Airlines",
-        "AXM" to "AirAsia",
-        "XAX" to "AirAsia X",
-        "ALK" to "SriLankan Airlines",
-        "THA" to "Thai Airways",
-        "AIQ" to "Thai AirAsia",
-        "CPA" to "Cathay Pacific",
-        "JAL" to "Japan Airlines",
-        "ANA" to "ANA",
-        "QFA" to "Qantas",
-        "ETH" to "Ethiopian Airlines",
         "JZR" to "Jazeera Airways",
-        "BBC" to "Biman Bangladesh",
-        "PIA" to "Pakistan Intl",
+        "SVA" to "Saudia",
+        "KNE" to "flynas",
+        "FAD" to "flyadeal",
+        "RJA" to "Royal Jordanian",
+        "MEA" to "Middle East Airlines",
+        "ELY" to "El Al",
+        "THY" to "Turkish Airlines",
+        "PGT" to "Pegasus Airlines",
+        "SXS" to "SunExpress",
+        // Africa & Indian Ocean
+        "MSR" to "EgyptAir",
+        "ETH" to "Ethiopian Airlines",
+        "KQA" to "Kenya Airways",
+        "SAA" to "South African Airways",
+        "RAM" to "Royal Air Maroc",
+        "TAR" to "Tunisair",
+        "MAU" to "Air Mauritius",
+        "SEY" to "Air Seychelles",
+        // Europe
+        "BAW" to "British Airways",
+        "VIR" to "Virgin Atlantic",
+        "EZY" to "easyJet",
+        "RYR" to "Ryanair",
+        "EIN" to "Aer Lingus",
+        "DLH" to "Lufthansa",
+        "EWG" to "Eurowings",
+        "CFG" to "Condor",
+        "AFR" to "Air France",
+        "TVF" to "Transavia France",
+        "KLM" to "KLM Royal Dutch Airlines",
+        "TRA" to "Transavia",
+        "SWR" to "Swiss International Air Lines",
+        "AUA" to "Austrian Airlines",
+        "BEL" to "Brussels Airlines",
+        "ITY" to "ITA Airways",
+        "AZA" to "ITA Airways",
+        "IBE" to "Iberia",
+        "AEA" to "Air Europa",
+        "VLG" to "Vueling",
+        "TAP" to "TAP Air Portugal",
+        "FIN" to "Finnair",
+        "SAS" to "Scandinavian Airlines",
+        "NAX" to "Norwegian Air Shuttle",
+        "WZZ" to "Wizz Air",
+        "AEE" to "Aegean Airlines",
+        "LOT" to "LOT Polish Airlines",
+        "AFL" to "Aeroflot",
+        "ICE" to "Icelandair",
+        // North & South America
         "ASA" to "Alaska Airlines",
         "UAL" to "United Airlines",
         "AAL" to "American Airlines",
         "DAL" to "Delta Air Lines",
         "SWA" to "Southwest Airlines",
-        "JBU" to "JetBlue",
+        "JBU" to "JetBlue Airways",
         "HAL" to "Hawaiian Airlines",
+        "FFT" to "Frontier Airlines",
+        "NKS" to "Spirit Airlines",
         "ACA" to "Air Canada",
         "WJA" to "WestJet",
-        "SKW" to "SkyWest",
+        "TSC" to "Air Transat",
+        "SKW" to "SkyWest Airlines",
+        "RPA" to "Republic Airways",
+        "ENY" to "Envoy Air",
+        "AMX" to "Aeroméxico",
+        "VOI" to "Volaris",
+        "VIV" to "VivaAerobus",
+        "AVA" to "Avianca",
+        "CMP" to "Copa Airlines",
+        "LAN" to "LATAM Airlines",
+        "TAM" to "LATAM Brasil",
+        "GLO" to "GOL Linhas Aéreas",
+        "ARG" to "Aerolíneas Argentinas",
+        // Oceania
+        "QFA" to "Qantas",
+        "JST" to "Jetstar Airways",
+        "VOZ" to "Virgin Australia",
+        "ANZ" to "Air New Zealand",
+        "FJI" to "Fiji Airways",
+        // Cargo
         "FDX" to "FedEx Express",
         "UPS" to "UPS Airlines",
         "CLX" to "Cargolux",
         "GTI" to "Atlas Air",
-        "BDV" to "Blue Dart Cargo",
-        "BDA" to "Blue Dart Cargo"
+        "GEC" to "Lufthansa Cargo",
+        "BOX" to "AeroLogic",
+        "SQC" to "Singapore Airlines Cargo",
+        "BDV" to "Blue Dart Aviation",
+        "BDA" to "Blue Dart Aviation"
     )
+
+    fun resolveAirlineName(callsign: String, officialAirline: String? = null): String {
+        val official = officialAirline?.trim()?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+        if (official != null) return official
+        val prefix = callsign.trim().uppercase(Locale.ROOT).takeWhile { it.isLetter() }.take(3)
+        return airlineNames[prefix] ?: if (prefix.isNotBlank()) "Carrier $prefix" else "Private Flight"
+    }
 
     private val aircraftNames = mapOf(
         "A20N" to "Airbus A320neo",
@@ -719,7 +912,14 @@ object LiveFlightRadarService {
 
         flights.map { flight ->
             val route = resolved[flight.hex] ?: flight.route ?: routeCache[flight.callsign]
-            if (route != null) flight.copy(route = route) else flight
+            if (route != null) {
+                flight.copy(
+                    route = route,
+                    airline = resolveAirlineName(flight.callsign, route.officialAirline ?: flight.airline.takeUnless { it.startsWith("Carrier ") })
+                )
+            } else {
+                flight
+            }
         }
     }
 
@@ -990,7 +1190,7 @@ object LiveFlightRadarService {
             val numSuffix = rawCallsign.dropWhile { it.isLetter() }
             val iataPrefix = icaoToIata[prefix]
             val iataCode = if (iataPrefix != null && numSuffix.isNotBlank()) "$iataPrefix$numSuffix" else rawCallsign
-            val airline = airlineNames[prefix] ?: prefix.ifBlank { "Private Flight" }
+            val airline = resolveAirlineName(rawCallsign)
             val isCargo = prefix in cargoPrefixes
             val typeCode = obj.optString("t").trim().uppercase(Locale.ROOT)
             val aircraftType = aircraftNames[typeCode] ?: typeCode.ifBlank { "Aircraft" }
@@ -1115,7 +1315,22 @@ data class LiveRadarSessionSnapshot(
     val currentLat: Double = 12.9941,
     val currentLon: Double = 80.1709,
     val lastUpdatedText: String = "Syncing…",
-    val isLoading: Boolean = false
+    val lastFetchedAtMillis: Long = 0L,
+    val isLoading: Boolean = false,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
+    val selectedTabIndex: Int = 0,
+    val onlyThisAirport: Boolean = true,
+    val boardSearchQuery: String = "",
+    // Retained Google-style flight search inputs across tab switches
+    val searchOriginIata: String = "MAA",
+    val searchDestIata: String = "DXB",
+    val searchIsRoundTrip: Boolean = true,
+    val searchPassengers: Int = 1,
+    val searchCabinClass: String = "Economy",
+    val searchDepartOffsetDays: Long = 7L,
+    val searchReturnOffsetDays: Long = 12L,
+    val searchShowFareTrend: Boolean = false,
+    val searchShowResultsDialog: Boolean = false
 )
 
 object LiveRadarSession {
@@ -1128,6 +1343,18 @@ object LiveRadarSession {
 
     fun selectCallsign(callsign: String?) {
         _state.update { it.copy(featuredCallsign = callsign) }
+    }
+
+    fun setDistanceUnit(unit: DistanceUnit) {
+        _state.update { it.copy(distanceUnit = unit) }
+    }
+
+    fun toggleDistanceUnit() {
+        _state.update {
+            it.copy(
+                distanceUnit = if (it.distanceUnit == DistanceUnit.KM) DistanceUnit.MI else DistanceUnit.KM
+            )
+        }
     }
 }
 

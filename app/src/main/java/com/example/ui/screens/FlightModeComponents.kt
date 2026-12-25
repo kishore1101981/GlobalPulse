@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.AirportRelation
+import com.example.data.remote.DistanceUnit
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightStatus
 import com.example.ui.components.alivePressable
@@ -528,6 +529,7 @@ fun LiveAircraftRadarCard(
     isFeatured: Boolean,
     isLight: Boolean,
     flowPhase: Float,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
     onClick: () -> Unit
 ) {
     val tokens = LocalTravelThemeTokens.current
@@ -699,7 +701,7 @@ fun LiveAircraftRadarCard(
                             )
                         ) {
                             Text(
-                                text = "${flight.distanceKm} km from $airportCode",
+                                text = "${distanceUnit.formatDistance(flight.distanceKm)} from $airportCode",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 9.5.sp
@@ -724,8 +726,8 @@ fun LiveAircraftRadarCard(
                         )
                     }
                 }
-                val times = remember(flight.hex, flight.route) {
-                    flight.computeScheduleTimes()
+                val times = remember(flight.hex, flight.route, distanceUnit) {
+                    flight.computeScheduleTimes(distanceUnit = distanceUnit)
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
@@ -760,7 +762,7 @@ fun LiveAircraftRadarCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${flight.groundSpeedKmh ?: 0} km/h" + (flight.headingDeg?.let { " · HDG $it°" } ?: ""),
+                        text = distanceUnit.formatSpeed(flight.groundSpeedKmh) + (flight.headingDeg?.let { " · HDG $it°" } ?: ""),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -817,7 +819,7 @@ fun LiveAircraftRadarCard(
                             )
                         ) {
                             Text(
-                                text = "${flight.distanceKm} km from $airportCode",
+                                text = "${distanceUnit.formatDistance(flight.distanceKm)} from $airportCode",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 9.5.sp
@@ -830,7 +832,7 @@ fun LiveAircraftRadarCard(
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = flight.groundSpeedKmh?.let { "$it km/h" } ?: "—",
+                            text = distanceUnit.formatSpeed(flight.groundSpeedKmh),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1012,10 +1014,15 @@ fun FlightTimesAndAircraftCard(
     nowMillis: Long,
     isLight: Boolean,
     flowPhase: Float,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
     onOpenDetails: (() -> Unit)? = null
 ) {
-    val times = remember(flight.hex, flight.route, nowMillis) {
-        flight.computeScheduleTimes(nowMillis = nowMillis, fallbackAirport = airport)
+    val times = remember(flight.hex, flight.route, nowMillis, distanceUnit) {
+        flight.computeScheduleTimes(
+            nowMillis = nowMillis,
+            fallbackAirport = airport,
+            distanceUnit = distanceUnit
+        )
     }
     val shape = RoundedCornerShape(26.dp)
     val speedMph = flight.groundSpeedKmh?.let { (it * 0.621371).roundToInt() }
@@ -1162,15 +1169,21 @@ fun FlightTimesAndAircraftCard(
             AircraftDetailRow("Aircraft Type", flight.aircraftType)
             AircraftDetailRow("Registration", flight.registration)
             AircraftDetailRow("Airline", flight.airline)
+            AircraftDetailRow("Travel Duration", "${times.totalDurationLabel} (Est.) · Elapsed ${times.elapsedDurationLabel}")
+            AircraftDetailRow("Estimated Arrival", times.estimatedArrivalCompact)
             AircraftDetailRow(
                 "Speed",
                 if (flight.groundSpeedKmh != null && speedMph != null) {
-                    "${flight.groundSpeedKmh} km/h ($speedMph mph)"
-                } else "—"
+                    if (distanceUnit == DistanceUnit.KM) {
+                        "${flight.groundSpeedKmh} km/h ($speedMph mph)"
+                    } else {
+                        "$speedMph mph (${flight.groundSpeedKmh} km/h)"
+                    }
+                } else "Unavailable"
             )
             AircraftDetailRow(
                 "Altitude",
-                flight.altitudeFeet?.let { if (it <= 0) "On ground (0 ft)" else "${String.format(java.util.Locale.US, "%,d", it)} ft" } ?: "—"
+                flight.altitudeFeet?.let { if (it <= 0) "On ground (0 ft)" else "${String.format(java.util.Locale.US, "%,d", it)} ft" } ?: "Unavailable"
             )
             AircraftDetailRow("Direct Distance", times.directDistanceLabel)
         }
@@ -1212,27 +1225,33 @@ fun ScheduleTimeBlock(
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                 RoundedCornerShape(14.dp)
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = primaryTime,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = scheduledTime,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = primaryTime,
+            style = MaterialTheme.typography.titleSmall.tabular().copy(
+                fontWeight = FontWeight.Bold,
+                lineHeight = 17.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2
+        )
+        Text(
+            text = scheduledTime,
+            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                fontSize = 9.5.sp,
+                lineHeight = 13.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2
         )
     }
 }
@@ -1240,19 +1259,24 @@ fun ScheduleTimeBlock(
 @Composable
 fun AircraftDetailRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 12.dp)
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.bodySmall.tabular().copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
 }

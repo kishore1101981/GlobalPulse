@@ -11,20 +11,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,13 +53,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -67,7 +77,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.data.remote.AirportMeta
+import com.example.data.remote.DistanceUnit
 import com.example.data.remote.LiveAircraftFlight
+import com.example.ui.theme.tabular
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
@@ -260,13 +272,19 @@ fun FlightRouteMapViewport(
     totalLiveCount: Int,
     isRefreshing: Boolean,
     hasCustomWallpaper: Boolean,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
+    nowMillis: Long = System.currentTimeMillis(),
+    lastFetchedAtMillis: Long = 0L,
+    isFullscreen: Boolean = false,
+    onMaximize: (() -> Unit)? = null,
+    onMinimize: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var mapLayer by remember { mutableStateOf(FlightMapLayer.TERRAIN) }
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val route = featured?.route
     val hasRouteCoords = route != null && route.originLat != null && route.originLon != null &&
         route.destinationLat != null && route.destinationLon != null
-    val progress = remember(featured) { featured?.routeProgress() }
+    val progress = remember(featured, nowMillis) { featured?.routeProgress() }
 
     val originLat = if (hasRouteCoords) route!!.originLat!! else airport.lat
     val originLon = if (hasRouteCoords) route!!.originLon!! else airport.lon
@@ -276,8 +294,11 @@ fun FlightRouteMapViewport(
     val destLon = if (hasRouteCoords) route!!.destinationLon!! else (featured?.longitude ?: airport.lon + 2.5)
     val destLabel = if (hasRouteCoords) route!!.destinationIata else (featured?.iataCode ?: airport.iata)
 
-    val planeLat = featured?.latitude ?: ((originLat + destLat) / 2.0)
-    val planeLon = featured?.longitude ?: ((originLon + destLon) / 2.0)
+    val livePos = remember(featured?.hex, featured?.latitude, featured?.longitude, nowMillis, lastFetchedAtMillis) {
+        featured?.interpolatedLatLon(nowMillis, lastFetchedAtMillis)
+    }
+    val planeLat = livePos?.first ?: featured?.latitude ?: ((originLat + destLat) / 2.0)
+    val planeLon = livePos?.second ?: featured?.longitude ?: ((originLon + destLon) / 2.0)
 
     val gcPoints = remember(originLat, originLon, destLat, destLon) {
         sampleGreatCircleLatLngs(originLat, originLon, destLat, destLon, steps = 54)
@@ -291,10 +312,6 @@ fun FlightRouteMapViewport(
     }
     val heading = featured?.headingDeg?.toFloat() ?: 0f
 
-    val useGoogleMapsSdk = remember {
-        BuildConfig.MAPS_API_KEY.let { it.isNotBlank() && !it.equals("UNSET", ignoreCase = true) }
-    }
-
     Box(
         modifier = modifier
             .clipToBounds()
@@ -302,7 +319,10 @@ fun FlightRouteMapViewport(
         OfflineVectorFlightMap(
             airport = airport,
             featured = featured,
-            mapLayer = mapLayer,
+            isLight = isLight,
+            distanceUnit = distanceUnit,
+            totalLiveCount = totalLiveCount,
+            isRefreshing = isRefreshing,
             originLat = originLat,
             originLon = originLon,
             originLabel = originLabel,
@@ -315,64 +335,11 @@ fun FlightRouteMapViewport(
             gcPoints = gcPoints,
             flownPoints = flownPoints,
             remainingPoints = remainingPoints,
-            heading = heading
+            heading = heading,
+            isFullscreen = isFullscreen,
+            onMaximize = onMaximize,
+            onMinimize = onMinimize
         )
-
-        // Top-left compact live badge (never blocks central flight path)
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            color = Color(0xFF0B1220).copy(alpha = 0.84f),
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(8.dp)
-                .border(
-                    0.75.dp,
-                    (if (totalLiveCount > 0) Color(0xFF34C759) else Color(0xFFFF9F0A)).copy(alpha = 0.65f),
-                    RoundedCornerShape(percent = 50)
-                )
-        ) {
-            Text(
-                text = if (totalLiveCount > 0) {
-                    if (progress != null && hasRouteCoords) "● LIVE · ${progress.percent}%"
-                    else "● LIVE · $totalLiveCount"
-                } else if (isRefreshing) "● SCANNING…" else "● OFFLINE MAP",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.5.sp),
-                color = if (totalLiveCount > 0) Color(0xFF5AF28B) else Color(0xFFFFC166),
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-            )
-        }
-
-        // Top-right compact offline map style toggle
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            color = Color(0xFF0B1220).copy(alpha = 0.82f),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp)
-                .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(percent = 50))
-                .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(percent = 50))
-                .clickable { mapLayer = mapLayer.next() }
-                .testTag("toggle_map_style_button")
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Layers,
-                    contentDescription = "Change offline map style",
-                    tint = Color.White,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = mapLayer.label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.5.sp),
-                    color = Color.White
-                )
-            }
-        }
     }
 }
 
@@ -435,11 +402,59 @@ private val OfflineWorldPolygons: List<List<Pair<Double, Double>>> = listOf(
     listOf(-35.0 to 173.5, -39.0 to 178.0, -46.5 to 168.0, -41.5 to 172.0)
 )
 
+private fun pointInPolygon(lat: Double, lon: Double, poly: List<Pair<Double, Double>>): Boolean {
+    var inside = false
+    var j = poly.lastIndex
+    for (i in poly.indices) {
+        val yi = poly[i].first
+        val xi = poly[i].second
+        val yj = poly[j].first
+        val xj = poly[j].second
+        val intersect = ((yi > lat) != (yj > lat)) &&
+            (lon < (xj - xi) * (lat - yi) / ((yj - yi).let { if (abs(it) < 1e-9) 1e-9 else it }) + xi)
+        if (intersect) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+private val OfflineDottedMatrixPoints: List<Pair<Double, Double>> by lazy {
+    val pts = ArrayList<Pair<Double, Double>>(2400)
+    var lat = -54.0
+    while (lat <= 72.0) {
+        var lon = -168.0
+        while (lon <= 178.0) {
+            if (OfflineWorldPolygons.any { poly -> pointInPolygon(lat, lon, poly) }) {
+                pts.add(lat to lon)
+            }
+            lon += 2.2
+        }
+        lat += 2.2
+    }
+    pts
+}
+
+private val RegionWatermarkLabels: List<Triple<String, Double, Double>> = listOf(
+    Triple("ARABIA", 23.5, 45.5),
+    Triple("INDIA", 21.5, 78.8),
+    Triple("ARABIAN SEA", 14.5, 64.5),
+    Triple("EUROPE", 50.0, 12.0),
+    Triple("AFRICA", 8.0, 21.0),
+    Triple("E. ASIA", 35.0, 110.0),
+    Triple("S.E. ASIA", 10.0, 102.0),
+    Triple("N. AMERICA", 42.0, -99.0),
+    Triple("S. AMERICA", -14.0, -59.0),
+    Triple("AUSTRALIA", -25.0, 134.0)
+)
+
 @Composable
 private fun OfflineVectorFlightMap(
     airport: AirportMeta,
     featured: LiveAircraftFlight?,
-    mapLayer: FlightMapLayer,
+    isLight: Boolean,
+    distanceUnit: DistanceUnit,
+    totalLiveCount: Int,
+    isRefreshing: Boolean,
     originLat: Double,
     originLon: Double,
     originLabel: String,
@@ -452,33 +467,32 @@ private fun OfflineVectorFlightMap(
     gcPoints: List<LatLng>,
     flownPoints: List<LatLng>,
     remainingPoints: List<LatLng>,
-    heading: Float
+    heading: Float,
+    isFullscreen: Boolean,
+    onMaximize: (() -> Unit)?,
+    onMinimize: (() -> Unit)?
 ) {
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val textMeasurer = rememberTextMeasurer()
 
-    val oceanColor = when (mapLayer) {
-        FlightMapLayer.TERRAIN -> Color(0xFF0E233A)
-        FlightMapLayer.SATELLITE -> Color(0xFF061121)
-        FlightMapLayer.STREET -> Color(0xFF13263E)
-    }
-    val landFillColor = when (mapLayer) {
-        FlightMapLayer.TERRAIN -> Color(0xFF21423B)
-        FlightMapLayer.SATELLITE -> Color(0xFF172D2B)
-        FlightMapLayer.STREET -> Color(0xFF243B55)
-    }
-    val landBorderColor = when (mapLayer) {
-        FlightMapLayer.TERRAIN -> Color(0xFF4ADE80).copy(alpha = 0.28f)
-        FlightMapLayer.SATELLITE -> Color(0xFF38BDF8).copy(alpha = 0.22f)
-        FlightMapLayer.STREET -> Color(0xFF93C5FD).copy(alpha = 0.30f)
-    }
-    val gridColor = Color.White.copy(alpha = 0.06f)
+    // Nothing OS monochrome palette supporting both Dark and Light modes
+    val seaColor = if (isLight) Color(0xFFEEEEF1) else Color(0xFF0A0A0C)
+    val landFillColor = if (isLight) Color(0xFFDFDFE5) else Color(0xFF1A1A1F)
+    val landBorderColor = if (isLight) Color(0xFFA0A0AC) else Color(0xFF42424C)
+    val dotMatrixColor = if (isLight) Color(0xFF888894).copy(alpha = 0.72f) else Color(0xFF666672).copy(alpha = 0.80f)
+    val gridColor = if (isLight) Color.Black.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.055f)
+    val watermarkColor = if (isLight) Color(0xFF646470) else Color(0xFF6C6C78)
+    val arcPastColor = if (isLight) Color(0xFF0B0B0D) else Color(0xFFFFFFFF)
+    val arcRemainColor = if (isLight) Color(0xFF52525C).copy(alpha = 0.58f) else Color(0xFFA0A0AE).copy(alpha = 0.55f)
+    val badgeBg = if (isLight) Color(0xFF0B0B0D) else Color(0xFFFFFFFF)
+    val badgeFg = if (isLight) Color(0xFFFFFFFF) else Color(0xFF0A0A0C)
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .background(oceanColor)
+            .background(seaColor)
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -494,11 +508,12 @@ private fun OfflineVectorFlightMap(
         val autoCenterLat = remember(minLat, maxLat) { (minLat + maxLat) / 2.0 }
         val autoCenterLon = remember(minLon, maxLon) { (minLon + maxLon) / 2.0 }
 
-        var centerLat by remember(featured?.hex, originLat, destLat) { mutableStateOf(autoCenterLat) }
-        var centerLon by remember(featured?.hex, originLon, destLon) { mutableStateOf(autoCenterLon) }
-        var zoomFloat by remember(featured?.hex, originLat, destLat) { mutableFloatStateOf(autoZoom) }
+        var centerLat by remember(airport.iata) { mutableStateOf(autoCenterLat) }
+        var centerLon by remember(airport.iata) { mutableStateOf(autoCenterLon) }
+        var zoomFloat by remember(airport.iata) { mutableFloatStateOf(autoZoom) }
 
-        LaunchedEffect(featured?.hex, autoCenterLat, autoCenterLon, autoZoom) {
+        // Only auto-frame when the selected aircraft changes (never snap back during user pan/zoom!)
+        LaunchedEffect(featured?.hex, hasRouteCoords) {
             centerLat = autoCenterLat
             centerLon = autoCenterLon
             zoomFloat = autoZoom
@@ -511,9 +526,9 @@ private fun OfflineVectorFlightMap(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
-                .pointerInput(zoomFloat, centerLat, centerLon) {
+                .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoomChange, _ ->
-                        val nextZoom = (zoomFloat + ln(zoomChange.toDouble()).toFloat() / ln(2f)).coerceIn(1.8f, 10.0f)
+                        val nextZoom = (zoomFloat + ln(zoomChange.toDouble()).toFloat() / ln(2f)).coerceIn(1.6f, 10.5f)
                         val curCenterX = lonToWorldX(centerLon, nextZoom.toDouble()) - pan.x
                         val curCenterY = latToWorldY(centerLat, nextZoom.toDouble()) - pan.y
                         val totalWorldPx = 256.0 * 2.0.pow(nextZoom.toDouble())
@@ -544,21 +559,21 @@ private fun OfflineVectorFlightMap(
                 )
             }
 
-            // 1. Offline radar graticule lines every 20 degrees (zero lag)
-            for (latDeg in -60..60 step 20) {
+            // 1. Subtle technical monochrome graticule lines
+            for (latDeg in -60..60 step 15) {
                 val py = project(latDeg.toDouble(), centerLon).y
                 if (py in -10f..(size.height + 10f)) {
                     drawLine(gridColor, Offset(0f, py), Offset(size.width, py), strokeWidth = 1f)
                 }
             }
-            for (lonDeg in -160..160 step 20) {
+            for (lonDeg in -165..165 step 15) {
                 val px = project(centerLat, lonDeg.toDouble()).x
                 if (px in -10f..(size.width + 10f)) {
                     drawLine(gridColor, Offset(px, 0f), Offset(px, size.height), strokeWidth = 1f)
                 }
             }
 
-            // 2. Offline vector continents (wrap around -360 / 0 / +360 only near viewport)
+            // 2. Monochrome landmass silhouettes
             OfflineWorldPolygons.forEach { poly ->
                 val pts = poly.map { (lat, lon) ->
                     val wx = lonToWorldX(lon, zDouble)
@@ -574,10 +589,48 @@ private fun OfflineVectorFlightMap(
                     close()
                 }
                 drawPath(path, color = landFillColor)
-                drawPath(path, color = landBorderColor, style = Stroke(width = 1.1.dp.toPx()))
+                drawPath(path, color = landBorderColor, style = Stroke(width = 0.9.dp.toPx()))
             }
 
-            // 3. Great-circle route tracks (unobstructed by any telemetry text)
+            // 3. Nothing OS Dotted Matrix Landmass Texture
+            val visibleDots = ArrayList<Offset>(600)
+            OfflineDottedMatrixPoints.forEach { (dLat, dLon) ->
+                val pt = project(dLat, dLon)
+                if (pt.x in -6f..(size.width + 6f) && pt.y in -6f..(size.height + 6f)) {
+                    visibleDots.add(pt)
+                }
+            }
+            if (visibleDots.isNotEmpty()) {
+                drawPoints(
+                    points = visibleDots,
+                    pointMode = PointMode.Points,
+                    color = dotMatrixColor,
+                    strokeWidth = 2.0.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // 4. Subtle Region Watermark Typography (matches ARABIA / INDIA / ARABIAN SEA reference)
+            RegionWatermarkLabels.forEach { (label, wLat, wLon) ->
+                val pt = project(wLat, wLon)
+                if (pt.x in 30f..(size.width - 70f) && pt.y in 20f..(size.height - 40f)) {
+                    val measured = textMeasurer.measure(
+                        label,
+                        style = TextStyle(
+                            color = watermarkColor,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 1.6.sp
+                        )
+                    )
+                    drawText(
+                        measured,
+                        topLeft = Offset(pt.x - measured.size.width / 2f, pt.y - measured.size.height / 2f)
+                    )
+                }
+            }
+
+            // 5. Dotted Monochrome Great-Circle Trajectory
             val remainOffsets = (remainingPoints.ifEmpty { gcPoints }).map { project(it.latitude, it.longitude) }
             if (remainOffsets.size >= 2) {
                 val remainPath = Path().apply {
@@ -586,13 +639,12 @@ private fun OfflineVectorFlightMap(
                 }
                 drawPath(
                     path = remainPath,
-                    color = Color.Black.copy(alpha = 0.42f),
-                    style = Stroke(width = 4.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-                drawPath(
-                    path = remainPath,
-                    color = Color.White.copy(alpha = 0.90f),
-                    style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = arcRemainColor,
+                    style = Stroke(
+                        width = 2.0.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 10f), 0f)
+                    )
                 )
             }
 
@@ -604,83 +656,213 @@ private fun OfflineVectorFlightMap(
                 }
                 drawPath(
                     path = flownPath,
-                    color = Color.Black.copy(alpha = 0.48f),
-                    style = Stroke(width = 5.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = arcPastColor.copy(alpha = 0.22f),
+                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawPath(
                     path = flownPath,
-                    color = Color(0xFF22E645),
-                    style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = arcPastColor,
+                    style = Stroke(
+                        width = 2.6.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                    )
                 )
             }
 
-            // 4. Clean Origin & Destination airport badges
-            drawAirportLabel(textMeasurer, project(originLat, originLon), originLabel, Color(0xFFFACC15), Color(0xFF0A0F18))
+            // 6. Clean Origin & Destination circular node rings + IATA labels
+            drawMonoAirportNode(textMeasurer, project(originLat, originLon), originLabel, isLight)
             if (hasRouteCoords) {
-                drawAirportLabel(textMeasurer, project(destLat, destLon), destLabel, Color(0xFFFACC15), Color(0xFF0A0F18))
+                drawMonoAirportNode(textMeasurer, project(destLat, destLon), destLabel, isLight)
             }
 
-            // 5. Rotating jet icon on track (zero blocking text label over flight path!)
+            // 7. Nothing OS Circular Aircraft Badge + Rotating Jet Silhouette
             val planePt = project(planeLat, planeLon)
             drawCircle(
-                color = Color(0xFF22E645).copy(alpha = 0.24f),
-                radius = 16.dp.toPx(),
+                color = arcPastColor.copy(alpha = 0.16f),
+                radius = 22.dp.toPx(),
                 center = planePt
             )
+            drawCircle(
+                color = badgeBg,
+                radius = 15.dp.toPx(),
+                center = planePt
+            )
+            drawCircle(
+                color = arcPastColor.copy(alpha = 0.45f),
+                radius = 15.dp.toPx(),
+                center = planePt,
+                style = Stroke(width = 1.dp.toPx())
+            )
             rotate(degrees = heading, pivot = planePt) {
-                val s = 11.dp.toPx()
+                val s = 9.dp.toPx()
                 val jet = Path().apply {
-                    moveTo(planePt.x, planePt.y - s * 1.1f)
-                    lineTo(planePt.x + s * 0.22f, planePt.y - s * 0.32f)
-                    lineTo(planePt.x + s * 1.05f, planePt.y + s * 0.24f)
-                    lineTo(planePt.x + s * 1.05f, planePt.y + s * 0.48f)
-                    lineTo(planePt.x + s * 0.22f, planePt.y + s * 0.24f)
-                    lineTo(planePt.x + s * 0.16f, planePt.y + s * 0.72f)
-                    lineTo(planePt.x + s * 0.48f, planePt.y + s * 0.96f)
-                    lineTo(planePt.x + s * 0.48f, planePt.y + s * 1.12f)
-                    lineTo(planePt.x, planePt.y + s * 0.96f)
-                    lineTo(planePt.x - s * 0.48f, planePt.y + s * 1.12f)
-                    lineTo(planePt.x - s * 0.48f, planePt.y + s * 0.96f)
-                    lineTo(planePt.x - s * 0.16f, planePt.y + s * 0.72f)
-                    lineTo(planePt.x - s * 0.22f, planePt.y + s * 0.24f)
-                    lineTo(planePt.x - s * 1.05f, planePt.y + s * 0.48f)
-                    lineTo(planePt.x - s * 1.05f, planePt.y + s * 0.24f)
-                    lineTo(planePt.x - s * 0.22f, planePt.y - s * 0.32f)
+                    moveTo(planePt.x, planePt.y - s * 1.08f)
+                    lineTo(planePt.x + s * 0.20f, planePt.y - s * 0.30f)
+                    lineTo(planePt.x + s * 1.02f, planePt.y + s * 0.22f)
+                    lineTo(planePt.x + s * 1.02f, planePt.y + s * 0.44f)
+                    lineTo(planePt.x + s * 0.20f, planePt.y + s * 0.22f)
+                    lineTo(planePt.x + s * 0.15f, planePt.y + s * 0.68f)
+                    lineTo(planePt.x + s * 0.44f, planePt.y + s * 0.92f)
+                    lineTo(planePt.x + s * 0.44f, planePt.y + s * 1.06f)
+                    lineTo(planePt.x, planePt.y + s * 0.90f)
+                    lineTo(planePt.x - s * 0.44f, planePt.y + s * 1.06f)
+                    lineTo(planePt.x - s * 0.44f, planePt.y + s * 0.92f)
+                    lineTo(planePt.x - s * 0.15f, planePt.y + s * 0.68f)
+                    lineTo(planePt.x - s * 0.20f, planePt.y + s * 0.22f)
+                    lineTo(planePt.x - s * 1.02f, planePt.y + s * 0.44f)
+                    lineTo(planePt.x - s * 1.02f, planePt.y + s * 0.22f)
+                    lineTo(planePt.x - s * 0.20f, planePt.y - s * 0.30f)
                     close()
                 }
-                drawPath(jet, color = Color(0xFF0A0F18), style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
-                drawPath(jet, color = Color(0xFF22E645))
+                drawPath(jet, color = badgeFg)
             }
         }
 
-        // Compact corner-only Zoom & Fit controls (bottom-right)
-        Row(
+        // Top-right Zoom Controls (+ / -), matches Nothing OS reference screenshot
+        Column(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .align(Alignment.TopEnd)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MapOverlayControlButton(
-                icon = Icons.Outlined.CenterFocusStrong,
-                contentDescription = "Fit full route",
+                icon = Icons.Outlined.Add,
+                contentDescription = "Zoom in",
+                isLight = isLight,
                 onClick = {
-                    centerLat = autoCenterLat
-                    centerLon = autoCenterLon
-                    zoomFloat = autoZoom
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    zoomFloat = (zoomFloat + 0.8f).coerceAtMost(10.5f)
                 }
             )
             MapOverlayControlButton(
                 icon = Icons.Outlined.Remove,
                 contentDescription = "Zoom out",
-                onClick = { zoomFloat = (zoomFloat - 0.8f).coerceAtLeast(1.8f) }
-            )
-            MapOverlayControlButton(
-                icon = Icons.Outlined.Add,
-                contentDescription = "Zoom in",
-                onClick = { zoomFloat = (zoomFloat + 0.8f).coerceAtMost(10.0f) }
+                isLight = isLight,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    zoomFloat = (zoomFloat - 0.8f).coerceAtLeast(1.6f)
+                }
             )
         }
+
+        // Bottom-right separate Maximize or Minimize button (no unused 3rd CenterFocus button)
+        if (!isFullscreen && onMaximize != null) {
+            MapOverlayControlButton(
+                icon = Icons.Rounded.Fullscreen,
+                contentDescription = "Maximize radar map",
+                isLight = isLight,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onMaximize()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .testTag("hero_map_maximize_button")
+            )
+        } else if (isFullscreen && onMinimize != null) {
+            MapOverlayControlButton(
+                icon = Icons.Rounded.FullscreenExit,
+                contentDescription = "Minimize radar map",
+                isLight = isLight,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onMinimize()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .testTag("hero_map_minimize_button")
+            )
+        }
+
+        // Bottom-left: • TRACKING pill + explicit Scale bar matching active DistanceUnit
+        val metersPerPixel = (156543.03392 * cos(Math.toRadians(centerLat))) / 2.0.pow(zoomFloat.toDouble())
+        val rawKm = (metersPerPixel * 120.0) / 1000.0
+        val scaleKm = when {
+            rawKm >= 1200 -> 1000
+            rawKm >= 600 -> 500
+            rawKm >= 300 -> 250
+            rawKm >= 150 -> 100
+            rawKm >= 70 -> 50
+            rawKm >= 30 -> 25
+            else -> 10
+        }
+        val pillBg = if (isLight) Color.White.copy(alpha = 0.90f) else Color(0xFF0E0E12).copy(alpha = 0.88f)
+        val pillBorder = if (isLight) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.20f)
+        val pillFg = if (isLight) Color(0xFF0B0B0D) else Color.White
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(percent = 50),
+                color = pillBg,
+                modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+            ) {
+                Text(
+                    text = when {
+                        totalLiveCount > 0 -> "• TRACKING"
+                        isRefreshing -> "• SCANNING"
+                        else -> "• OFFLINE MAP"
+                    },
+                    style = MaterialTheme.typography.labelSmall.tabular().copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.1.sp
+                    ),
+                    color = pillFg,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(percent = 50),
+                color = pillBg,
+                modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+            ) {
+                Text(
+                    text = "Scale: ${distanceUnit.formatDistance(scaleKm)}",
+                    style = MaterialTheme.typography.labelSmall.tabular().copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 9.5.sp
+                    ),
+                    color = pillFg.copy(alpha = 0.82f),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                )
+            }
+        }
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMonoAirportNode(
+    textMeasurer: TextMeasurer,
+    center: Offset,
+    code: String,
+    isLight: Boolean
+) {
+    val ringColor = if (isLight) Color(0xFF0B0B0D) else Color.White
+    val coreBg = if (isLight) Color.White else Color(0xFF0A0A0C)
+    drawCircle(color = coreBg.copy(alpha = 0.90f), radius = 10.dp.toPx(), center = center)
+    drawCircle(color = ringColor.copy(alpha = 0.72f), radius = 10.dp.toPx(), center = center, style = Stroke(width = 1.2.dp.toPx()))
+    drawCircle(color = ringColor, radius = 4.2.dp.toPx(), center = center)
+
+    val measured = textMeasurer.measure(
+        code,
+        style = TextStyle(
+            color = ringColor,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp
+        )
+    )
+    val lx = (center.x - measured.size.width / 2f).coerceIn(6f, (size.width - measured.size.width - 6f).coerceAtLeast(6f))
+    val ly = (center.y + 13.dp.toPx()).coerceIn(6f, (size.height - measured.size.height - 6f).coerceAtLeast(6f))
+    drawText(measured, topLeft = Offset(lx, ly))
 }
 
 @Composable
@@ -1103,7 +1285,7 @@ private fun SlippyFlightTerrainMap(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             MapOverlayControlButton(
-                icon = Icons.Outlined.CenterFocusStrong,
+                icon = Icons.Outlined.MyLocation,
                 contentDescription = "Fit full route",
                 onClick = {
                     centerLat = autoCenterLat
@@ -1129,26 +1311,31 @@ private fun SlippyFlightTerrainMap(
 private fun MapOverlayControlButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    onClick: () -> Unit
+    isLight: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val bg = if (isLight) Color.White.copy(alpha = 0.92f) else Color(0xFF141418).copy(alpha = 0.92f)
+    val borderColor = if (isLight) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.22f)
+    val fg = if (isLight) Color(0xFF0B0B0D) else Color.White
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF0B1220).copy(alpha = 0.84f),
-        modifier = Modifier
+        color = bg,
+        modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
-            .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+            .border(0.8.dp, borderColor, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(36.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp)
+                tint = fg,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

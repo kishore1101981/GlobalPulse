@@ -99,28 +99,12 @@ fun ThumbModeSwitcher(
                 .fillMaxWidth()
                 .clip(dockShape)
                 .background(
-                    Brush.verticalGradient(
-                        colors = if (isLight) {
-                            listOf(
-                                Color.White.copy(alpha = 0.78f),
-                                Color(0xFFE6EAF5).copy(alpha = 0.68f)
-                            )
-                        } else {
-                            listOf(
-                                Color(0xFF151923).copy(alpha = 0.90f),
-                                Color(0xFF0A0D14).copy(alpha = 0.94f)
-                            )
-                        }
-                    )
+                    if (isLight) Color.White.copy(alpha = 0.94f)
+                    else Color(0xFF0E0E10).copy(alpha = 0.96f)
                 )
                 .border(
                     width = 0.9.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (isLight) 0.90f else 0.30f),
-                            Color.White.copy(alpha = if (isLight) 0.30f else 0.08f)
-                        )
-                    ),
+                    color = if (isLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f),
                     shape = dockShape
                 )
         ) {
@@ -135,7 +119,7 @@ fun ThumbModeSwitcher(
                     val isSelected = spec.mode == activeMode
                     val itemShape = RoundedCornerShape(percent = 50)
                     val tabScale by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (isSelected) 1.06f else 0.95f,
+                        targetValue = if (isSelected) 1.05f else 0.96f,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMediumLow
@@ -143,7 +127,7 @@ fun ThumbModeSwitcher(
                         label = "tab_bounce_scale"
                     )
                     val iconOffsetY by androidx.compose.animation.core.animateDpAsState(
-                        targetValue = if (isSelected) (-2).dp else 0.dp,
+                        targetValue = if (isSelected) (-1.5).dp else 0.dp,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMediumLow
@@ -151,11 +135,11 @@ fun ThumbModeSwitcher(
                         label = "tab_icon_bounce_y"
                     )
 
-                    val activeFg = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                    val activeFg = if (isLight) Color.White else Color.Black
                     val inactiveFg = if (isLight) {
-                        Color(0xFF4C576D)
+                        Color(0xFF52525B)
                     } else {
-                        Color(0xFF8B96AB)
+                        Color(0xFFA1A1AA)
                     }
                     val contentColor by animateColorAsState(
                         targetValue = if (isSelected) activeFg else inactiveFg,
@@ -171,16 +155,10 @@ fun ThumbModeSwitcher(
                             .then(
                                 if (isSelected) {
                                     Modifier
-                                        .background(
-                                            color = MaterialTheme.colorScheme.primary.copy(
-                                                alpha = if (isLight) 0.14f else 0.22f
-                                            )
-                                        )
+                                        .background(color = MaterialTheme.colorScheme.primary)
                                         .border(
-                                            width = 0.9.dp,
-                                            color = MaterialTheme.colorScheme.primary.copy(
-                                                alpha = if (isLight) 0.36f else 0.52f
-                                            ),
+                                            width = 0.75.dp,
+                                            color = MaterialTheme.colorScheme.primary,
                                             shape = itemShape
                                         )
                                 } else Modifier
@@ -254,28 +232,12 @@ fun ThumbModeRail(
             .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
             .clip(railShape)
             .background(
-                Brush.verticalGradient(
-                    colors = if (isLight) {
-                        listOf(
-                            Color.White.copy(alpha = 0.80f),
-                            Color(0xFFE6EAF5).copy(alpha = 0.72f)
-                        )
-                    } else {
-                        listOf(
-                            Color(0xFF151923).copy(alpha = 0.92f),
-                            Color(0xFF0A0D14).copy(alpha = 0.96f)
-                        )
-                    }
-                )
+                if (isLight) Color.White.copy(alpha = 0.94f)
+                else Color(0xFF0E0E10).copy(alpha = 0.96f)
             )
             .border(
                 width = 0.9.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isLight) 0.90f else 0.30f),
-                        Color.White.copy(alpha = if (isLight) 0.30f else 0.08f)
-                    )
-                ),
+                color = if (isLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f),
                 shape = railShape
             ),
         contentAlignment = Alignment.Center
@@ -288,8 +250,8 @@ fun ThumbModeRail(
             ModeSpecs.forEach { spec ->
                 val isSelected = spec.mode == activeMode
                 val itemShape = RoundedCornerShape(18.dp)
-                val activeFg = if (isLight) MaterialTheme.colorScheme.primary else Color.White
-                val inactiveFg = if (isLight) Color(0xFF4C576D) else Color(0xFF8B96AB)
+                val activeFg = if (isLight) Color.White else Color.Black
+                val inactiveFg = if (isLight) Color(0xFF52525B) else Color(0xFFA1A1AA)
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) activeFg else inactiveFg,
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -303,16 +265,10 @@ fun ThumbModeRail(
                         .then(
                             if (isSelected) {
                                 Modifier
-                                    .background(
-                                        color = MaterialTheme.colorScheme.primary.copy(
-                                            alpha = if (isLight) 0.14f else 0.22f
-                                        )
-                                    )
+                                    .background(color = MaterialTheme.colorScheme.primary)
                                     .border(
-                                        width = 0.9.dp,
-                                        color = MaterialTheme.colorScheme.primary.copy(
-                                            alpha = if (isLight) 0.36f else 0.52f
-                                        ),
+                                        width = 0.75.dp,
+                                        color = MaterialTheme.colorScheme.primary,
                                         shape = itemShape
                                     )
                             } else Modifier

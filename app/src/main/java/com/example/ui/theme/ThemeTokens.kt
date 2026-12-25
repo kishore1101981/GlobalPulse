@@ -61,8 +61,8 @@ data class TravelThemeTokens(
 
 val LocalTravelThemeTokens = staticCompositionLocalOf {
     resolveThemeTokens(
-        theme = AppTheme.MINIMAL_VIBRANT,
-        isDark = false,
+        theme = AppTheme.MINIMALIST_MONO,
+        isDark = true,
         colorScheme = GeminiLightColorScheme
     )
 }
@@ -75,10 +75,10 @@ fun shapesForTheme(theme: AppTheme): Shapes = when (theme) {
         extraLarge = RoundedCornerShape(32.dp)
     )
     AppTheme.MINIMALIST_MONO -> Shapes(
-        small = RoundedCornerShape(4.dp),
-        medium = RoundedCornerShape(8.dp),
-        large = RoundedCornerShape(10.dp),
-        extraLarge = RoundedCornerShape(12.dp)
+        small = RoundedCornerShape(14.dp),
+        medium = RoundedCornerShape(22.dp),
+        large = RoundedCornerShape(24.dp),
+        extraLarge = RoundedCornerShape(28.dp)
     )
     AppTheme.AMOLED_NEON,
     AppTheme.RETRO_NEON_80S -> Shapes(
@@ -116,18 +116,17 @@ fun resolveThemeTokens(
     val cardRadius = when (theme) {
         AppTheme.PASTEL_DOVE -> 26.dp
         AppTheme.NEOMORPHIC_GLASS,
-        AppTheme.INTERACTIVE_3D -> 24.dp
+        AppTheme.INTERACTIVE_3D,
+        AppTheme.MINIMALIST_MONO -> 24.dp
         AppTheme.MINIMAL_VIBRANT,
         AppTheme.NATURE_SEASONAL,
         AppTheme.OEM_STOCK_HUB -> 20.dp
         AppTheme.EDITORIAL_IOS -> 18.dp
         AppTheme.AMOLED_NEON,
         AppTheme.RETRO_NEON_80S -> 16.dp
-        AppTheme.MINIMALIST_MONO -> 8.dp
     }
 
     val chipShape = when (theme) {
-        AppTheme.MINIMALIST_MONO -> RoundedCornerShape(6.dp)
         AppTheme.AMOLED_NEON,
         AppTheme.RETRO_NEON_80S -> RoundedCornerShape(10.dp)
         AppTheme.EDITORIAL_IOS -> RoundedCornerShape(12.dp)
@@ -138,7 +137,7 @@ fun resolveThemeTokens(
         AppTheme.AMOLED_NEON,
         AppTheme.RETRO_NEON_80S -> 1.2.dp
         AppTheme.NEOMORPHIC_GLASS,
-        AppTheme.INTERACTIVE_3D -> 1.dp
+        AppTheme.INTERACTIVE_3D,
         AppTheme.MINIMALIST_MONO -> 1.dp
         AppTheme.OEM_STOCK_HUB -> 0.5.dp
         else -> 0.75.dp
@@ -147,7 +146,7 @@ fun resolveThemeTokens(
     val borderColor = when (theme) {
         AppTheme.AMOLED_NEON -> colorScheme.primary.copy(alpha = if (isDark) 0.45f else 0.35f)
         AppTheme.RETRO_NEON_80S -> colorScheme.primary.copy(alpha = if (isDark) 0.50f else 0.35f)
-        AppTheme.MINIMALIST_MONO -> if (isDark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.22f)
+        AppTheme.MINIMALIST_MONO -> if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.11f)
         AppTheme.NEOMORPHIC_GLASS,
         AppTheme.INTERACTIVE_3D -> if (isDark) Color.White.copy(alpha = 0.24f) else colorScheme.primary.copy(alpha = 0.22f)
         AppTheme.PASTEL_DOVE -> colorScheme.primary.copy(alpha = 0.22f)
@@ -155,26 +154,35 @@ fun resolveThemeTokens(
     }
 
     val dividerColor = when (theme) {
-        AppTheme.MINIMALIST_MONO -> if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f)
+        AppTheme.MINIMALIST_MONO -> if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.10f)
         else -> colorScheme.outlineVariant.copy(alpha = 0.65f)
     }
 
-    val sunriseGradient = if (isDark) {
+    val isMono = theme == AppTheme.MINIMALIST_MONO
+    val sunriseGradient = if (isMono) {
+        if (isDark) listOf(Color(0xFF151517), Color(0xFF1F1F23)) else listOf(Color(0xFFFFFFFF), Color(0xFFECECF0))
+    } else if (isDark) {
         listOf(colorScheme.surface, Color(0xFF281F18).copy(alpha = 0.90f))
     } else {
         listOf(Color(0xFFFFF8EC), Color(0xFFFCE9CF))
     }
-    val daylightGradient = if (isDark) {
+    val daylightGradient = if (isMono) {
+        if (isDark) listOf(Color(0xFF141416), Color(0xFF242428)) else listOf(Color(0xFFFFFFFF), Color(0xFFE6E6EC))
+    } else if (isDark) {
         listOf(colorScheme.surface, Color(0xFF152538).copy(alpha = 0.90f))
     } else {
         listOf(Color(0xFFF2F8FF), Color(0xFFE0EEFD))
     }
-    val duskGradient = if (isDark) {
+    val duskGradient = if (isMono) {
+        if (isDark) listOf(Color(0xFF121214), Color(0xFF1D1D21)) else listOf(Color(0xFFFAFAFC), Color(0xFFE4E4EA))
+    } else if (isDark) {
         listOf(colorScheme.surface, Color(0xFF281B33).copy(alpha = 0.90f))
     } else {
         listOf(Color(0xFFFDF2F4), Color(0xFFF2E2EC))
     }
-    val nightGradient = if (isDark) {
+    val nightGradient = if (isMono) {
+        if (isDark) listOf(Color(0xFF0C0C0E), Color(0xFF18181B)) else listOf(Color(0xFFF4F4F7), Color(0xFFDCDCE4))
+    } else if (isDark) {
         listOf(colorScheme.surface, Color(0xFF0D1422).copy(alpha = 0.95f))
     } else {
         listOf(Color(0xFFEEF2F9), Color(0xFFDDE5F2))

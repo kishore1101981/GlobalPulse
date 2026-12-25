@@ -134,18 +134,18 @@ enum class AppTheme(
     ),
     MINIMALIST_MONO(
         id = "minimalist_mono",
-        displayName = "Minimalist Monochrome",
+        displayName = "Nothing Monochrome",
         shortTag = "MONO",
-        subtitle = "Thin lines & pure black/white, zero noise",
-        fontSummary = "IBM Plex Mono · Inter",
+        subtitle = "Black, white & grayscale dot-matrix precision",
+        fontSummary = "Space Grotesk · IBM Plex Mono",
         isLight = true,
         isDarkPreferred = false,
         isGlassEffect = false,
-        swatchPrimary = Color(0xFF111111),
-        swatchSecondary = Color(0xFF525252),
-        swatchBg = Color(0xFFFFFFFF),
-        logoLetterColor = Color(0xFF000000),
-        logoAccentColor = Color(0xFF000000),
+        swatchPrimary = Color(0xFFFFFFFF),
+        swatchSecondary = Color(0xFF71717A),
+        swatchBg = Color(0xFF000000),
+        logoLetterColor = Color(0xFFFFFFFF),
+        logoAccentColor = Color(0xFFFFFFFF),
         nebulaGlowA = Color(0xFF262626),
         nebulaGlowB = Color(0xFF737373),
         nebulaGlowC = Color(0xFFD4D4D4)
@@ -236,7 +236,7 @@ enum class AppTheme(
                 "glass_emerald_jade", "glass_alpine_moss" -> NATURE_SEASONAL
                 "glass_midnight_indigo", "glass_aurora_borealis", "glass_skyline_cyan" -> INTERACTIVE_3D
                 "material_you_native" -> OEM_STOCK_HUB
-                else -> MINIMAL_VIBRANT
+                else -> MINIMALIST_MONO
             }
         }
     }

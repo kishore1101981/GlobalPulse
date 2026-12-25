@@ -167,11 +167,11 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
         expressiveDisplaySize = 40f
     )
     AppTheme.MINIMALIST_MONO -> buildThemeTypography(
-        displayFamily = IbmPlexMonoFamily,
+        displayFamily = SpaceGroteskFamily,
         bodyFamily = InterFamily,
         monoFamily = IbmPlexMonoFamily,
-        displayWeight = FontWeight.Medium,
-        headlineWeight = FontWeight.Medium,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold,
         expressiveDisplaySize = 38f
     )
     AppTheme.PASTEL_DOVE -> buildThemeTypography(
@@ -199,4 +199,4 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
     )
 }
 
-val QuickPocketTypography = typographyForTheme(AppTheme.MINIMAL_VIBRANT)
+val QuickPocketTypography = typographyForTheme(AppTheme.MINIMALIST_MONO)

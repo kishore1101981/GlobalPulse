@@ -3,7 +3,6 @@ package com.example.ui.viewmodel
 import android.app.Application
 import android.net.Uri
 import androidx.camera.core.ImageProxy
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AppMode
@@ -29,7 +28,6 @@ import com.example.ui.screens.AppUpdateStage
 import com.example.ui.theme.AppThemeOption
 import com.example.ui.theme.AppearanceMode
 import com.example.update.AppUpdateNotifier
-import com.example.widget.QuickPocketWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -87,7 +85,7 @@ data class QuickPocketUiState(
     val isAddExpenseDialogVisible: Boolean = false,
     val isCreateGroupDialogVisible: Boolean = false,
     val isJoinGroupDialogVisible: Boolean = false,
-    val selectedTheme: AppThemeOption = AppThemeOption.MINIMAL_VIBRANT,
+    val selectedTheme: AppThemeOption = AppThemeOption.MINIMALIST_MONO,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
     val selectedLogoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     val isSecretThemeUnlocked: Boolean = false,
@@ -322,7 +320,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 val monthEndEnabled = values[3] as Boolean
                 _uiState.update {
                     it.copy(
-                        selectedTheme = AppThemeOption.fromId(themeId),
+                        selectedTheme = AppThemeOption.MINIMALIST_MONO,
                         appearanceMode = AppearanceMode.fromId(modeId),
                         isSecretThemeUnlocked = unlocked,
                         monthEndAutoEnabled = monthEndEnabled,
@@ -344,26 +342,19 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun pickRandomTheme() {
+        val randomTheme = AppThemeOption.entries.random()
+        selectTheme(randomTheme)
+    }
+
     fun selectAppearanceMode(mode: AppearanceMode) {
         viewModelScope.launch {
             repository.setAppearanceMode(mode.id)
         }
     }
 
-    fun pickRandomTheme(): AppThemeOption {
-        val current = _uiState.value.selectedTheme
-        val candidates = AppThemeOption.entries.filter { it != current }
-        val chosen = if (candidates.isNotEmpty()) candidates.random() else current
-        viewModelScope.launch {
-            repository.setAppTheme(chosen.id)
-        }
-        _events.tryEmit(UiEvent.HapticConfirm)
-        _events.tryEmit(UiEvent.Toast("Theme: ${chosen.displayName}"))
-        return chosen
-    }
-
     fun onBrandLogoTap() {
-        pickRandomTheme()
+        _events.tryEmit(UiEvent.HapticConfirm)
     }
 
     fun selectMode(mode: AppMode) {
@@ -1545,9 +1536,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun refreshWidgets() {
-        viewModelScope.launch {
-            runCatching { QuickPocketWidget().updateAll(getApplication()) }
-        }
+        // Home-screen Flight, Currency & World Time widgets sync via WidgetDataBridge.
     }
 
     override fun onCleared() {

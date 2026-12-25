@@ -112,7 +112,7 @@ class GroupInviteCodecTest {
             )
         )
         assertEquals(AppTheme.entries.size, AppTheme.entries.map { it.id }.toSet().size)
-        assertEquals(AppTheme.MINIMAL_VIBRANT, AppTheme.fromId("unknown_theme"))
+        assertEquals(AppTheme.MINIMALIST_MONO, AppTheme.fromId("unknown_theme"))
         assertEquals(AppTheme.AMOLED_NEON, AppTheme.fromId("red_eye_cockpit"))
         assertEquals("tnum", TextStyle.Default.tabular().fontFeatureSettings)
 

@@ -58,6 +58,7 @@ fun BrandHeaderBar(
     val haptic = LocalHapticFeedback.current
     val glassShape = RoundedCornerShape(percent = 50)
     val seasonalEvent = androidx.compose.runtime.remember { GlobalSeasonalCalendar.currentEvent() }
+    val isMono = themeOption == AppThemeOption.MINIMALIST_MONO
 
     Box(
         modifier = modifier
@@ -68,38 +69,30 @@ fun BrandHeaderBar(
             )
             .clip(glassShape)
             .background(
-                Brush.verticalGradient(
-                    colors = if (isLight) {
-                        listOf(
-                            Color.White.copy(alpha = 0.72f),
-                            Color.White.copy(alpha = 0.44f)
-                        )
-                    } else {
-                        listOf(
-                            Color(0xFF1A2232).copy(alpha = 0.68f),
-                            Color(0xFF0D1119).copy(alpha = 0.56f)
-                        )
-                    }
-                )
+                if (isMono) {
+                    if (isLight) Color.White.copy(alpha = 0.94f) else Color(0xFF101012).copy(alpha = 0.94f)
+                } else {
+                    if (isLight) Color.White.copy(alpha = 0.72f) else Color(0xFF141A26).copy(alpha = 0.72f)
+                }
             )
             .border(
-                width = 0.8.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isLight) 0.85f else 0.34f),
-                        Color.White.copy(alpha = if (isLight) 0.25f else 0.08f)
-                    )
-                ),
+                width = 0.9.dp,
+                color = if (isMono) {
+                    if (isLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)
+                } else {
+                    Color.White.copy(alpha = if (isLight) 0.65f else 0.24f)
+                },
                 shape = glassShape
             )
             .testTag("brand_header_bar")
     ) {
-        // Flowing seasonal ambient particles clipped inside the glass title header
-        SeasonalTitleParticleOverlay(
-            event = seasonalEvent,
-            isLight = isLight,
-            modifier = Modifier.matchParentSize()
-        )
+        if (!isMono) {
+            SeasonalTitleParticleOverlay(
+                event = seasonalEvent,
+                isLight = isLight,
+                modifier = Modifier.matchParentSize()
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -108,29 +101,45 @@ fun BrandHeaderBar(
                     start = 18.dp,
                     end = 8.dp,
                     top = if (compactLandscape) 4.dp else 8.dp,
-                    bottom = if (compactLandscape) 4.dp else 4.dp
+                    bottom = if (compactLandscape) 4.dp else 6.dp
                 ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                SeasonalBrandTitle(
-                    text = "WorldPulse",
-                    event = seasonalEvent,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.8).sp,
-                        fontSize = if (compactLandscape) 19.sp else 24.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    ornamentSize = if (compactLandscape) 14.dp else 18.dp,
-                    offsetX = (-5).dp,
-                    offsetY = if (compactLandscape) (-5).dp else (-7).dp,
-                    textTestTag = "brand_title_worldpulse"
-                )
+                if (isMono) {
+                    Text(
+                        text = "WorldPulse",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.8).sp,
+                            fontSize = if (compactLandscape) 19.sp else 23.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("brand_title_worldpulse")
+                    )
+                } else {
+                    SeasonalBrandTitle(
+                        text = "WorldPulse",
+                        event = seasonalEvent,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.8).sp,
+                            fontSize = if (compactLandscape) 19.sp else 24.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        ornamentSize = if (compactLandscape) 14.dp else 18.dp,
+                        offsetX = (-5).dp,
+                        offsetY = if (compactLandscape) (-5).dp else (-7).dp,
+                        textTestTag = "brand_title_worldpulse"
+                    )
+                }
                 if (!compactLandscape) {
                     Text(
-                        text = if (seasonalEvent.isFestival) {
+                        text = if (isMono) {
+                            "LIVE FLIGHT RADAR · GLOBAL HUB"
+                        } else if (seasonalEvent.isFestival) {
                             "${seasonalEvent.label} · Global Travel Hub"
                         } else {
                             "Global Travel Hub & Time Zones"
@@ -138,10 +147,11 @@ fun BrandHeaderBar(
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            fontSize = if (isMono) 10.sp else 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = if (isMono) 1.0.sp else 0.sp
                         ),
-                        color = if (seasonalEvent.isFestival) {
+                        color = if (!isMono && seasonalEvent.isFestival) {
                             seasonalEvent.accentColor.copy(alpha = if (isLight) 0.90f else 0.95f)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -157,10 +167,10 @@ fun BrandHeaderBar(
             ) {
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.14f else 0.16f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.08f else 0.12f),
                     modifier = Modifier.border(
                         width = 0.75.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (isMono) 0.24f else 0.35f),
                         shape = RoundedCornerShape(percent = 50)
                     )
                 ) {

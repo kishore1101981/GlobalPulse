@@ -642,9 +642,9 @@ private fun BoardFlightRow(
                         append(if (isArrival) " · from $counterpartCity" else " · to $counterpartCity")
                     }
                 },
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 14.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

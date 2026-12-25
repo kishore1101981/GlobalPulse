@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.TravelBookingDirectory
 import com.example.data.remote.AirportMeta
+import com.example.data.remote.DistanceUnit
 import com.example.data.remote.LiveAircraftFlight
 import com.example.ui.components.livingFluidGlass
 import com.example.ui.theme.LocalTravelThemeTokens
@@ -69,14 +70,19 @@ fun FullFlightDetailsModal(
     nowMillis: Long,
     isLight: Boolean,
     flowPhase: Float,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val tokens = LocalTravelThemeTokens.current
     val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val statusColor = flight.status.color()
-    val times = remember(flight.hex, flight.route, nowMillis) {
-        flight.computeScheduleTimes(nowMillis = nowMillis, fallbackAirport = nearestAirport)
+    val times = remember(flight.hex, flight.route, nowMillis, distanceUnit) {
+        flight.computeScheduleTimes(
+            nowMillis = nowMillis,
+            fallbackAirport = nearestAirport,
+            distanceUnit = distanceUnit
+        )
     }
 
     val destCity = flight.route?.destinationCity ?: nearestAirport.city
@@ -324,9 +330,12 @@ fun FullFlightDetailsModal(
                 AircraftDetailRow("Aircraft Model", flight.aircraftType)
                 AircraftDetailRow("Tail Number", flight.registration)
                 AircraftDetailRow("Airline Operator", flight.airline)
-                AircraftDetailRow("Ground Speed", flight.groundSpeedKmh?.let { "$it km/h (${(it * 0.621371).roundToInt()} mph)" } ?: "—")
-                AircraftDetailRow("Altitude", flight.altitudeFeet?.let { if (it <= 0) "On Ground" else "$it ft" } ?: "—")
-                AircraftDetailRow("Distance to ${nearestAirport.iata}", "${flight.distanceKm} km")
+                AircraftDetailRow("Travel Duration", "${times.totalDurationLabel} (Est.) · Elapsed ${times.elapsedDurationLabel}")
+                AircraftDetailRow("Estimated Arrival", times.estimatedArrivalCompact)
+                AircraftDetailRow("Ground Speed", flight.groundSpeedKmh?.let { "${distanceUnit.formatSpeed(it)} (${if (distanceUnit == DistanceUnit.KM) "${(it * 0.621371).roundToInt()} mph" else "$it km/h"})" } ?: "Unavailable")
+                AircraftDetailRow("Altitude", flight.altitudeFeet?.let { if (it <= 0) "On Ground" else "${String.format(java.util.Locale.US, "%,d", it)} ft" } ?: "Unavailable")
+                AircraftDetailRow("Direct Distance", times.directDistanceLabel)
+                AircraftDetailRow("Distance to ${nearestAirport.iata}", distanceUnit.formatDistance(flight.distanceKm))
             }
 
             // Cab, Metro, Train & Hotel Services Based on Arrival
