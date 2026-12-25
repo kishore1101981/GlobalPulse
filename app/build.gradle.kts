@@ -22,6 +22,9 @@ android {
     androidResources {
       localeFilters += listOf("en", "ta", "hi", "th")
     }
+    ndk {
+      abiFilters += listOf("arm64-v8a", "x86_64")
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
