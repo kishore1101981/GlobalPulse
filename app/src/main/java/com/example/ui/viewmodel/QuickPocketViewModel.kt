@@ -87,7 +87,7 @@ data class QuickPocketUiState(
     val isAddExpenseDialogVisible: Boolean = false,
     val isCreateGroupDialogVisible: Boolean = false,
     val isJoinGroupDialogVisible: Boolean = false,
-    val selectedTheme: AppThemeOption = AppThemeOption.GEMINI_TONAL,
+    val selectedTheme: AppThemeOption = AppThemeOption.MINIMAL_VIBRANT,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
     val selectedLogoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     val isSecretThemeUnlocked: Boolean = false,
@@ -293,6 +293,16 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                         rateSnapshot = rates
                     )
                 }
+                val foreignPerUsd = rates.ratesFromUsd[values[1].uppercase()] ?: 1.0
+                val homePerUsd = rates.ratesFromUsd[values[0].uppercase()] ?: 1.0
+                val unitRate = if (foreignPerUsd > 0.0) homePerUsd / foreignPerUsd else 1.0
+                com.example.widget.WidgetDataBridge.saveCurrencyRate(
+                    context = getApplication(),
+                    foreignCode = values[1],
+                    homeCode = values[0],
+                    unitRate = unitRate,
+                    sourceLabel = rates.sourceLabel
+                )
                 checkTranslationModelReady(srcLang)
             }
         }

@@ -96,23 +96,6 @@ fun Modifier.livingFluidGlass(
     this
         .clip(shape)
         .background(Brush.verticalGradient(listOf(baseTop, baseBottom)))
-        .drawWithContent {
-            drawContent()
-            // Liquid specular sheen flowing smoothly across the translucent glass
-            val diagX = size.width * (shimmerPhase * 1.6f - 0.3f)
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = if (isLight) 0.22f else 0.085f),
-                        accent.copy(alpha = if (isLight) 0.08f else 0.06f),
-                        Color.Transparent
-                    ),
-                    start = Offset(diagX - size.width * 0.4f, 0f),
-                    end = Offset(diagX + size.width * 0.4f, size.height)
-                )
-            )
-        }
         .border(width = borderWidth, brush = borderBrush, shape = shape)
 }
 

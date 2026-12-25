@@ -14,11 +14,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -75,7 +79,6 @@ import com.example.ui.theme.QuickPocketTheme
 import com.example.ui.theme.ThemeLauncherIconManager
 import com.example.ui.viewmodel.QuickPocketViewModel
 import com.example.ui.viewmodel.UiEvent
-import com.example.util.AppSoundManager
 
 class MainActivity : ComponentActivity() {
 
@@ -85,9 +88,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         viewModel.handleDeepLink(intent?.data)
-        if (savedInstanceState == null) {
-            AppSoundManager.playOpenSound(this)
-        }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,7 +121,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) {
-            AppSoundManager.stopOpenSound()
             ThemeLauncherIconManager.applyIfNeeded(
                 context = this,
                 themeOption = viewModel.uiState.value.selectedTheme
@@ -225,13 +224,35 @@ private fun QuickPocketApp(
                 AnimatedContent(
                     targetState = state.activeMode,
                     transitionSpec = {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                        val movingRight = targetState.ordinal >= initialState.ordinal
+                        val enterSlide = slideInHorizontally(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) { width -> if (movingRight) (width * 0.24f).toInt() else -(width * 0.24f).toInt() }
+                        val exitSlide = slideOutHorizontally(
+                            animationSpec = tween(durationMillis = 150)
+                        ) { width -> if (movingRight) -(width * 0.16f).toInt() else (width * 0.16f).toInt() }
+                        val enterScale = scaleIn(
+                            initialScale = 0.94f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        )
+                        val exitScale = scaleOut(
+                            targetScale = 0.97f,
+                            animationSpec = tween(durationMillis = 130)
+                        )
+                        (enterSlide + enterScale + fadeIn(tween(170))) togetherWith
+                            (exitSlide + exitScale + fadeOut(tween(120)))
                     },
                     modifier = Modifier
                         .weight(1f)
                         .widthIn(max = 600.dp)
                         .fillMaxWidth(),
-                    label = "mode_canvas_morph"
+                    label = "mode_canvas_bouncy_morph"
                 ) { mode ->
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen(

@@ -33,32 +33,21 @@ fun AppTheme.tabularNumericStyle(
     letterSpacingSp: Float = 0f
 ): TextStyle {
     val family = when (this) {
-        AppTheme.RED_EYE_COCKPIT,
-        AppTheme.GLASS_OCEAN_ABYSS,
-        AppTheme.GLASS_AURORA_BOREALIS,
-        AppTheme.GLASS_MIDNIGHT_INDIGO,
-        AppTheme.GLASS_OBSIDIAN_SMOKE,
-        AppTheme.GLASS_SKYLINE_CYAN -> JetBrainsMonoFamily
+        AppTheme.AMOLED_NEON,
+        AppTheme.INTERACTIVE_3D -> JetBrainsMonoFamily
 
-        AppTheme.DEPARTURE_BOARD,
-        AppTheme.GLASS_EMERALD_JADE,
-        AppTheme.GLASS_ALPINE_MOSS -> IbmPlexMonoFamily
+        AppTheme.RETRO_NEON_80S,
+        AppTheme.MINIMALIST_MONO -> IbmPlexMonoFamily
 
-        AppTheme.AERO_MINIMALIST,
-        AppTheme.GLASS_CRYSTAL_MIST -> PlusJakartaSansFamily
+        AppTheme.MINIMAL_VIBRANT,
+        AppTheme.NATURE_SEASONAL -> PlusJakartaSansFamily
 
-        AppTheme.FIRST_CLASS_LOUNGE,
-        AppTheme.GLASS_CHAMPAGNE_SILK -> InterFamily
+        AppTheme.NEOMORPHIC_GLASS,
+        AppTheme.EDITORIAL_IOS -> InterFamily
 
-        AppTheme.PASSPORT_POSTCARD,
-        AppTheme.GLASS_ROSE_QUARTZ,
-        AppTheme.GLASS_AMBER_SUNSET,
-        AppTheme.GLASS_LAVENDER_HAZE,
-        AppTheme.GLASS_CORAL_REEF -> PoppinsFamily
+        AppTheme.PASTEL_DOVE -> PoppinsFamily
 
-        AppTheme.GEMINI_TONAL,
-        AppTheme.MATERIAL_YOU_NATIVE,
-        AppTheme.GLASS_ARCTIC_GLACIER -> RobotoFlexFamily
+        AppTheme.OEM_STOCK_HUB -> RobotoFlexFamily
     }
     return TextStyle(
         fontFamily = family,
@@ -153,92 +142,61 @@ private fun buildThemeTypography(
 )
 
 fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
-    AppTheme.GEMINI_TONAL -> buildThemeTypography(
-        displayFamily = RobotoFlexFamily,
-        bodyFamily = RobotoFlexFamily,
-        monoFamily = RobotoFlexFamily,
-        displayWeight = FontWeight.Medium,
-        headlineWeight = FontWeight.Medium,
-        expressiveDisplaySize = 40f
-    )
-    AppTheme.RED_EYE_COCKPIT,
-    AppTheme.GLASS_OCEAN_ABYSS,
-    AppTheme.GLASS_MIDNIGHT_INDIGO,
-    AppTheme.GLASS_OBSIDIAN_SMOKE -> buildThemeTypography(
-        displayFamily = SpaceGroteskFamily,
-        bodyFamily = SpaceGroteskFamily,
-        monoFamily = JetBrainsMonoFamily,
-        displayWeight = FontWeight.Bold,
-        headlineWeight = FontWeight.SemiBold
-    )
-    AppTheme.DEPARTURE_BOARD -> buildThemeTypography(
-        displayFamily = IbmPlexMonoFamily,
-        bodyFamily = InterFamily,
-        monoFamily = IbmPlexMonoFamily,
-        displayWeight = FontWeight.Bold,
-        headlineWeight = FontWeight.SemiBold,
-        expressiveDisplaySize = 38f
-    )
-    AppTheme.AERO_MINIMALIST,
-    AppTheme.GLASS_CRYSTAL_MIST -> buildThemeTypography(
+    AppTheme.MINIMAL_VIBRANT,
+    AppTheme.NATURE_SEASONAL -> buildThemeTypography(
         displayFamily = PlusJakartaSansFamily,
         bodyFamily = PlusJakartaSansFamily,
         monoFamily = PlusJakartaSansFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.GLASS_AURORA_BOREALIS,
-    AppTheme.GLASS_SKYLINE_CYAN -> buildThemeTypography(
-        displayFamily = PlusJakartaSansFamily,
-        bodyFamily = PlusJakartaSansFamily,
+    AppTheme.AMOLED_NEON,
+    AppTheme.INTERACTIVE_3D -> buildThemeTypography(
+        displayFamily = SpaceGroteskFamily,
+        bodyFamily = SpaceGroteskFamily,
         monoFamily = JetBrainsMonoFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.GLASS_EMERALD_JADE -> buildThemeTypography(
-        displayFamily = PlusJakartaSansFamily,
+    AppTheme.RETRO_NEON_80S -> buildThemeTypography(
+        displayFamily = SpaceGroteskFamily,
         bodyFamily = InterFamily,
         monoFamily = IbmPlexMonoFamily,
         displayWeight = FontWeight.Bold,
-        headlineWeight = FontWeight.SemiBold
+        headlineWeight = FontWeight.Bold,
+        expressiveDisplaySize = 40f
     )
-    AppTheme.GLASS_ALPINE_MOSS -> buildThemeTypography(
-        displayFamily = InterFamily,
+    AppTheme.MINIMALIST_MONO -> buildThemeTypography(
+        displayFamily = IbmPlexMonoFamily,
         bodyFamily = InterFamily,
         monoFamily = IbmPlexMonoFamily,
-        displayWeight = FontWeight.Bold,
-        headlineWeight = FontWeight.SemiBold
-    )
-    AppTheme.FIRST_CLASS_LOUNGE,
-    AppTheme.GLASS_CHAMPAGNE_SILK -> buildThemeTypography(
-        displayFamily = PlayfairDisplayFamily,
-        bodyFamily = InterFamily,
-        monoFamily = InterFamily,
-        displayWeight = FontWeight.SemiBold,
+        displayWeight = FontWeight.Medium,
         headlineWeight = FontWeight.Medium,
-        expressiveDisplaySize = 44f
+        expressiveDisplaySize = 38f
     )
-    AppTheme.PASSPORT_POSTCARD,
-    AppTheme.GLASS_ROSE_QUARTZ,
-    AppTheme.GLASS_AMBER_SUNSET,
-    AppTheme.GLASS_LAVENDER_HAZE,
-    AppTheme.GLASS_CORAL_REEF -> buildThemeTypography(
+    AppTheme.PASTEL_DOVE -> buildThemeTypography(
         displayFamily = PoppinsFamily,
         bodyFamily = InterFamily,
         monoFamily = PoppinsFamily,
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.MATERIAL_YOU_NATIVE,
-    AppTheme.GLASS_ARCTIC_GLACIER -> buildThemeTypography(
+    AppTheme.NEOMORPHIC_GLASS,
+    AppTheme.EDITORIAL_IOS -> buildThemeTypography(
+        displayFamily = InterFamily,
+        bodyFamily = InterFamily,
+        monoFamily = InterFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.OEM_STOCK_HUB -> buildThemeTypography(
         displayFamily = RobotoFlexFamily,
         bodyFamily = RobotoFlexFamily,
         monoFamily = RobotoFlexFamily,
-        displayWeight = FontWeight.Bold,
-        headlineWeight = FontWeight.SemiBold,
-        expressiveDisplaySize = 44f
+        displayWeight = FontWeight.Medium,
+        headlineWeight = FontWeight.Medium,
+        expressiveDisplaySize = 42f
     )
 }
 
-// Legacy alias kept for tests or references
-val QuickPocketTypography = typographyForTheme(AppTheme.GEMINI_TONAL)
+val QuickPocketTypography = typographyForTheme(AppTheme.MINIMAL_VIBRANT)

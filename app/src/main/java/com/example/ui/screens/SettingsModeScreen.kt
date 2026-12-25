@@ -18,9 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Email
@@ -72,11 +71,14 @@ import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearanceMode
-import com.example.util.AppSoundManager
 import com.example.ui.theme.LocalTravelThemeTokens
 import com.example.ui.theme.ThemePickerPreviewSection
 import com.example.update.AppApkSharer
 import com.example.update.FlightLiveAlertNotifier
+import com.example.widget.CurrencyWidgetProvider
+import com.example.widget.FlightWidgetProvider
+import com.example.widget.WorldPulseWidgetHelper
+import com.example.widget.WorldTimeWidgetProvider
 import kotlinx.coroutines.launch
 
 /**
@@ -224,84 +226,6 @@ fun SettingsModeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-
-                // Opening Sound Effect On/Off Toggle
-                var openSoundEnabled by remember {
-                    mutableStateOf(AppSoundManager.isOpenSoundEnabled(context))
-                }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.78f else 0.56f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(16.dp))
-                        .border(
-                            width = 0.75.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .clickable {
-                            val next = !openSoundEnabled
-                            openSoundEnabled = next
-                            AppSoundManager.setOpenSoundEnabled(context, next)
-                            if (next) AppSoundManager.playOpenSound(context)
-                        }
-                        .testTag("settings_sound_toggle_row")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (openSoundEnabled) {
-                                    Icons.AutoMirrored.Outlined.VolumeUp
-                                } else {
-                                    Icons.AutoMirrored.Outlined.VolumeOff
-                                },
-                                contentDescription = if (openSoundEnabled) "Opening sound on" else "Opening sound off",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "Opening Sound Effect",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (openSoundEnabled) {
-                                        "On · 2s jet sound when opening app (off on exit)"
-                                    } else {
-                                        "Off · Silent launch"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = openSoundEnabled,
-                            onCheckedChange = { next ->
-                                openSoundEnabled = next
-                                AppSoundManager.setOpenSoundEnabled(context, next)
-                                if (next) AppSoundManager.playOpenSound(context)
-                            },
-                            modifier = Modifier.testTag("settings_sound_switch")
-                        )
-                    }
                 }
 
                 // Automatic Updates Toggle
@@ -633,7 +557,7 @@ fun SettingsModeScreen(
                 FeatureGuideRow(
                     icon = Icons.Outlined.CurrencyExchange,
                     title = "Currency & All-in-One Converter Hub",
-                    description = "Live FX across 13 currencies plus Length, Area, Volume, Weight, Temperature, Speed, Pressure, Power, and Binary/Octal/Decimal/Hex converters."
+                    description = "Live FX across ${com.example.data.model.CurrencyMeta.supported.size} currencies plus Length, Area, Volume, Weight, Temperature, Speed, Pressure, Power, and Binary/Octal/Decimal/Hex converters."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
@@ -644,8 +568,8 @@ fun SettingsModeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Palette,
-                    title = "${AppTheme.entries.size} Travel & Glass Themes",
-                    description = "Switch seamlessly between 7 signature travel themes and 14 readable frosted Liquid Glass themes paired with crisp fonts."
+                    title = "${AppTheme.entries.size} Curated Themes",
+                    description = "Switch across 10 clean themes including Minimal Vibrant, AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth, and OEM Stock."
                 )
 
                 Text(
@@ -924,6 +848,130 @@ fun SettingsModeScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Open AI Studio Rate Limits")
+                }
+            }
+        }
+
+        // 8. Home Screen Widgets & OEM Theme Hub
+        item(key = "settings_home_widgets") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .livingFluidGlass(
+                        shape = RoundedCornerShape(26.dp),
+                        isLight = isLight,
+                        accent = MaterialTheme.colorScheme.primary,
+                        interiorAlpha = if (isLight) 0.56f else 0.36f,
+                        shimmerPhase = flowPhase
+                    )
+                    .padding(16.dp)
+                    .testTag("settings_home_widgets_card"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Widgets,
+                        contentDescription = "Home screen widgets",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = "Home Screen Widgets",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Pin Flight, Currency, or World Time directly",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, FlightWidgetProvider::class.java)
+                            Toast.makeText(
+                                context,
+                                if (ok) "Confirm on your home screen to add Flights widget"
+                                else "Long-press home screen → Widgets → WorldPulse Flights",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("pin_widget_flight_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Outlined.Flight, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Flight", fontSize = 12.sp, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, CurrencyWidgetProvider::class.java)
+                            Toast.makeText(
+                                context,
+                                if (ok) "Confirm on your home screen to add Currency widget"
+                                else "Long-press home screen → Widgets → WorldPulse Currency",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("pin_widget_currency_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Outlined.CurrencyExchange, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Currency", fontSize = 12.sp, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, WorldTimeWidgetProvider::class.java)
+                            Toast.makeText(
+                                context,
+                                if (ok) "Confirm on your home screen to add Time widget"
+                                else "Long-press home screen → Widgets → WorldPulse World Time",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("pin_widget_time_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Time", fontSize = 12.sp, maxLines = 1)
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        val msg = WorldPulseWidgetHelper.openOemThemeHub(context)
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("open_oem_theme_hub_button")
+                ) {
+                    Icon(Icons.Outlined.Palette, contentDescription = "Open OEM theme hub", modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Open Phone Theme Hub (Samsung / Xiaomi / ColorOS / Vivo)")
                 }
             }
         }

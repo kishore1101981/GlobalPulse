@@ -136,7 +136,7 @@ enum class FlightTab(val label: String) {
 @Composable
 fun FlightModeScreen(
     modifier: Modifier = Modifier,
-    activeTheme: AppTheme = AppTheme.GEMINI_TONAL
+    activeTheme: AppTheme = AppTheme.MINIMAL_VIBRANT
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -569,6 +569,35 @@ fun FlightModeScreen(
                         scope.launch { listState.animateScrollToItem(4) }
                     }
                 }
+            )
+        }
+
+        // 0.1 Google Flights-style Route Search (Source & Destination combo boxes + Class fares)
+        item(key = "google_flights_search") {
+            com.example.ui.components.GoogleFlightsSearchPanel(
+                nearestAirport = nearestAirport,
+                liveFlights = liveFlights,
+                detectedCountryName = nearestAirport.country,
+                hasLocationPermission = hasLocationPermission,
+                onRequestLocation = {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                },
+                onSelectLiveFlight = { selected ->
+                    featuredCallsign = selected.callsign
+                    if (isLiveAlertPinned) {
+                        postAlertForFlight(selected)
+                    }
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                    }
+                },
+                isLight = isLight,
+                flowPhase = flowPhase
             )
         }
 

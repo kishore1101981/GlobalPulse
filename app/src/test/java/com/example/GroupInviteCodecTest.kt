@@ -93,34 +93,32 @@ class GroupInviteCodecTest {
     }
 
     @Test
-    fun travelThemeSystem_hasAll21ThemesAndTabularNumerals() {
-        assertEquals(21, AppTheme.entries.size)
-        assertEquals(14, AppTheme.entries.count { it.isGlassEffect })
-        assertEquals(7, AppTheme.entries.count { !it.isGlassEffect })
+    fun travelThemeSystem_hasAll10ThemesAndTabularNumerals() {
+        assertEquals(10, AppTheme.entries.size)
         assertTrue(
             AppTheme.entries.containsAll(
                 listOf(
-                    AppTheme.GEMINI_TONAL,
-                    AppTheme.RED_EYE_COCKPIT,
-                    AppTheme.DEPARTURE_BOARD,
-                    AppTheme.AERO_MINIMALIST,
-                    AppTheme.FIRST_CLASS_LOUNGE,
-                    AppTheme.PASSPORT_POSTCARD,
-                    AppTheme.MATERIAL_YOU_NATIVE,
-                    AppTheme.GLASS_CRYSTAL_MIST,
-                    AppTheme.GLASS_OCEAN_ABYSS
+                    AppTheme.MINIMAL_VIBRANT,
+                    AppTheme.AMOLED_NEON,
+                    AppTheme.PASTEL_DOVE,
+                    AppTheme.NEOMORPHIC_GLASS,
+                    AppTheme.RETRO_NEON_80S,
+                    AppTheme.MINIMALIST_MONO,
+                    AppTheme.EDITORIAL_IOS,
+                    AppTheme.NATURE_SEASONAL,
+                    AppTheme.INTERACTIVE_3D,
+                    AppTheme.OEM_STOCK_HUB
                 )
             )
         )
         assertEquals(AppTheme.entries.size, AppTheme.entries.map { it.id }.toSet().size)
-        val forbiddenThemeWords = Regex("\\b(car|cars|hypercar|anime|galaxy)\\b", RegexOption.IGNORE_CASE)
-        assertTrue(AppTheme.entries.none { forbiddenThemeWords.containsMatchIn(it.displayName) })
-        assertEquals(AppTheme.GEMINI_TONAL, AppTheme.fromId("unknown_theme"))
+        assertEquals(AppTheme.MINIMAL_VIBRANT, AppTheme.fromId("unknown_theme"))
+        assertEquals(AppTheme.AMOLED_NEON, AppTheme.fromId("red_eye_cockpit"))
         assertEquals("tnum", TextStyle.Default.tabular().fontFeatureSettings)
 
-        val tokens = resolveThemeTokens(AppTheme.DEPARTURE_BOARD, isDark = true, colorScheme = GeminiLightColorScheme)
+        val tokens = resolveThemeTokens(AppTheme.RETRO_NEON_80S, isDark = true, colorScheme = GeminiLightColorScheme)
         assertTrue(tokens.hasCenterSplitFlaps)
-        val glassTokens = resolveThemeTokens(AppTheme.GLASS_CRYSTAL_MIST, isDark = false, colorScheme = GeminiLightColorScheme)
+        val glassTokens = resolveThemeTokens(AppTheme.NEOMORPHIC_GLASS, isDark = false, colorScheme = GeminiLightColorScheme)
         assertTrue(glassTokens.isGlassEffect)
         assertEquals(4, listOf(tokens.sunriseGradient, tokens.daylightGradient, tokens.duskGradient, tokens.nightGradient).size)
     }

@@ -49,7 +49,7 @@ private fun animatedColorScheme(target: ColorScheme): ColorScheme = target.copy(
  */
 @Composable
 fun TravelAppTheme(
-    theme: AppTheme = AppTheme.GEMINI_TONAL,
+    theme: AppTheme = AppTheme.MINIMAL_VIBRANT,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
@@ -90,14 +90,14 @@ fun TravelAppTheme(
  */
 @Composable
 fun QuickPocketTheme(
-    themeOption: AppTheme = AppTheme.GEMINI_TONAL,
+    themeOption: AppTheme = AppTheme.MINIMAL_VIBRANT,
     useLightMode: Boolean = themeOption.isLight,
     content: @Composable () -> Unit
 ) {
     TravelAppTheme(
         theme = themeOption,
         darkTheme = !useLightMode,
-        dynamicColor = themeOption == AppTheme.MATERIAL_YOU_NATIVE,
+        dynamicColor = themeOption == AppTheme.OEM_STOCK_HUB,
         content = content
     )
 }

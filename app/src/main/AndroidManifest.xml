@@ -63,6 +63,14 @@
         <package android:name="com.glovo" />
         <package android:name="com.global.foodpanda.android" />
         <package android:name="com.sankuai.meituan" />
+
+        <!-- OEM Stock Theme Hubs -->
+        <package android:name="com.samsung.android.themestore" />
+        <package android:name="com.android.thememanager" />
+        <package android:name="com.heytap.themestore" />
+        <package android:name="com.nearme.themespace" />
+        <package android:name="com.bbk.theme" />
+        <package android:name="com.huawei.android.thememanager" />
     </queries>
 
     <application
@@ -356,6 +364,43 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quickpocket_widget_info" />
+        </receiver>
+
+        <!-- Dedicated WorldPulse Home-Screen Widgets: Flight, Currency, World Time -->
+        <receiver
+            android:name=".widget.FlightWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_flight_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_flight_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CurrencyWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_currency_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_currency_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WorldTimeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_time_info" />
         </receiver>
 
         <!-- FileProvider for sharing generated PDF & Excel reports -->

@@ -150,7 +150,7 @@ fun ThemePickerPreviewSection(
                 }
                 Column {
                     Text(
-                        text = "Travel & Glass Themes (${AppTheme.entries.size})",
+                        text = "App Themes (${AppTheme.entries.size})",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -201,7 +201,7 @@ fun ThemePickerPreviewSection(
         TravelAppTheme(
             theme = selectedTheme,
             darkTheme = previewDark,
-            dynamicColor = selectedTheme == AppTheme.MATERIAL_YOU_NATIVE
+            dynamicColor = selectedTheme == AppTheme.OEM_STOCK_HUB
         ) {
             LiveThemeMiniatureStage(theme = selectedTheme)
         }
@@ -256,7 +256,7 @@ fun ThemePickerPreviewSection(
         }
         val filterOptions = listOf(
             "all" to "All (${AppTheme.entries.size})",
-            "glass" to "Glass ($glassCount)",
+            "glass" to "Depth ($glassCount)",
             "classic" to "Classic ($classicCount)"
         )
 

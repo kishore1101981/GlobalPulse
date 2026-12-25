@@ -317,21 +317,31 @@ fun ConvertModeScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 22.dp),
+                                    .padding(horizontal = 18.dp, vertical = 18.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(percent = 50),
-                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
-                                    onClick = { pickingForeign = true },
-                                    modifier = Modifier.testTag("convert_foreign_picker")
-                                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(percent = 50),
+                                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                                        onClick = { pickingForeign = true },
+                                        modifier = Modifier.testTag("convert_foreign_picker")
+                                    ) {
+                                        Text(
+                                            text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                        )
+                                    }
                                     Text(
-                                        text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                        text = foreignMeta.name + if (foreignMeta.country.isNotBlank()) " · ${foreignMeta.country}" else "",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(start = 4.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -354,21 +364,31 @@ fun ConvertModeScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 22.dp),
+                                    .padding(horizontal = 18.dp, vertical = 18.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(percent = 50),
-                                    color = tokens.currencyAccent.copy(alpha = 0.22f),
-                                    onClick = { pickingHome = true },
-                                    modifier = Modifier.testTag("convert_home_picker")
-                                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(percent = 50),
+                                        color = tokens.currencyAccent.copy(alpha = 0.22f),
+                                        onClick = { pickingHome = true },
+                                        modifier = Modifier.testTag("convert_home_picker")
+                                    ) {
+                                        Text(
+                                            text = "${homeMeta.flag} ${homeMeta.code} ▾",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = tokens.currencyAccent,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                        )
+                                    }
                                     Text(
-                                        text = "${homeMeta.flag} ${homeMeta.code} ▾",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = tokens.currencyAccent,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                        text = homeMeta.name + if (homeMeta.country.isNotBlank()) " · ${homeMeta.country}" else "",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(start = 4.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -405,8 +425,14 @@ fun ConvertModeScreen(
                     }
                 }
 
+                val inverseRate = if (unitRate > 0.0) 1.0 / unitRate else 0.0
                 Text(
-                    text = String.format(Locale.US, "1 %s = %.4f %s", foreignCurrency, unitRate, homeCurrency),
+                    text = String.format(
+                        Locale.US,
+                        "1 %s = %.4f %s  ·  1 %s = %.4f %s",
+                        foreignCurrency, unitRate, homeCurrency,
+                        homeCurrency, inverseRate, foreignCurrency
+                    ),
                     style = MaterialTheme.typography.labelMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -489,6 +515,18 @@ fun ConvertModeScreen(
                         }
                     }
                 }
+
+                // Detailed FX breakdown, markup estimator, quick table, multi-currency compare & banknote facts
+                val parsedInput = remember(inputText) { inputText.toDoubleOrNull() ?: 0.0 }
+                com.example.ui.components.CurrencyDetailsPanel(
+                    foreignMeta = foreignMeta,
+                    homeMeta = homeMeta,
+                    inputAmount = parsedInput,
+                    convertedHomeAmount = convertedHomeAmount,
+                    unitRate = unitRate,
+                    rateSnapshot = rateSnapshot,
+                    onSelectHomeCurrency = onSelectHomeCurrency
+                )
             }
         }
     }

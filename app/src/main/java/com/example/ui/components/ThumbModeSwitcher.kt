@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -133,6 +134,22 @@ fun ThumbModeSwitcher(
                 ModeSpecs.forEach { spec ->
                     val isSelected = spec.mode == activeMode
                     val itemShape = RoundedCornerShape(percent = 50)
+                    val tabScale by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (isSelected) 1.06f else 0.95f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "tab_bounce_scale"
+                    )
+                    val iconOffsetY by androidx.compose.animation.core.animateDpAsState(
+                        targetValue = if (isSelected) (-2).dp else 0.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "tab_icon_bounce_y"
+                    )
 
                     val activeFg = if (isLight) MaterialTheme.colorScheme.primary else Color.White
                     val inactiveFg = if (isLight) {
@@ -155,28 +172,14 @@ fun ThumbModeSwitcher(
                                 if (isSelected) {
                                     Modifier
                                         .background(
-                                            Brush.radialGradient(
-                                                colors = if (isLight) {
-                                                    listOf(
-                                                        Color.White.copy(alpha = 0.95f),
-                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                                    )
-                                                } else {
-                                                    listOf(
-                                                        Color.White.copy(alpha = 0.24f),
-                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                                        Color(0xFF1F2736).copy(alpha = 0.72f)
-                                                    )
-                                                }
+                                            color = MaterialTheme.colorScheme.primary.copy(
+                                                alpha = if (isLight) 0.14f else 0.22f
                                             )
                                         )
                                         .border(
-                                            width = 0.85.dp,
-                                            brush = Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.White.copy(alpha = if (isLight) 0.95f else 0.45f),
-                                                    Color.White.copy(alpha = if (isLight) 0.30f else 0.10f)
-                                                )
+                                            width = 0.9.dp,
+                                            color = MaterialTheme.colorScheme.primary.copy(
+                                                alpha = if (isLight) 0.36f else 0.52f
                                             ),
                                             shape = itemShape
                                         )
@@ -201,7 +204,12 @@ fun ThumbModeSwitcher(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = tabScale
+                                scaleY = tabScale
+                                translationY = iconOffsetY.toPx()
+                            }
                         ) {
                             Icon(
                                 imageVector = if (isSelected) spec.activeIcon else spec.inactiveIcon,
