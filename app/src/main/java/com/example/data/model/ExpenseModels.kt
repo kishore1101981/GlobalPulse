@@ -9,6 +9,7 @@ import kotlin.random.Random
  */
 enum class AppMode(val routeKey: String) {
     FLIGHTS("flights"),
+    LIVE_MAP("live_map"),
     TIME("time"),
     CONVERT("convert"),
     TRANSLATE("translate"),

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +34,7 @@ import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.AlertDialog
+import com.example.ui.components.AnimatedRightAlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +82,7 @@ fun ConverterCategoryHub(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalTravelThemeTokens.current
+    val haptic = LocalHapticFeedback.current
     val grouped = remember { ConverterCategory.entries.groupBy { it.groupIndex }.toSortedMap() }
 
     Column(
@@ -103,7 +107,10 @@ fun ConverterCategoryHub(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
-                                .clickable { onSelectCategory(category) }
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectCategory(category)
+                                }
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                                 .testTag("converter_hub_item_${category.name.lowercase()}"),
                             verticalAlignment = Alignment.CenterVertically,
@@ -224,7 +231,14 @@ fun UnitAndBaseConverterPanel(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Header with Back to All Converters
@@ -238,7 +252,10 @@ fun UnitAndBaseConverterPanel(
                 modifier = Modifier.weight(1f)
             ) {
                 IconButton(
-                    onClick = onBackToHub,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onBackToHub()
+                    },
                     modifier = Modifier.testTag("unit_back_to_hub_button")
                 ) {
                     Icon(
@@ -281,7 +298,10 @@ fun UnitAndBaseConverterPanel(
                         Surface(
                             shape = RoundedCornerShape(percent = 50),
                             color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f),
-                            onClick = { pickingFrom = true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                pickingFrom = true
+                            },
                             modifier = Modifier.testTag("unit_from_picker")
                         ) {
                             Text(
@@ -318,7 +338,10 @@ fun UnitAndBaseConverterPanel(
                         Surface(
                             shape = RoundedCornerShape(percent = 50),
                             color = tokens.currencyAccent.copy(alpha = 0.20f),
-                            onClick = { pickingTo = true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                pickingTo = true
+                            },
                             modifier = Modifier.testTag("unit_to_picker")
                         ) {
                             Text(
@@ -481,7 +504,10 @@ fun UnitAndBaseConverterPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clickable { onInputChange("0") },
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onInputChange("0")
+                        },
                     shape = RoundedCornerShape(percent = 50),
                     alpha = 0.06f,
                     borderAlpha = 0.22f
@@ -507,8 +533,8 @@ private fun UnitSelectionDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -536,8 +562,8 @@ private fun UnitSelectionDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
+        confirmButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) {
                 Text("Close")
             }
         }

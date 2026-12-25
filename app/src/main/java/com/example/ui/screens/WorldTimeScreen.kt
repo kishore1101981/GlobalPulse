@@ -24,9 +24,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -85,9 +90,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -121,12 +128,16 @@ data class CountryZone(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorldTimeScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBranchToConvert: (String) -> Unit = {},
+    onBranchToTranslate: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     var isPullRefreshing by remember { mutableStateOf(false) }
+    var expandedZoneKey by remember { mutableStateOf<String?>(null) }
 
     var systemZoneInfo by remember { mutableStateOf(LocationTimeZoneResolver.fromSystemDefault()) }
     var gpsZoneInfo by remember { mutableStateOf<DetectedTimeZoneInfo?>(null) }
@@ -300,8 +311,15 @@ fun WorldTimeScreen(
         // Collapse tall local clock banner while typing/searching so the search input & results stay 100% visible above the keyboard
         AnimatedVisibility(
             visible = !isSearchModeActive,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(),
+            exit = shrinkVertically(
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            ) + fadeOut()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Main Local Time Card styled in Obsidian Globe / Aurora Frost liquid glass
@@ -396,7 +414,10 @@ fun WorldTimeScreen(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary)
-                            ) { is24HourFormat = !is24HourFormat }
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                is24HourFormat = !is24HourFormat
+                            }
                     ) {
                         Text(
                             text = if (is24HourFormat) "24H" else "12H",
@@ -465,6 +486,7 @@ fun WorldTimeScreen(
                                 .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(percent = 50))
                                 .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     permissionLauncher.launch(
                                         arrayOf(
                                             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -500,7 +522,10 @@ fun WorldTimeScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(percent = 50))
-                                .clickable { preferGpsZone = true }
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    preferGpsZone = true
+                                }
                         ) {
                             Text(
                                 text = "GPS: ${gpsZoneInfo?.label}",
@@ -516,7 +541,10 @@ fun WorldTimeScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(percent = 50))
-                                .clickable { preferGpsZone = false }
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    preferGpsZone = false
+                                }
                         ) {
                             Text(
                                 text = "Device: ${systemZoneInfo.shortBadge}",
@@ -556,6 +584,7 @@ fun WorldTimeScreen(
                             if (!isLiveClock) {
                                 Button(
                                     onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         isLiveClock = true
                                         hourOffsetSlider = 0f
                                     },
@@ -631,6 +660,7 @@ fun WorldTimeScreen(
                 if (searchQuery.isNotEmpty() || isSearchFocused) {
                     IconButton(
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             if (searchQuery.isNotEmpty()) {
                                 searchQuery = ""
                             } else {
@@ -696,6 +726,7 @@ fun WorldTimeScreen(
         PullToRefreshBox(
             isRefreshing = isPullRefreshing,
             onRefresh = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 scope.launch {
                     isPullRefreshing = true
                     currentTimeMillis = System.currentTimeMillis()
@@ -726,13 +757,21 @@ fun WorldTimeScreen(
                 contentPadding = PaddingValues(bottom = 104.dp)
             ) {
                 items(filteredZones) { zone ->
+                    val cardKey = "${zone.zoneIdString}_${zone.country}"
                     CountryZoneCard(
                         zone = zone,
                         currentInstant = currentInstant,
                         localZoneId = localZoneId,
                         timeFormatter = shortTimeFormatter,
                         dateFormatter = dateFormatter,
-                        isLight = isLight
+                        isLight = isLight,
+                        expanded = expandedZoneKey == cardKey,
+                        onToggleExpand = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            expandedZoneKey = if (expandedZoneKey == cardKey) null else cardKey
+                        },
+                        onBranchToConvert = onBranchToConvert,
+                        onBranchToTranslate = onBranchToTranslate
                     )
                 }
             }
@@ -747,7 +786,11 @@ fun CountryZoneCard(
     localZoneId: ZoneId,
     timeFormatter: DateTimeFormatter,
     dateFormatter: DateTimeFormatter,
-    isLight: Boolean = false
+    isLight: Boolean = false,
+    expanded: Boolean = false,
+    onToggleExpand: () -> Unit = {},
+    onBranchToConvert: (String) -> Unit = {},
+    onBranchToTranslate: (String) -> Unit = {}
 ) {
     val targetZoned = remember(zone.zoneIdString, currentInstant) {
         try {
@@ -800,9 +843,15 @@ fun CountryZoneCard(
         else -> tokens.nightGradient
     }
     val cardShape = tokens.cardShape
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
             .clip(cardShape)
             .background(Brush.verticalGradient(colors = cardGradient))
             .border(
@@ -810,6 +859,7 @@ fun CountryZoneCard(
                 color = tokens.borderColor,
                 shape = cardShape
             )
+            .clickable(onClick = onToggleExpand)
             .testTag("zone_card_${zone.country.replace(" ", "_")}")
     ) {
         Row(
@@ -909,6 +959,26 @@ fun CountryZoneCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + scaleIn(initialScale = 0.94f) + fadeIn(),
+            exit = shrinkVertically() + scaleOut(targetScale = 0.96f) + fadeOut()
+        ) {
+            com.example.ui.components.DestinationBranchConnectorCard(
+                queryNodeLabel = "${zone.flag} ${zone.country} · ${zone.primaryCity}",
+                countryName = zone.country,
+                cityName = zone.primaryCity,
+                onConvertCurrency = onBranchToConvert,
+                onTranslateLocally = onBranchToTranslate,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            )
         }
     }
 }

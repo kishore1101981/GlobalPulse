@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -72,6 +73,7 @@ import com.example.ui.screens.CreateGroupDialog
 import com.example.ui.screens.FlightModeScreen
 import com.example.ui.screens.WorldTimeScreen
 import com.example.ui.screens.JoinGroupDialog
+import com.example.ui.screens.LiveMapScreen
 import com.example.ui.screens.SettingsModeScreen
 import com.example.ui.screens.TranslateModeScreen
 import com.example.ui.screens.WorldPulseSplashScreen
@@ -225,6 +227,7 @@ private fun QuickPocketApp(
                     isLight = useLightMode,
                     isSettingsOpen = state.activeMode == AppMode.SETTINGS,
                     onOpenSettings = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (state.activeMode == AppMode.SETTINGS) {
                             viewModel.selectMode(AppMode.FLIGHTS)
                         } else {
@@ -234,32 +237,57 @@ private fun QuickPocketApp(
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
 
+                val branchToConvert: (String) -> Unit = { code ->
+                    viewModel.setForeignCurrency(code)
+                    viewModel.selectMode(AppMode.CONVERT)
+                }
+                val branchToTranslate: (String) -> Unit = { targetCode ->
+                    val src = if (state.sourceLang.equals(targetCode, ignoreCase = true) && !targetCode.equals("en", ignoreCase = true)) {
+                        "en"
+                    } else {
+                        state.sourceLang
+                    }
+                    viewModel.setLanguages(src, targetCode)
+                    viewModel.selectMode(AppMode.TRANSLATE)
+                }
+
                 AnimatedContent(
                     targetState = state.activeMode,
                     transitionSpec = {
                         val movingRight = targetState.ordinal >= initialState.ordinal
                         val enterSlide = slideInHorizontally(
                             animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                dampingRatio = Spring.DampingRatioLowBouncy,
                                 stiffness = Spring.StiffnessMediumLow
                             )
-                        ) { width -> if (movingRight) (width * 0.24f).toInt() else -(width * 0.24f).toInt() }
+                        ) { width -> if (movingRight) (width * 0.18f).toInt() else -(width * 0.18f).toInt() }
                         val exitSlide = slideOutHorizontally(
-                            animationSpec = tween(durationMillis = 150)
-                        ) { width -> if (movingRight) -(width * 0.16f).toInt() else (width * 0.16f).toInt() }
-                        val enterScale = scaleIn(
-                            initialScale = 0.94f,
                             animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) { width -> if (movingRight) -(width * 0.12f).toInt() else (width * 0.12f).toInt() }
+                        val enterScale = scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
                                 stiffness = Spring.StiffnessMediumLow
                             )
                         )
                         val exitScale = scaleOut(
-                            targetScale = 0.97f,
-                            animationSpec = tween(durationMillis = 130)
+                            targetScale = 0.95f,
+                            animationSpec = tween(durationMillis = 160)
                         )
-                        (enterSlide + enterScale + fadeIn(tween(170))) togetherWith
-                            (exitSlide + exitScale + fadeOut(tween(120)))
+                        ((enterSlide + enterScale + fadeIn(tween(210))) togetherWith
+                            (exitSlide + exitScale + fadeOut(tween(150)))) using SizeTransform(
+                            clip = false,
+                            sizeAnimationSpec = { _, _ ->
+                                spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            }
+                        )
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -269,10 +297,21 @@ private fun QuickPocketApp(
                 ) { mode ->
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen(
-                            activeTheme = state.selectedTheme
+                            activeTheme = state.selectedTheme,
+                            onOpenLiveMap = { viewModel.selectMode(AppMode.LIVE_MAP) },
+                            onBranchToConvert = branchToConvert,
+                            onBranchToTranslate = branchToTranslate
                         )
 
-                        AppMode.TIME -> WorldTimeScreen()
+                        AppMode.LIVE_MAP -> LiveMapScreen(
+                            onBranchToConvert = branchToConvert,
+                            onBranchToTranslate = branchToTranslate
+                        )
+
+                        AppMode.TIME -> WorldTimeScreen(
+                            onBranchToConvert = branchToConvert,
+                            onBranchToTranslate = branchToTranslate
+                        )
 
                         AppMode.CONVERT -> ConvertModeScreen(
                             inputText = state.calculatorInput,

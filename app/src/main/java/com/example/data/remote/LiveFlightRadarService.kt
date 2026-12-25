@@ -5,6 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -985,3 +989,27 @@ object LiveFlightRadarService {
         return 2 * r * asin(sqrt(a))
     }
 }
+
+data class LiveRadarSessionSnapshot(
+    val nearestAirport: AirportMeta = LiveFlightRadarService.knownAirports.first(),
+    val flights: List<LiveAircraftFlight> = emptyList(),
+    val featuredCallsign: String? = null,
+    val currentLat: Double = 12.9941,
+    val currentLon: Double = 80.1709,
+    val lastUpdatedText: String = "Syncing…",
+    val isLoading: Boolean = false
+)
+
+object LiveRadarSession {
+    private val _state = MutableStateFlow(LiveRadarSessionSnapshot())
+    val state: StateFlow<LiveRadarSessionSnapshot> = _state.asStateFlow()
+
+    fun update(transform: (LiveRadarSessionSnapshot) -> LiveRadarSessionSnapshot) {
+        _state.update(transform)
+    }
+
+    fun selectCallsign(callsign: String?) {
+        _state.update { it.copy(featuredCallsign = callsign) }
+    }
+}
+

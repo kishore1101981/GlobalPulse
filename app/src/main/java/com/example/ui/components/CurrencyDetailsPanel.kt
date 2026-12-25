@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +69,7 @@ fun CurrencyDetailsPanel(
     onSelectHomeCurrency: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val tokens = LocalTravelThemeTokens.current
     var feePercent by remember { mutableDoubleStateOf(0.0) }
     val feeOptions = remember { listOf(0.0, 1.5, 2.5, 3.5) }
@@ -106,6 +112,12 @@ fun CurrencyDetailsPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -178,7 +190,10 @@ fun CurrencyDetailsPanel(
                                     if (active) tokens.currencyAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
                                     tokens.pillShape
                                 )
-                                .clickable { feePercent = pct }
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    feePercent = pct
+                                }
                                 .testTag("currency_fee_chip_${pct.toString().replace('.', '_')}")
                         ) {
                             Text(
@@ -301,7 +316,10 @@ fun CurrencyDetailsPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { onSelectHomeCurrency(code) }
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectHomeCurrency(code)
+                            }
                             .padding(horizontal = 6.dp, vertical = 8.dp)
                             .testTag("currency_compare_${code.lowercase(Locale.ROOT)}"),
                         horizontalArrangement = Arrangement.SpaceBetween,

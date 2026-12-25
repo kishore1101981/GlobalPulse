@@ -57,11 +57,10 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Streamlined 4-tab bottom bar: Settings opens from the top-right Settings icon and includes a dedicated Back button to return to Home.",
-        "Google Flights-style route search with GPS auto-detected origin, Source & Destination combo boxes, and Economy / Business / First Class fare guides.",
-        "Expanded to 55 global currencies with FX markup estimator, inverse rates, multi-currency comparison, and banknote facts.",
-        "10 clean curated themes (including AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth & OEM Stock) with bouncy tab transitions.",
-        "New Home-Screen Widgets for Flights, Currency Converter, and World Time, plus year-round global seasonal animations."
+        "Smooth spring morph & expand transitions across Flights, Live Map, Convert, Translate, World Time, and Settings.",
+        "Curved node-to-node destination branching: selecting or viewing a destination smoothly branches into 'Convert Currency' and 'Translate Locally' cards.",
+        "Tactile haptic feedback cues on button presses, voice activation, live flight radar refreshes, and FX currency syncs.",
+        "Preserved the revamped Flight Search & 14-day forecast, Live Map (Terrain / Satellite / Street), 55 currencies, 55+ language voice translator, and Home-Screen Widgets."
     )
 
     /**
@@ -123,10 +122,9 @@ fun WhatsNewUpdatedDialog(
     summary: AppUpgradeSummary,
     onClose: () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    AnimatedRightPopupDialog(
+        onDismiss = onClose
+    ) { requestDismiss ->
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -192,7 +190,7 @@ fun WhatsNewUpdatedDialog(
                         }
                     }
                     IconButton(
-                        onClick = onClose,
+                        onClick = requestDismiss,
                         modifier = Modifier.testTag("updated_popup_close_icon")
                     ) {
                         Icon(
@@ -246,7 +244,7 @@ fun WhatsNewUpdatedDialog(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Button(
-                    onClick = onClose,
+                    onClick = requestDismiss,
                     shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,

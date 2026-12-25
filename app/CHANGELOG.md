@@ -1,5 +1,15 @@
 # Changelog - WorldPulse
 
+## v3.6.0 (2026-12-25)
+- **Smooth Spring Morph & Expand Transitions**: Replaced hard page and converter stage cuts with bouncy spring `SizeTransform` and `animateContentSize` transitions so cards and views morph and expand fluidly.
+- **Curved Node-to-Node Branch Connectors**: Added subtle animated cubic Bézier connector lines that smoothly branch destination queries in **Flights**, **Live Map**, and **World Time** into contextual **Convert Currency** and **Translate Locally** action cards.
+- **Tactile Haptic Feedback Cues**: Added responsive haptic cues across button presses, voice translation activation, live flight radar refreshes, and currency FX syncs.
+
+## v3.5.0 (2026-12-25)
+- **Revamped Flight Search, Prices & 14-Day Forecast**: Redesigned Flights search with a world map silhouette & curved flight arc, Round Trip/One Way switcher, stacked **FROM / TO** cards with vertical swap button, 2x2 Depart/Return/Passengers/Class bento grid, expandable **Prices & Trends** 14-day dotted forecast chart, cabin class comparison, airline guide options, and an **Active Live Activity** card.
+- **Dedicated Live Map Tab (Open Map API)**: Added a new **Live Map** bottom tab connecting to public Open Map APIs with instant **Terrain** (OpenTopoMap), **Satellite** (Esri World Imagery), and **Street** (OpenStreetMap) switching, live aircraft overlays, great-circle tracks, and flight/airport search.
+- **Right-Slide Popup Animations & Cleaner Settings**: Added smooth fade-in from right and fade-out to right motion across all popups, and removed the theme count & theme subtitle from Settings.
+
 ## v3.4.0 (2026-12-25)
 - **Clean 4-Tab Bottom Dock & Top-Only Settings Access**: Removed the redundant **Settings** tab from the bottom navigation dock; **Settings** now stays hidden until tapped from the top-right Settings icon and hides the bottom dock while open.
 - **Dedicated Settings Back Button**: Added a top **Back** button inside **Settings** (plus top-icon toggle support) that returns directly to the **Flights** home page and hides Settings.

@@ -150,16 +150,9 @@ fun ThemePickerPreviewSection(
                 }
                 Column {
                     Text(
-                        text = "App Themes (${AppTheme.entries.size})",
+                        text = "App Themes",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${selectedTheme.displayName} · ${selectedTheme.fontSummary}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -243,10 +236,8 @@ fun ThemePickerPreviewSection(
             }
         }
 
-        // Category Filter Row: All (21) / Glass (14) / Classic (7)
+        // Category Filter Row: All / Depth / Classic
         var filterCategory by remember { mutableStateOf("all") }
-        val glassCount = remember { AppTheme.entries.count { it.isGlassEffect } }
-        val classicCount = remember { AppTheme.entries.count { !it.isGlassEffect } }
         val visibleThemes = remember(filterCategory) {
             when (filterCategory) {
                 "glass" -> AppTheme.entries.filter { it.isGlassEffect }
@@ -255,9 +246,9 @@ fun ThemePickerPreviewSection(
             }
         }
         val filterOptions = listOf(
-            "all" to "All (${AppTheme.entries.size})",
-            "glass" to "Depth ($glassCount)",
-            "classic" to "Classic ($classicCount)"
+            "all" to "All",
+            "glass" to "Depth",
+            "classic" to "Classic"
         )
 
         Row(

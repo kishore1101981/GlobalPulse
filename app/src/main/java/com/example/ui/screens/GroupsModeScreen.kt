@@ -39,7 +39,7 @@ import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material3.AlertDialog
+import com.example.ui.components.AnimatedRightAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -540,8 +540,8 @@ fun CreateGroupDialog(
         )
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("New Expense Tracker", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -626,10 +626,10 @@ fun CreateGroupDialog(
                 }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Cancel") }
         },
-        confirmButton = {
+        confirmButton = { requestDismiss ->
             Button(
                 onClick = {
                     onCreate(
@@ -639,6 +639,7 @@ fun CreateGroupDialog(
                         currency,
                         membersInput
                     )
+                    requestDismiss()
                 },
                 modifier = Modifier.testTag("confirm_create_group_button")
             ) {
@@ -670,8 +671,8 @@ fun JoinGroupDialog(
     val validWhatsApp = MemberContactCodec.isValidWhatsApp(whatsapp)
     val canJoin = validCode && validName && validEmail && validWhatsApp
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Join a Group", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -736,12 +737,15 @@ fun JoinGroupDialog(
                 )
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Cancel") }
         },
-        confirmButton = {
+        confirmButton = { requestDismiss ->
             Button(
-                onClick = { onJoin(input, memberName, email, whatsapp) },
+                onClick = {
+                    onJoin(input, memberName, email, whatsapp)
+                    requestDismiss()
+                },
                 enabled = canJoin,
                 modifier = Modifier.testTag("confirm_join_group_button")
             ) {

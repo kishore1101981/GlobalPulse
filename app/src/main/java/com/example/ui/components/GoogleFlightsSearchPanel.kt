@@ -4,9 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,17 +40,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Flight
-import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.FlightLand
+import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -65,6 +71,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,9 +84,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,23 +105,26 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightRadarService
+import com.example.ui.theme.tabular
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 enum class FlightTripType(val label: String, val queryText: String) {
-    ROUND_TRIP("Round trip", "round trip"),
-    ONE_WAY("One way", "one way")
+    ROUND_TRIP("Round Trip", "round trip"),
+    ONE_WAY("One Way", "one way")
 }
 
 enum class FlightCabinClass(val label: String, val queryText: String) {
     ECONOMY("Economy", "economy"),
-    PREMIUM_ECONOMY("Premium economy", "premium economy"),
+    PREMIUM_ECONOMY("Premium Eco", "premium economy"),
     BUSINESS("Business", "business class"),
-    FIRST("First", "first class")
+    FIRST("First Class", "first class")
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -118,9 +138,12 @@ fun GoogleFlightsSearchPanel(
     onSelectLiveFlight: (LiveAircraftFlight) -> Unit,
     isLight: Boolean,
     flowPhase: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBranchToConvert: (String) -> Unit = {},
+    onBranchToTranslate: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val airports = remember { LiveFlightRadarService.knownAirports }
 
     var tripType by remember { mutableStateOf(FlightTripType.ROUND_TRIP) }
@@ -140,7 +163,6 @@ fun GoogleFlightsSearchPanel(
     var departureDate by remember { mutableStateOf(LocalDate.now().plusDays(1)) }
     var returnDate by remember { mutableStateOf(LocalDate.now().plusDays(6)) }
 
-    var showTripMenu by remember { mutableStateOf(false) }
     var showPassengerMenu by remember { mutableStateOf(false) }
     var showCabinMenu by remember { mutableStateOf(false) }
 
@@ -148,8 +170,8 @@ fun GoogleFlightsSearchPanel(
     var pickingDestination by remember { mutableStateOf(false) }
     var pickingDepartureDate by remember { mutableStateOf(false) }
     var pickingReturnDate by remember { mutableStateOf(false) }
-    var showRouteMatches by remember { mutableStateOf(false) }
-    var swapTurn by remember { mutableStateOf(0f) }
+    var showPricesAndForecast by remember { mutableStateOf(false) }
+    var swapTurn by remember { mutableFloatStateOf(0f) }
 
     val swapRotation by animateFloatAsState(
         targetValue = swapTurn,
@@ -160,7 +182,8 @@ fun GoogleFlightsSearchPanel(
         label = "flight_swap_rotation"
     )
 
-    val shortDateFmt = remember { DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH) }
+    val longDateFmt = remember { DateTimeFormatter.ofPattern("dd MMMM", Locale.ENGLISH) }
+    val chartDateFmt = remember { DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH) }
     val isoDateFmt = remember { DateTimeFormatter.ISO_LOCAL_DATE }
 
     val matchingLiveFlights = remember(liveFlights, sourceAirport.iata, destinationAirport?.iata) {
@@ -206,8 +229,14 @@ fun GoogleFlightsSearchPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
             .livingFluidGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(26.dp),
                 isLight = isLight,
                 accent = primary,
                 shimmerPhase = flowPhase
@@ -215,37 +244,49 @@ fun GoogleFlightsSearchPanel(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Google Flights-inspired scenic header banner
+        // 1. Sleek World Map Silhouette + Curved Route Arc Header (matching Panel 1)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(92.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .height(132.dp)
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .background(
+                    if (isLight) primary.copy(alpha = 0.08f)
+                    else Color(0xFF0A0F17)
+                )
         ) {
-            ScenicFlightBanner(
+            WorldFlightArcCanvas(
                 primary = primary,
-                surface = surface,
+                hasDestination = destinationAirport != null,
                 isLight = isLight,
                 modifier = Modifier.fillMaxSize()
             )
-            Column(
+            Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Flights",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    text = if (destinationAirport != null) {
+                        "${sourceAirport.iata} → ${destinationAirport!!.iata}"
+                    } else {
+                        "FLIGHT SEARCH"
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.7.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Search live fares via Google Flights · Near ${nearestAirport.city} (${nearestAirport.iata})",
+                    text = "Near ${nearestAirport.city} (${nearestAirport.iata})",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -256,130 +297,96 @@ fun GoogleFlightsSearchPanel(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 2. Trip Type, Passengers, and Cabin Class selector row
+            // 2. Round Trip | One Way Segmented Pill Track
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50))
+                    .background(surfaceContainer.copy(alpha = if (isLight) 0.75f else 0.85f))
+                    .border(0.75.dp, outline.copy(alpha = 0.7f), RoundedCornerShape(50))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Box {
-                    CompactSelectorButton(
-                        icon = Icons.Rounded.SwapHoriz,
-                        label = tripType.label,
-                        onClick = { showTripMenu = true },
-                        testTag = "flight_trip_type_dropdown"
-                    )
-                    DropdownMenu(
-                        expanded = showTripMenu,
-                        onDismissRequest = { showTripMenu = false }
-                    ) {
-                        FlightTripType.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    tripType = option
-                                    showTripMenu = false
-                                }
+                FlightTripType.entries.forEach { option ->
+                    val selected = tripType == option
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (selected) surface.copy(alpha = if (isLight) 0.96f else 0.92f)
+                                else Color.Transparent
                             )
-                        }
-                    }
-                }
-
-                Box {
-                    CompactSelectorButton(
-                        icon = Icons.Outlined.Person,
-                        label = "$passengerCount",
-                        onClick = { showPassengerMenu = true },
-                        testTag = "flight_passengers_dropdown"
-                    )
-                    DropdownMenu(
-                        expanded = showPassengerMenu,
-                        onDismissRequest = { showPassengerMenu = false }
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                tripType = option
+                            }
+                            .padding(vertical = 8.dp)
+                            .testTag("flight_trip_${option.name.lowercase(Locale.ROOT)}"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        (1..9).forEach { count ->
-                            DropdownMenuItem(
-                                text = { Text(if (count == 1) "1 passenger" else "$count passengers") },
-                                onClick = {
-                                    passengerCount = count
-                                    showPassengerMenu = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Box {
-                    CompactSelectorButton(
-                        icon = null,
-                        label = cabinClass.label,
-                        onClick = { showCabinMenu = true },
-                        testTag = "flight_cabin_dropdown"
-                    )
-                    DropdownMenu(
-                        expanded = showCabinMenu,
-                        onDismissRequest = { showCabinMenu = false }
-                    ) {
-                        FlightCabinClass.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    cabinClass = option
-                                    showCabinMenu = false
-                                }
-                            )
-                        }
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
-            // 3. Side-by-side Source & Destination Combo Boxes with circular Swap button
+            // 3. Stacked FROM & TO Cards with Floating Circular Vertical Swap Button (matching Panel 1)
             Box(modifier = Modifier.fillMaxWidth()) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AirportComboBox(
-                        value = sourceAirport.city,
-                        subLabel = sourceAirport.iata,
-                        placeholder = "From where?",
-                        leadingIcon = Icons.Outlined.RadioButtonUnchecked,
-                        isFocusedStyle = false,
+                    StackedAirportCard(
+                        caption = "FROM",
+                        value = "${sourceAirport.city}, ${sourceAirport.country} [${sourceAirport.iata}]",
+                        subLabel = if (!userOverrodeSource) "Auto-detected via GPS" else sourceAirport.name,
+                        leadingIcon = Icons.Outlined.FlightTakeoff,
+                        isHighlighted = false,
                         outlineColor = outline,
-                        containerColor = surfaceContainer.copy(alpha = 0.65f),
-                        onClick = { pickingSource = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("flight_source_combobox")
+                        containerColor = surfaceContainer.copy(alpha = 0.62f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingSource = true
+                        },
+                        modifier = Modifier.testTag("flight_source_combobox")
                     )
 
-                    AirportComboBox(
-                        value = destinationAirport?.city.orEmpty(),
-                        subLabel = destinationAirport?.iata,
-                        placeholder = "Where to?",
-                        leadingIcon = Icons.Outlined.LocationOn,
-                        isFocusedStyle = destinationAirport == null,
+                    StackedAirportCard(
+                        caption = "TO",
+                        value = destinationAirport?.let { "${it.city}, ${it.country} [${it.iata}]" } ?: "Where to?",
+                        subLabel = destinationAirport?.name ?: "Tap to choose destination & compare fares",
+                        leadingIcon = Icons.Outlined.FlightLand,
+                        isHighlighted = destinationAirport == null,
                         outlineColor = outline,
-                        containerColor = surfaceContainer.copy(alpha = 0.65f),
-                        onClick = { pickingDestination = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("flight_destination_combobox")
+                        containerColor = surfaceContainer.copy(alpha = 0.62f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingDestination = true
+                        },
+                        modifier = Modifier.testTag("flight_destination_combobox")
                     )
                 }
 
-                // Centered swap icon button overlaying the gap
+                // Floating vertical swap button on the right seam between FROM and TO
                 Surface(
                     shape = CircleShape,
                     color = surface,
-                    shadowElevation = 3.dp,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
-                        .align(Alignment.Center)
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 12.dp)
                         .minimumInteractiveComponentSize()
-                        .size(40.dp)
-                        .border(1.dp, outline, CircleShape)
+                        .border(1.dp, outline.copy(alpha = 0.9f), CircleShape)
                         .clip(CircleShape)
                         .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             val dst = destinationAirport
                             if (dst != null) {
                                 val prevSrc = sourceAirport
@@ -393,9 +400,12 @@ fun GoogleFlightsSearchPanel(
                         }
                         .testTag("flight_swap_route_button")
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(40.dp)
+                    ) {
                         Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
+                            imageVector = Icons.Rounded.SwapVert,
                             contentDescription = "Swap source and destination",
                             tint = primary,
                             modifier = Modifier
@@ -406,65 +416,124 @@ fun GoogleFlightsSearchPanel(
                 }
             }
 
-            // 4. Departure & Return Date Row
+            // 4. 2x2 Bento Grid: DEPART | RETURN and PASSENGERS | CLASS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                DateBoxField(
-                    label = "Departure",
-                    value = departureDate.format(shortDateFmt),
-                    onClick = { pickingDepartureDate = true },
+                BentoSelectorBox(
+                    caption = "DEPART",
+                    value = departureDate.format(longDateFmt),
+                    showChevron = false,
                     outlineColor = outline,
-                    containerColor = surfaceContainer.copy(alpha = 0.55f),
+                    containerColor = surfaceContainer.copy(alpha = 0.56f),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        pickingDepartureDate = true
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("flight_departure_date_button")
                 )
 
-                if (tripType == FlightTripType.ROUND_TRIP) {
-                    DateBoxField(
-                        label = "Return",
-                        value = returnDate.format(shortDateFmt),
-                        onClick = { pickingReturnDate = true },
+                BentoSelectorBox(
+                    caption = "RETURN",
+                    value = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(longDateFmt) else "One Way",
+                    showChevron = false,
+                    enabled = tripType == FlightTripType.ROUND_TRIP,
+                    outlineColor = outline,
+                    containerColor = surfaceContainer.copy(alpha = if (tripType == FlightTripType.ROUND_TRIP) 0.56f else 0.30f),
+                    onClick = {
+                        if (tripType == FlightTripType.ROUND_TRIP) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingReturnDate = true
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("flight_return_date_button")
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    BentoSelectorBox(
+                        caption = "PASSENGERS",
+                        value = if (passengerCount == 1) "1" else "$passengerCount Adults",
+                        showChevron = true,
                         outlineColor = outline,
-                        containerColor = surfaceContainer.copy(alpha = 0.55f),
+                        containerColor = surfaceContainer.copy(alpha = 0.56f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showPassengerMenu = true
+                        },
                         modifier = Modifier
-                            .weight(1f)
-                            .testTag("flight_return_date_button")
+                            .fillMaxWidth()
+                            .testTag("flight_passengers_dropdown")
                     )
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = surfaceContainer.copy(alpha = 0.30f),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .border(1.dp, outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    DropdownMenu(
+                        expanded = showPassengerMenu,
+                        onDismissRequest = { showPassengerMenu = false }
                     ) {
-                        Box(
-                            contentAlignment = Alignment.CenterStart,
-                            modifier = Modifier.padding(horizontal = 12.dp)
-                        ) {
-                            Text(
-                                text = "One way trip",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        (1..9).forEach { count ->
+                            DropdownMenuItem(
+                                text = { Text(if (count == 1) "1 passenger" else "$count passengers") },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    passengerCount = count
+                                    showPassengerMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    BentoSelectorBox(
+                        caption = "CLASS",
+                        value = cabinClass.label,
+                        showChevron = true,
+                        outlineColor = outline,
+                        containerColor = surfaceContainer.copy(alpha = 0.56f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showCabinMenu = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("flight_cabin_dropdown")
+                    )
+                    DropdownMenu(
+                        expanded = showCabinMenu,
+                        onDismissRequest = { showCabinMenu = false }
+                    ) {
+                        FlightCabinClass.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    cabinClass = option
+                                    showCabinMenu = false
+                                }
                             )
                         }
                     }
                 }
             }
 
-            // 5. Centered Google Flights Explore / Search pill CTA
+            // 5. SEARCH FLIGHTS CTA + Prices & Trends Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = {
-                        showRouteMatches = true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showPricesAndForecast = true
                         openGoogleFlights(
                             context = context,
                             origin = sourceAirport,
@@ -476,13 +545,14 @@ fun GoogleFlightsSearchPanel(
                             cabinClass = cabinClass
                         )
                     },
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = primary,
                         contentColor = onPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier
+                        .weight(1.35f)
                         .height(48.dp)
                         .testTag("flight_explore_google_button")
                 ) {
@@ -493,80 +563,179 @@ fun GoogleFlightsSearchPanel(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (destinationAirport == null) "Explore" else "Search flights",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        text = if (destinationAirport == null) "SEARCH FLIGHTS" else "SEARCH ${sourceAirport.iata} → ${destinationAirport!!.iata}",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(Modifier.width(8.dp))
-
                 OutlinedButton(
-                    onClick = { showRouteMatches = !showRouteMatches },
-                    shape = RoundedCornerShape(28.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showPricesAndForecast = !showPricesAndForecast
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                     modifier = Modifier
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("flight_toggle_available_button")
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Flight,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (showRouteMatches) "Hide live" else "Live (${matchingLiveFlights.size})",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        text = if (showPricesAndForecast) "Hide Trends" else "Prices & Trends",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // 6. Expandable In-App Available Flights Matching Selected Route
-            AnimatedVisibility(visible = showRouteMatches) {
+            // 5b. Subtle curved node-to-node connector lines branching from destination query
+            // into "Convert Currency" & "Translate Locally" cards
+            val activeBranchAirport = destinationAirport
+            AnimatedVisibility(
+                visible = activeBranchAirport != null,
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + scaleIn(
+                    initialScale = 0.94f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(),
+                exit = shrinkVertically() + scaleOut(targetScale = 0.95f) + fadeOut()
+            ) {
+                activeBranchAirport?.let { dst ->
+                    DestinationBranchConnectorCard(
+                        queryNodeLabel = "Destination: ${dst.city}, ${dst.country} [${dst.iata}]",
+                        countryName = dst.country,
+                        cityName = dst.city,
+                        onConvertCurrency = onBranchToConvert,
+                        onTranslateLocally = onBranchToTranslate,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+
+            // 6. PANEL 2: PRICES, 14-DAY FORECAST & AIRLINE OPTIONS
+            AnimatedVisibility(
+                visible = showPricesAndForecast,
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + scaleIn(
+                    initialScale = 0.95f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(),
+                exit = shrinkVertically(
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                ) + scaleOut(targetScale = 0.96f) + fadeOut()
+            ) {
+                val dst = destinationAirport
+                val effectiveDistance = routeDistanceKm ?: 2450
+                val isDomestic = dst != null && sourceAirport.country.equals(dst.country, ignoreCase = true)
+                val currencyMeta = remember(sourceAirport.country) {
+                    currencyForCountry(sourceAirport.country)
+                }
+                val selectedFareUsd = remember(effectiveDistance, isDomestic, cabinClass, tripType) {
+                    estimateFareUsd(
+                        distanceKm = effectiveDistance,
+                        isDomestic = isDomestic,
+                        cabin = cabinClass,
+                        tripType = tripType
+                    )
+                }
+                val selectedTotalUsd = (selectedFareUsd * passengerCount).roundToInt()
+                val selectedTotalLocal = (selectedFareUsd * passengerCount * currencyMeta.ratePerUsd).roundToInt()
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(surfaceContainer.copy(alpha = 0.55f))
-                        .border(1.dp, outline.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                        .animateContentSize(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        )
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(surfaceContainer.copy(alpha = 0.58f))
+                        .border(1.dp, outline.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
                         .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val dst = destinationAirport
+                    // Route Prices & Trends Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (dst != null) {
-                                    "${sourceAirport.iata} → ${dst.iata} · Estimated Fares & Live Flights"
-                                } else {
-                                    "Live flights near ${sourceAirport.city} (${sourceAirport.iata})"
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (routeDistanceKm != null) {
-                                val estHours = (routeDistanceKm / 780.0 + 0.45)
-                                val h = estHours.toInt()
-                                val m = ((estHours - h) * 60).roundToInt()
-                                Text(
-                                    text = "Direct distance ~$routeDistanceKm km · Est. flight ${h}h ${m}m · ${tripType.label} · $passengerCount pax",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        Text(
+                            text = if (dst != null) {
+                                "${sourceAirport.iata} → ${dst.iata} · PRICES & TRENDS"
+                            } else {
+                                "${sourceAirport.iata} · PICK DESTINATION FOR FORECAST"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (dst == null) {
+                            TextButton(onClick = { pickingDestination = true }) {
+                                Text("Choose To", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
 
-                    // Cabin-class estimated cost comparison grid (Economy, Premium Economy, Business, First)
                     if (dst != null && routeDistanceKm != null) {
-                        val isDomestic = sourceAirport.country.equals(dst.country, ignoreCase = true)
-                        val currencyMeta = remember(sourceAirport.country) {
-                            currencyForCountry(sourceAirport.country)
+                        // Current Estimated Fare Banner (matching Panel 2 top card)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(surface.copy(alpha = 0.85f))
+                                .border(0.75.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "ESTIMATED FARE: ≈ ${formatCurrencyAmount(selectedTotalLocal, currencyMeta.symbol)} ($${formatPlainNumber(selectedTotalUsd)})",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold).tabular(),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "GUIDE ESTIMATE · ${cabinClass.label.uppercase(Locale.ROOT)} · ~$routeDistanceKm KM",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
+
+                        // Economy, Premium Eco, Business, First Class Cost Cards
                         val fareCards = remember(routeDistanceKm, isDomestic, tripType, passengerCount, currencyMeta) {
                             FlightCabinClass.entries.map { cabin ->
                                 val perPaxUsd = estimateFareUsd(
@@ -581,81 +750,204 @@ fun GoogleFlightsSearchPanel(
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                fareCards.take(2).forEach { (cabin, totalLocal, perPaxLocal) ->
-                                    CabinFareCard(
-                                        cabin = cabin,
-                                        totalFormatted = formatCurrencyAmount(totalLocal, currencyMeta.symbol),
-                                        perPaxFormatted = if (passengerCount > 1) "${formatCurrencyAmount(perPaxLocal, currencyMeta.symbol)}/pax" else tripType.label,
-                                        selected = cabin == cabinClass,
-                                        onClick = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            fareCards.take(2).forEach { (cabin, totalLocal, perPaxLocal) ->
+                                CabinFareCard(
+                                    cabin = cabin,
+                                    totalFormatted = formatCurrencyAmount(totalLocal, currencyMeta.symbol),
+                                    perPaxFormatted = if (passengerCount > 1) "${formatCurrencyAmount(perPaxLocal, currencyMeta.symbol)}/pax" else tripType.label,
+                                    selected = cabin == cabinClass,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        cabinClass = cabin
+                                        openGoogleFlights(
+                                            context = context,
+                                            origin = sourceAirport,
+                                            destination = dst,
+                                            departureDate = departureDate.format(isoDateFmt),
+                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
+                                            tripType = tripType,
+                                            passengers = passengerCount,
                                             cabinClass = cabin
-                                            openGoogleFlights(
-                                                context = context,
-                                                origin = sourceAirport,
-                                                destination = dst,
-                                                departureDate = departureDate.format(isoDateFmt),
-                                                returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                                tripType = tripType,
-                                                passengers = passengerCount,
-                                                cabinClass = cabin
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                fareCards.drop(2).forEach { (cabin, totalLocal, perPaxLocal) ->
-                                    CabinFareCard(
-                                        cabin = cabin,
-                                        totalFormatted = formatCurrencyAmount(totalLocal, currencyMeta.symbol),
-                                        perPaxFormatted = if (passengerCount > 1) "${formatCurrencyAmount(perPaxLocal, currencyMeta.symbol)}/pax" else tripType.label,
-                                        selected = cabin == cabinClass,
-                                        onClick = {
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            fareCards.drop(2).forEach { (cabin, totalLocal, perPaxLocal) ->
+                                CabinFareCard(
+                                    cabin = cabin,
+                                    totalFormatted = formatCurrencyAmount(totalLocal, currencyMeta.symbol),
+                                    perPaxFormatted = if (passengerCount > 1) "${formatCurrencyAmount(perPaxLocal, currencyMeta.symbol)}/pax" else tripType.label,
+                                    selected = cabin == cabinClass,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        cabinClass = cabin
+                                        openGoogleFlights(
+                                            context = context,
+                                            origin = sourceAirport,
+                                            destination = dst,
+                                            departureDate = departureDate.format(isoDateFmt),
+                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
+                                            tripType = tripType,
+                                            passengers = passengerCount,
                                             cabinClass = cabin
-                                            openGoogleFlights(
-                                                context = context,
-                                                origin = sourceAirport,
-                                                destination = dst,
-                                                departureDate = departureDate.format(isoDateFmt),
-                                                returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                                tripType = tripType,
-                                                passengers = passengerCount,
-                                                cabinClass = cabin
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                            Text(
-                                text = "Guide estimates from route distance · Tap any class for live Google Flights price",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+
+                        // Upcoming 14-Day Forecast Dotted Bar Chart (matching Panel 2)
+                        val forecastDays = remember(sourceAirport.iata, dst.iata, selectedTotalLocal, departureDate) {
+                            build14DayForecast(
+                                seedKey = "${sourceAirport.iata}_${dst.iata}_${cabinClass.name}",
+                                basePriceLocal = selectedTotalLocal,
+                                startDate = departureDate,
+                                formatter = chartDateFmt
                             )
+                        }
+                        val cheapestDay = remember(forecastDays) { forecastDays.minByOrNull { it.priceLocal } ?: forecastDays.first() }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(surface.copy(alpha = 0.85f))
+                                .border(0.75.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "UPCOMING 14-DAY FORECAST",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.4.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = primary.copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        text = "CHEAPEST: ${cheapestDay.dateLabel.uppercase(Locale.ROOT)} · ${formatCurrencyAmount(cheapestDay.priceLocal, currencyMeta.symbol)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.5.sp
+                                        ).tabular(),
+                                        color = primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            FourteenDayForecastChart(
+                                days = forecastDays,
+                                cheapestDateLabel = cheapestDay.dateLabel,
+                                primary = primary,
+                                muted = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(112.dp)
+                            )
+                        }
+
+                        // Sample Airline Schedule & Guide Options (matching Panel 2 bottom cards)
+                        val sampleAirlines = remember(sourceAirport.iata, dst.iata, isDomestic, routeDistanceKm, selectedTotalLocal) {
+                            buildSampleAirlineOptions(
+                                origin = sourceAirport,
+                                dest = dst,
+                                isDomestic = isDomestic,
+                                distanceKm = routeDistanceKm,
+                                baseFareLocal = selectedTotalLocal
+                            )
+                        }
+                        sampleAirlines.forEach { option ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(surface.copy(alpha = 0.88f))
+                                    .border(0.75.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        openGoogleFlights(
+                                            context = context,
+                                            origin = sourceAirport,
+                                            destination = dst,
+                                            departureDate = departureDate.format(isoDateFmt),
+                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
+                                            tripType = tripType,
+                                            passengers = passengerCount,
+                                            cabinClass = cabinClass
+                                        )
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "${option.airline.uppercase(Locale.ROOT)} · ${option.flightCode}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "${option.routeText} · ${option.stopLabel} · ${option.durationText}",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Guide: ${option.timesText}",
+                                        style = MaterialTheme.typography.labelSmall.tabular(),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "≈ ${formatCurrencyAmount(option.fareLocal, currencyMeta.symbol)}",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold).tabular(),
+                                        color = primary
+                                    )
+                                    Text(
+                                        text = "Tap for Live Fare",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    if (matchingLiveFlights.isEmpty()) {
+                    // Live Airborne Matches (when tracked aircraft match this route)
+                    if (matchingLiveFlights.isNotEmpty()) {
                         Text(
-                            text = if (dst != null) {
-                                "No aircraft currently tracked airborne on ${sourceAirport.iata} → ${dst.iata} nearby. Tap any class above or below for live schedules & fares."
-                            } else {
-                                "Tap 'Where to?' to pick a destination and compare Economy, Business & First Class fares."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Live Tracked Aircraft on Radar",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
-                    } else {
-                        matchingLiveFlights.take(5).forEach { flight ->
+                        matchingLiveFlights.take(4).forEach { flight ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -751,6 +1043,7 @@ fun GoogleFlightsSearchPanel(
                 )
                 OutlinedButton(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         openGoogleFlightsDeals(context = context, origin = sourceAirport)
                     },
                     shape = RoundedCornerShape(24.dp),
@@ -773,7 +1066,7 @@ fun GoogleFlightsSearchPanel(
                 }
             }
 
-            // 8. Quick Departure / Destination chips ("Find cheap flights from <Country> to anywhere")
+            // 8. Quick Departure / Destination chips
             Text(
                 text = "Find cheap flights from $detectedCountryName to anywhere",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -798,6 +1091,7 @@ fun GoogleFlightsSearchPanel(
                             )
                             .clip(RoundedCornerShape(20.dp))
                             .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (isSelected) {
                                     openGoogleFlights(
                                         context = context,
@@ -815,7 +1109,7 @@ fun GoogleFlightsSearchPanel(
                                     if (destinationAirport?.iata == airport.iata) {
                                         destinationAirport = null
                                     }
-                                    showRouteMatches = true
+                                    showPricesAndForecast = true
                                 }
                             }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -875,7 +1169,7 @@ fun GoogleFlightsSearchPanel(
             onUseCurrentLocation = {},
             onSelect = { chosen ->
                 destinationAirport = chosen
-                showRouteMatches = true
+                showPricesAndForecast = true
                 pickingDestination = false
             },
             onDismiss = { pickingDestination = false }
@@ -935,9 +1229,9 @@ fun GoogleFlightsSearchPanel(
 }
 
 @Composable
-private fun ScenicFlightBanner(
+private fun WorldFlightArcCanvas(
     primary: Color,
-    surface: Color,
+    hasDestination: Boolean,
     isLight: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -948,201 +1242,391 @@ private fun ScenicFlightBanner(
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    primary.copy(alpha = if (isLight) 0.14f else 0.22f),
-                    surface.copy(alpha = 0f)
+                    primary.copy(alpha = if (isLight) 0.16f else 0.24f),
+                    Color.Transparent
                 )
             )
         )
 
-        // Distant mountain ridge
-        val backRidge = Path().apply {
-            moveTo(0f, h * 0.72f)
-            lineTo(w * 0.18f, h * 0.34f)
-            lineTo(w * 0.38f, h * 0.62f)
-            lineTo(w * 0.62f, h * 0.24f)
-            lineTo(w * 0.84f, h * 0.56f)
-            lineTo(w, h * 0.30f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
+        val landColor = if (isLight) primary.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.14f)
+        // Stylized world map continent silhouettes matching Panel 1
+        val continents = listOf(
+            // North America
+            listOf(0.08f to 0.20f, 0.22f to 0.16f, 0.28f to 0.30f, 0.23f to 0.48f, 0.15f to 0.46f, 0.10f to 0.34f),
+            // South America
+            listOf(0.22f to 0.54f, 0.31f to 0.58f, 0.30f to 0.78f, 0.24f to 0.88f, 0.21f to 0.72f),
+            // Europe + Asia
+            listOf(0.45f to 0.18f, 0.62f to 0.14f, 0.84f to 0.22f, 0.88f to 0.42f, 0.74f to 0.54f, 0.62f to 0.52f, 0.46f to 0.38f),
+            // Africa
+            listOf(0.46f to 0.44f, 0.58f to 0.44f, 0.62f to 0.62f, 0.54f to 0.80f, 0.47f to 0.66f),
+            // Australia
+            listOf(0.78f to 0.64f, 0.90f to 0.64f, 0.91f to 0.80f, 0.79f to 0.80f)
+        )
+        continents.forEach { pts ->
+            val p = Path().apply {
+                moveTo(w * pts.first().first, h * pts.first().second)
+                for (i in 1 until pts.size) {
+                    lineTo(w * pts[i].first, h * pts[i].second)
+                }
+                close()
+            }
+            drawPath(p, color = landColor)
         }
-        drawPath(backRidge, color = primary.copy(alpha = if (isLight) 0.10f else 0.16f))
 
-        // Foreground ridge
-        val frontRidge = Path().apply {
-            moveTo(0f, h * 0.84f)
-            lineTo(w * 0.28f, h * 0.56f)
-            lineTo(w * 0.52f, h * 0.78f)
-            lineTo(w * 0.76f, h * 0.52f)
-            lineTo(w, h * 0.74f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(frontRidge, color = primary.copy(alpha = if (isLight) 0.08f else 0.12f))
-
-        // Tiny airplane silhouette & arc trail
-        val arcPath = Path().apply {
-            moveTo(w * 0.18f, h * 0.30f)
-            quadraticTo(w * 0.45f, h * 0.04f, w * 0.72f, h * 0.26f)
+        // Curved route arc across the world silhouette
+        val start = Offset(w * 0.26f, h * 0.52f)
+        val control = Offset(w * 0.52f, h * 0.10f)
+        val end = Offset(w * 0.73f, h * 0.42f)
+        val arc = Path().apply {
+            moveTo(start.x, start.y)
+            quadraticTo(control.x, control.y, end.x, end.y)
         }
         drawPath(
-            path = arcPath,
-            color = primary.copy(alpha = 0.26f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+            path = arc,
+            color = primary.copy(alpha = if (hasDestination) 0.95f else 0.72f),
+            style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
         )
-        drawCircle(
-            color = primary.copy(alpha = 0.65f),
-            radius = 4f,
-            center = Offset(w * 0.72f, h * 0.26f)
-        )
-    }
-}
 
-@Composable
-private fun CompactSelectorButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    label: String,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
-            .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
+        drawCircle(color = Color.White, radius = 4.dp.toPx(), center = start)
+        drawCircle(color = primary, radius = 7.dp.toPx(), center = end, alpha = 0.28f)
+        drawCircle(color = primary, radius = 4.dp.toPx(), center = end)
+
+        // Glowing airplane flying at ~65% along the quadratic arc
+        val t = 0.64f
+        val omt = 1f - t
+        val px = omt * omt * start.x + 2 * omt * t * control.x + t * t * end.x
+        val py = omt * omt * start.y + 2 * omt * t * control.y + t * t * end.y
+        val jetCenter = Offset(px, py)
+        rotate(degrees = 72f, pivot = jetCenter) {
+            val s = 9.dp.toPx()
+            val jet = Path().apply {
+                moveTo(jetCenter.x, jetCenter.y - s)
+                lineTo(jetCenter.x + s * 0.24f, jetCenter.y - s * 0.25f)
+                lineTo(jetCenter.x + s, jetCenter.y + s * 0.25f)
+                lineTo(jetCenter.x + s * 0.22f, jetCenter.y + s * 0.22f)
+                lineTo(jetCenter.x + s * 0.20f, jetCenter.y + s * 0.75f)
+                lineTo(jetCenter.x + s * 0.45f, jetCenter.y + s)
+                lineTo(jetCenter.x, jetCenter.y + s * 0.85f)
+                lineTo(jetCenter.x - s * 0.45f, jetCenter.y + s)
+                lineTo(jetCenter.x - s * 0.20f, jetCenter.y + s * 0.75f)
+                lineTo(jetCenter.x - s * 0.22f, jetCenter.y + s * 0.22f)
+                lineTo(jetCenter.x - s, jetCenter.y + s * 0.25f)
+                lineTo(jetCenter.x - s * 0.24f, jetCenter.y - s * 0.25f)
+                close()
+            }
+            drawPath(jet, color = Color.White)
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowDown,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }
 
 @Composable
-private fun AirportComboBox(
+private fun StackedAirportCard(
+    caption: String,
     value: String,
-    subLabel: String?,
-    placeholder: String,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector,
-    isFocusedStyle: Boolean,
+    subLabel: String,
+    leadingIcon: ImageVector,
+    isHighlighted: Boolean,
     outlineColor: Color,
     containerColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = if (isFocusedStyle) MaterialTheme.colorScheme.primary else outlineColor
-    val borderWidth = if (isFocusedStyle) 1.5.dp else 1.dp
+    val primary = MaterialTheme.colorScheme.primary
+    val borderColor = if (isHighlighted) primary else outlineColor
+    val borderWidth = if (isHighlighted) 1.5.dp else 1.dp
+
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = containerColor,
         modifier = modifier
-            .height(56.dp)
-            .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .border(borderWidth, borderColor, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 52.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (isFocusedStyle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                tint = if (isHighlighted) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = value.ifBlank { placeholder },
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.SemiBold
+                    text = caption,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp
                     ),
-                    color = if (value.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isHighlighted) primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!subLabel.isNullOrBlank()) {
-                    Text(
-                        text = subLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = subLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DateBoxField(
-    label: String,
+private fun BentoSelectorBox(
+    caption: String,
     value: String,
-    onClick: () -> Unit,
+    showChevron: Boolean,
     outlineColor: Color,
     containerColor: Color,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = containerColor,
         modifier = modifier
-            .height(52.dp)
-            .border(1.dp, outlineColor, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+            .border(1.dp, outlineColor.copy(alpha = if (enabled) 0.9f else 0.45f), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Outlined.CalendarToday,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Column {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = caption,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.5.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (showChevron) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
+    }
+}
+
+private data class ForecastDayPoint(
+    val dateLabel: String,
+    val priceLocal: Int
+)
+
+private fun build14DayForecast(
+    seedKey: String,
+    basePriceLocal: Int,
+    startDate: LocalDate,
+    formatter: DateTimeFormatter
+): List<ForecastDayPoint> {
+    val hash = seedKey.hashCode()
+    return (0 until 14).map { idx ->
+        val day = startDate.plusDays(idx.toLong())
+        val wave = sin(idx * 0.62 + (hash % 7) * 0.4) * 0.10 + cos(idx * 0.35) * 0.06
+        val weekendBump = if (day.dayOfWeek.value >= 5) 0.08 else -0.04
+        val factor = (1.0 + wave + weekendBump).coerceIn(0.84, 1.24)
+        ForecastDayPoint(
+            dateLabel = day.format(formatter),
+            priceLocal = (basePriceLocal * factor).roundToInt().coerceAtLeast(1)
+        )
+    }
+}
+
+@Composable
+private fun FourteenDayForecastChart(
+    days: List<ForecastDayPoint>,
+    cheapestDateLabel: String,
+    primary: Color,
+    muted: Color,
+    modifier: Modifier = Modifier
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val minPrice = remember(days) { days.minOfOrNull { it.priceLocal } ?: 1 }
+    val maxPrice = remember(days) { (days.maxOfOrNull { it.priceLocal } ?: minPrice + 1).coerceAtLeast(minPrice + 1) }
+
+    Canvas(modifier = modifier) {
+        if (days.isEmpty()) return@Canvas
+        val w = size.width
+        val labelZoneH = 18.dp.toPx()
+        val chartH = (size.height - labelZoneH).coerceAtLeast(24f)
+        val colW = w / days.size
+        val barW = (colW * 0.56f).coerceAtLeast(6f)
+        val dotGap = 4.dp.toPx()
+        val dotH = 3.dp.toPx()
+
+        val trendPoints = mutableListOf<Offset>()
+
+        days.forEachIndexed { idx, day ->
+            val norm = ((day.priceLocal - minPrice).toFloat() / (maxPrice - minPrice).toFloat()).coerceIn(0.20f, 1f)
+            val colH = (chartH * (0.28f + norm * 0.64f)).coerceAtLeast(12f)
+            val isCheapest = day.dateLabel == cheapestDateLabel
+            val cx = idx * colW + colW / 2f
+            val x = cx - barW / 2f
+            val topY = chartH - colH
+            trendPoints += Offset(cx, topY)
+
+            val dotColor = if (isCheapest) primary else muted.copy(alpha = 0.48f)
+            var y = chartH - dotH
+            while (y >= topY) {
+                drawRoundRect(
+                    color = dotColor,
+                    topLeft = Offset(x, y),
+                    size = androidx.compose.ui.geometry.Size(barW, dotH),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                )
+                y -= (dotH + dotGap * 0.55f)
+            }
+
+            if (isCheapest) {
+                drawCircle(color = primary, radius = 4.dp.toPx(), center = Offset(cx, topY - 4.dp.toPx()))
+            }
+
+            if (idx % 2 == 0) {
+                val measured = textMeasurer.measure(
+                    day.dateLabel,
+                    style = TextStyle(
+                        color = if (isCheapest) primary else muted,
+                        fontSize = 8.5.sp,
+                        fontWeight = if (isCheapest) FontWeight.Bold else FontWeight.Medium
+                    )
+                )
+                drawText(
+                    measured,
+                    topLeft = Offset(
+                        (cx - measured.size.width / 2f).coerceIn(0f, (w - measured.size.width).coerceAtLeast(0f)),
+                        chartH + 3.dp.toPx()
+                    )
+                )
+            }
+        }
+
+        if (trendPoints.size >= 2) {
+            val linePath = Path().apply {
+                moveTo(trendPoints.first().x, trendPoints.first().y)
+                for (i in 1 until trendPoints.size) {
+                    lineTo(trendPoints[i].x, trendPoints[i].y)
+                }
+            }
+            drawPath(
+                path = linePath,
+                color = muted.copy(alpha = 0.65f),
+                style = Stroke(
+                    width = 1.6.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                )
+            )
+        }
+    }
+}
+
+private data class SampleAirlineOption(
+    val airline: String,
+    val flightCode: String,
+    val routeText: String,
+    val stopLabel: String,
+    val durationText: String,
+    val timesText: String,
+    val fareLocal: Int
+)
+
+private fun buildSampleAirlineOptions(
+    origin: AirportMeta,
+    dest: AirportMeta,
+    isDomestic: Boolean,
+    distanceKm: Int,
+    baseFareLocal: Int
+): List<SampleAirlineOption> {
+    val estHours = (distanceKm / 780.0 + 0.45)
+    val h = estHours.toInt()
+    val m = ((estHours - h) * 60).roundToInt()
+    val durText = "${h}h ${m}m"
+
+    return if (isDomestic) {
+        listOf(
+            SampleAirlineOption(
+                airline = "IndiGo",
+                flightCode = "6E 204",
+                routeText = "${origin.iata} → ${dest.iata}",
+                stopLabel = "Direct",
+                durationText = durText,
+                timesText = "07:15 AM – 09:40 AM",
+                fareLocal = (baseFareLocal * 0.96).roundToInt()
+            ),
+            SampleAirlineOption(
+                airline = "Air India",
+                flightCode = "AI 538",
+                routeText = "${origin.iata} → ${dest.iata}",
+                stopLabel = "Direct",
+                durationText = durText,
+                timesText = "01:30 PM – 04:05 PM",
+                fareLocal = (baseFareLocal * 1.05).roundToInt()
+            )
+        )
+    } else {
+        listOf(
+            SampleAirlineOption(
+                airline = "Air India",
+                flightCode = "AI 129",
+                routeText = "${origin.iata} → ${dest.iata}",
+                stopLabel = "Direct",
+                durationText = durText,
+                timesText = "09:30 AM – 04:35 PM",
+                fareLocal = baseFareLocal
+            ),
+            SampleAirlineOption(
+                airline = "Emirates",
+                flightCode = "EK 543",
+                routeText = "${origin.iata} → DXB → ${dest.iata}",
+                stopLabel = "1 Stop",
+                durationText = "${h + 2}h ${m}m",
+                timesText = "08:15 AM – 05:45 PM",
+                fareLocal = (baseFareLocal * 1.08).roundToInt()
+            ),
+            SampleAirlineOption(
+                airline = "British Airways",
+                flightCode = "BA 036",
+                routeText = "${origin.iata} → ${dest.iata}",
+                stopLabel = "Direct",
+                durationText = durText,
+                timesText = "10:45 PM – 06:10 AM",
+                fareLocal = (baseFareLocal * 1.14).roundToInt()
+            )
+        )
     }
 }
 
@@ -1170,10 +1654,9 @@ private fun AirportPickerDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    AnimatedRightPopupDialog(
+        onDismiss = onDismiss
+    ) { requestDismiss ->
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -1198,7 +1681,7 @@ private fun AirportPickerDialog(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = requestDismiss) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = "Close picker"
@@ -1398,6 +1881,9 @@ private fun formatCurrencyAmount(amount: Int, symbol: String): String {
     return "$symbol$formatted"
 }
 
+private fun formatPlainNumber(amount: Int): String =
+    java.text.NumberFormat.getIntegerInstance(Locale.US).format(amount)
+
 @Composable
 private fun CabinFareCard(
     cabin: FlightCabinClass,
@@ -1410,12 +1896,7 @@ private fun CabinFareCard(
     val primary = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surface
     val outline = MaterialTheme.colorScheme.outlineVariant
-    val label = when (cabin) {
-        FlightCabinClass.ECONOMY -> "Economy"
-        FlightCabinClass.PREMIUM_ECONOMY -> "Premium Eco"
-        FlightCabinClass.BUSINESS -> "Business"
-        FlightCabinClass.FIRST -> "First Class"
-    }
+    val label = cabin.label
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -1455,7 +1936,7 @@ private fun CabinFareCard(
             }
             Text(
                 text = "≈ $totalFormatted",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold).tabular(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
@@ -1468,4 +1949,3 @@ private fun CabinFareCard(
         }
     }
 }
-

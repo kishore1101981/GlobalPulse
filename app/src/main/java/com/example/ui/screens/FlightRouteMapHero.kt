@@ -108,18 +108,18 @@ import kotlin.math.tan
 
 enum class FlightMapLayer(val label: String) {
     TERRAIN("Terrain"),
-    STREET("Street"),
-    HYBRID("Hybrid");
+    SATELLITE("Satellite"),
+    STREET("Street");
 
     fun next(): FlightMapLayer = when (this) {
-        TERRAIN -> STREET
-        STREET -> HYBRID
-        HYBRID -> TERRAIN
+        TERRAIN -> SATELLITE
+        SATELLITE -> STREET
+        STREET -> TERRAIN
     }
 }
 
-private object SlippyTileCache {
-    private val cache = object : LruCache<String, ImageBitmap>(140) {}
+internal object SlippyTileCache {
+    private val cache = object : LruCache<String, ImageBitmap>(180) {}
 
     fun get(key: String): ImageBitmap? = cache.get(key)
 
@@ -129,16 +129,17 @@ private object SlippyTileCache {
 
         val urls = when (layer) {
             FlightMapLayer.TERRAIN -> listOf(
+                "https://tile.opentopomap.org/$z/$x/$y.png",
                 "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/$z/$y/$x",
                 "https://tile.openstreetmap.org/$z/$x/$y.png"
             )
-            FlightMapLayer.STREET -> listOf(
-                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x",
+            FlightMapLayer.SATELLITE -> listOf(
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x",
                 "https://tile.openstreetmap.org/$z/$x/$y.png"
             )
-            FlightMapLayer.HYBRID -> listOf(
-                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x",
-                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/$z/$y/$x"
+            FlightMapLayer.STREET -> listOf(
+                "https://tile.openstreetmap.org/$z/$x/$y.png",
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
             )
         }
 
@@ -162,7 +163,7 @@ private object SlippyTileCache {
                 requestMethod = "GET"
                 connectTimeout = 5_000
                 readTimeout = 5_000
-                setRequestProperty("User-Agent", "WorldPulse/2.9")
+                setRequestProperty("User-Agent", "WorldPulse/3.5 (OpenStreetMap Radar)")
             }
             if (conn.responseCode in 200..299) {
                 conn.inputStream.use { BitmapFactory.decodeStream(it) }
@@ -175,7 +176,7 @@ private object SlippyTileCache {
     }
 }
 
-private fun sampleGreatCircleLatLngs(
+internal fun sampleGreatCircleLatLngs(
     lat1Deg: Double,
     lon1Deg: Double,
     lat2Deg: Double,
@@ -214,25 +215,25 @@ private fun sampleGreatCircleLatLngs(
     }
 }
 
-private fun lonToWorldX(lon: Double, zoom: Double): Double =
+internal fun lonToWorldX(lon: Double, zoom: Double): Double =
     ((lon + 180.0) / 360.0) * 256.0 * 2.0.pow(zoom)
 
-private fun latToWorldY(lat: Double, zoom: Double): Double {
+internal fun latToWorldY(lat: Double, zoom: Double): Double {
     val clamped = lat.coerceIn(-85.0511, 85.0511)
     val rad = Math.toRadians(clamped)
     val mercN = ln(tan(rad) + 1.0 / cos(rad))
     return ((1.0 - mercN / PI) / 2.0) * 256.0 * 2.0.pow(zoom)
 }
 
-private fun worldXToLon(worldX: Double, zoom: Double): Double =
+internal fun worldXToLon(worldX: Double, zoom: Double): Double =
     (worldX / (256.0 * 2.0.pow(zoom))) * 360.0 - 180.0
 
-private fun worldYToLat(worldY: Double, zoom: Double): Double {
+internal fun worldYToLat(worldY: Double, zoom: Double): Double {
     val n = PI - 2.0 * PI * (worldY / (256.0 * 2.0.pow(zoom)))
     return Math.toDegrees(atan2(sinh(n), 1.0)).coerceIn(-85.0511, 85.0511)
 }
 
-private fun computeAutoFitZoom(
+internal fun computeAutoFitZoom(
     minLat: Double,
     maxLat: Double,
     minLon: Double,
@@ -442,7 +443,7 @@ private fun GoogleMapsFlightView(
     val mapType = when (mapLayer) {
         FlightMapLayer.TERRAIN -> MapType.TERRAIN
         FlightMapLayer.STREET -> MapType.NORMAL
-        FlightMapLayer.HYBRID -> MapType.HYBRID
+        FlightMapLayer.SATELLITE -> MapType.HYBRID
     }
 
     GoogleMap(
@@ -530,7 +531,7 @@ private fun SlippyFlightTerrainMap(
             .clipToBounds()
             .background(
                 when (mapLayer) {
-                    FlightMapLayer.HYBRID -> Color(0xFF0A192F)
+                    FlightMapLayer.SATELLITE -> Color(0xFF0A192F)
                     else -> Color(0xFF132A4A)
                 }
             )
@@ -868,7 +869,7 @@ private fun MapOverlayControlButton(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAirportLabel(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAirportLabel(
     textMeasurer: TextMeasurer,
     center: Offset,
     code: String,

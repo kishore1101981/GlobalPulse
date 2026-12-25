@@ -61,8 +61,8 @@ fun CurrencyPickerDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -129,8 +129,8 @@ fun CurrencyPickerDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+        confirmButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Close") }
         }
     )
 }
@@ -145,8 +145,8 @@ fun LanguagePickerDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -191,8 +191,8 @@ fun LanguagePickerDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+        confirmButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Close") }
         }
     )
 }
@@ -217,8 +217,8 @@ fun AddExpenseDialog(
     var category by remember { mutableStateOf(ExpenseCategory.FOOD) }
     var paidBy by remember { mutableStateOf(groupMembers.firstOrNull() ?: "You") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Quick Add Expense", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -285,10 +285,10 @@ fun AddExpenseDialog(
                 }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Cancel") }
         },
-        confirmButton = {
+        confirmButton = { requestDismiss ->
             Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull() ?: 0.0
@@ -301,6 +301,7 @@ fun AddExpenseDialog(
                             paidBy,
                             splitWithGroup
                         )
+                        requestDismiss()
                     }
                 },
                 modifier = Modifier.testTag("confirm_add_expense_button")
@@ -329,8 +330,8 @@ fun SplitPickerDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AnimatedRightAlertDialog(
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Split \"${expense.title}\"", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -355,11 +356,14 @@ fun SplitPickerDialog(
                 }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissButton = { requestDismiss ->
+            TextButton(onClick = requestDismiss) { Text("Cancel") }
         },
-        confirmButton = {
-            Button(onClick = { onConfirm(selected.toList()) }) { Text("Apply Split") }
+        confirmButton = { requestDismiss ->
+            Button(onClick = {
+                onConfirm(selected.toList())
+                requestDismiss()
+            }) { Text("Apply Split") }
         }
     )
 }

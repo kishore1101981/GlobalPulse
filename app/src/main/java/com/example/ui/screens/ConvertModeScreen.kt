@@ -1,6 +1,17 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -149,7 +160,7 @@ fun ConvertModeScreen(
     PullToRefreshBox(
         isRefreshing = isSyncing,
         onRefresh = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             onRefreshRates()
         },
         modifier = modifier.fillMaxSize()
@@ -157,6 +168,12 @@ fun ConvertModeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(top = 10.dp, bottom = 104.dp),
@@ -182,7 +199,10 @@ fun ConvertModeScreen(
                             if (showConverterHub) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                             tokens.pillShape
                         )
-                        .clickable { showConverterHub = !showConverterHub }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showConverterHub = !showConverterHub
+                        }
                         .testTag("converter_hub_toggle_button")
                 ) {
                     Row(
@@ -217,7 +237,10 @@ fun ConvertModeScreen(
                                 if (active) tokens.currencyAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
                                 tokens.pillShape
                             )
-                            .clickable { openCategory(cat) }
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                openCategory(cat)
+                            }
                             .testTag("converter_chip_${cat.name.lowercase()}")
                     ) {
                         Text(
@@ -233,10 +256,44 @@ fun ConvertModeScreen(
                 }
             }
 
-            if (showConverterHub) {
+            val stageKey = if (showConverterHub) "HUB" else selectedCategory.name
+            AnimatedContent(
+                targetState = stageKey,
+                transitionSpec = {
+                    val enter = scaleIn(
+                        initialScale = 0.94f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeIn(tween(190))
+                    val exit = scaleOut(
+                        targetScale = 0.96f,
+                        animationSpec = tween(140)
+                    ) + fadeOut(tween(140))
+                    (enter togetherWith exit) using SizeTransform(
+                        clip = false,
+                        sizeAnimationSpec = { _, _ ->
+                            spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        }
+                    )
+                },
+                label = "converter_stage_morph"
+            ) { stage ->
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+            if (stage == "HUB") {
                 ConverterCategoryHub(
                     activeCategory = selectedCategory,
-                    onSelectCategory = { openCategory(it) }
+                    onSelectCategory = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        openCategory(it)
+                    }
                 )
             } else if (selectedCategory != ConverterCategory.CURRENCY) {
                 UnitAndBaseConverterPanel(
@@ -285,7 +342,7 @@ fun ConvertModeScreen(
                     }
                     IconButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onRefreshRates()
                         },
                         modifier = Modifier.testTag("convert_refresh_rates_button")
@@ -325,7 +382,10 @@ fun ConvertModeScreen(
                                     Surface(
                                         shape = RoundedCornerShape(percent = 50),
                                         color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
-                                        onClick = { pickingForeign = true },
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            pickingForeign = true
+                                        },
                                         modifier = Modifier.testTag("convert_foreign_picker")
                                     ) {
                                         Text(
@@ -372,7 +432,10 @@ fun ConvertModeScreen(
                                     Surface(
                                         shape = RoundedCornerShape(percent = 50),
                                         color = tokens.currencyAccent.copy(alpha = 0.22f),
-                                        onClick = { pickingHome = true },
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            pickingHome = true
+                                        },
                                         modifier = Modifier.testTag("convert_home_picker")
                                     ) {
                                         Text(
@@ -500,7 +563,10 @@ fun ConvertModeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .clickable { onKeypadTap("C") }
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onKeypadTap("C")
+                            }
                             .testTag("calc_key_clear"),
                         shape = RoundedCornerShape(percent = 50),
                         alpha = 0.06f,
@@ -527,6 +593,8 @@ fun ConvertModeScreen(
                     rateSnapshot = rateSnapshot,
                     onSelectHomeCurrency = onSelectHomeCurrency
                 )
+            }
+            }
             }
         }
     }

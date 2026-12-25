@@ -58,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -112,6 +114,7 @@ fun SettingsModeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val flowPhase = rememberLivingShimmerPhase(durationMillis = 6400)
@@ -168,7 +171,10 @@ fun SettingsModeScreen(
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.14f else 0.22f),
-                    onClick = onBack,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onBack()
+                    },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .border(
@@ -308,7 +314,10 @@ fun SettingsModeScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                             shape = RoundedCornerShape(16.dp)
                         )
-                        .clickable { onToggleAutoUpdate(!autoUpdateEnabled) }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleAutoUpdate(!autoUpdateEnabled)
+                        }
                         .testTag("settings_auto_update_row")
                 ) {
                     Row(
@@ -341,7 +350,10 @@ fun SettingsModeScreen(
                         }
                         Switch(
                             checked = autoUpdateEnabled,
-                            onCheckedChange = onToggleAutoUpdate,
+                            onCheckedChange = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleAutoUpdate(it)
+                            },
                             modifier = Modifier.testTag("settings_auto_update_switch")
                         )
                     }
@@ -354,7 +366,10 @@ fun SettingsModeScreen(
                 )
 
                 Button(
-                    onClick = onCheckUpdates,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onCheckUpdates()
+                    },
                     enabled = !isCheckingUpdates,
                     shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier
@@ -376,7 +391,10 @@ fun SettingsModeScreen(
                 }
 
                 OutlinedButton(
-                    onClick = onOpenUpdateInfo,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenUpdateInfo()
+                    },
                     shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -394,6 +412,7 @@ fun SettingsModeScreen(
 
                 OutlinedButton(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (!isSharingApk) {
                             isSharingApk = true
                             scope.launch {
@@ -480,7 +499,10 @@ fun SettingsModeScreen(
                         )
                     }
                     IconButton(
-                        onClick = onRefreshRates,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onRefreshRates()
+                        },
                         enabled = !isSyncingRates,
                         modifier = Modifier.testTag("settings_refresh_rates_button")
                     ) {
@@ -509,7 +531,10 @@ fun SettingsModeScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                             shape = RoundedCornerShape(16.dp)
                         )
-                        .clickable { pickHome = true }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickHome = true
+                        }
                         .testTag("settings_home_currency_row")
                 ) {
                     Row(
@@ -545,7 +570,10 @@ fun SettingsModeScreen(
                             color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f),
                             shape = RoundedCornerShape(16.dp)
                         )
-                        .clickable { pickForeign = true }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickForeign = true
+                        }
                         .testTag("settings_travel_currency_row")
                 ) {
                     Row(
@@ -610,8 +638,8 @@ fun SettingsModeScreen(
 
                 FeatureGuideRow(
                     icon = Icons.Outlined.Flight,
-                    title = "Live Flight Radar & Airport Amenities",
-                    description = "Track flights on terrain/street maps with departure & arrival times, telemetry, terminal & Wi-Fi details, food & lounge locations, and Pin Live alerts."
+                    title = "Live Flight Radar, Open Map & Forecast",
+                    description = "Search routes with 14-day fare trends, explore live aircraft on Terrain/Satellite/Street Open Map API layers, view terminal amenities, and Pin Live alerts."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
@@ -634,8 +662,8 @@ fun SettingsModeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Palette,
-                    title = "${AppTheme.entries.size} Curated Themes",
-                    description = "Switch across 10 clean themes including Minimal Vibrant, AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth, and OEM Stock."
+                    title = "Curated Themes",
+                    description = "Switch across Minimal Vibrant, AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth, and OEM Stock."
                 )
 
                 Text(
@@ -680,6 +708,26 @@ fun SettingsModeScreen(
 
                 ChangelogVersionRow(
                     version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
+                    date = "Spring Morphs, Branch Connectors & Haptics",
+                    highlights = listOf(
+                        "Animated state changes across pages and cards using smooth bouncy spring transitions and size morphing instead of hard cuts.",
+                        "Added subtle curved node-to-node Bézier connector lines branching from flight/radar/time destination queries directly into Convert Currency and Translate Locally cards.",
+                        "Added tactile haptic feedback cues on button presses, voice activation, flight radar refreshes, and live currency FX syncs."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.5",
+                    date = "UI Revamp & Live Open Map",
+                    highlights = listOf(
+                        "Revamped Flight Search with world map route arc, Round Trip/One Way switcher, stacked FROM/TO cards with vertical swap, 2x2 Depart/Return/Passengers/Class grid, 14-day dotted forecast chart, and Active Live Activity progress.",
+                        "Added dedicated Live Map tab connected to public Open Map APIs (OpenTopoMap Terrain, Esri Satellite, and OpenStreetMap Street) with aircraft radar overlays and search.",
+                        "Added smooth fade-in from right and fade-out to right animations across all popups, and cleaned up Settings theme headers."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.4",
                     date = "Streamlined Navigation",
                     highlights = listOf(
                         "Removed the redundant Settings tab from the bottom bar—Settings stays hidden and opens exclusively via the top-right Settings icon.",

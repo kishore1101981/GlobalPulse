@@ -5,10 +5,13 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -78,6 +81,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.model.LanguageOption
+import com.example.ui.components.AnimatedRightPopupDialog
 import com.example.ui.components.LanguagePickerDialog
 
 /**
@@ -175,6 +179,12 @@ fun TranslateModeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -190,7 +200,10 @@ fun TranslateModeScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { pickingSource = true }
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        pickingSource = true
+                    }
                     .testTag("translate_source_lang_pill")
             ) {
                 Box(
@@ -225,7 +238,10 @@ fun TranslateModeScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { pickingTarget = true }
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        pickingTarget = true
+                    }
                     .testTag("translate_target_lang_pill")
             ) {
                 Box(
@@ -266,7 +282,10 @@ fun TranslateModeScreen(
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    onClick = onDownloadPack,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onDownloadPack()
+                    },
                     enabled = !isDownloadingModel
                 ) {
                     Row(
@@ -351,14 +370,20 @@ fun TranslateModeScreen(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (inputText.isNotEmpty()) {
-                            IconButton(onClick = { onSpeak(inputText, sourceLang) }) {
+                            IconButton(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSpeak(inputText, sourceLang)
+                            }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                     contentDescription = stringResource(R.string.translate_speak_desc),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { onInputChange("") }) {
+                            IconButton(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onInputChange("")
+                            }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "Clear text",
@@ -379,6 +404,12 @@ fun TranslateModeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -421,7 +452,10 @@ fun TranslateModeScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     IconButton(
-                        onClick = { onSpeak(translatedOutput, targetLang) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSpeak(translatedOutput, targetLang)
+                        },
                         enabled = translatedOutput.isNotBlank()
                     ) {
                         Icon(
@@ -582,10 +616,10 @@ private fun FullscreenSpeakAndTranslateDialog(
     val onBg = MaterialTheme.colorScheme.onBackground
     val primary = MaterialTheme.colorScheme.primary
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    AnimatedRightPopupDialog(
+        onDismiss = onDismiss,
+        fullScreen = true
+    ) { requestDismiss ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -613,7 +647,10 @@ private fun FullscreenSpeakAndTranslateDialog(
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .clickable(onClick = onPickSource)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onPickSource()
+                            }
                     ) {
                         Text(
                             text = sourceLabel,
@@ -645,7 +682,10 @@ private fun FullscreenSpeakAndTranslateDialog(
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .clickable(onClick = onPickTarget)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onPickTarget()
+                            }
                     ) {
                         Text(
                             text = targetLabel,
@@ -660,7 +700,10 @@ private fun FullscreenSpeakAndTranslateDialog(
                 Spacer(modifier = Modifier.width(6.dp))
 
                 IconButton(
-                    onClick = onDismiss,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        requestDismiss()
+                    },
                     modifier = Modifier.testTag("fullscreen_close_button")
                 ) {
                     Icon(
@@ -701,14 +744,20 @@ private fun FullscreenSpeakAndTranslateDialog(
                             )
                             Row {
                                 if (inputText.isNotBlank()) {
-                                    IconButton(onClick = onSpeakSource) {
+                                    IconButton(onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSpeakSource()
+                                    }) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                             contentDescription = "Speak source phrase",
                                             tint = primary
                                         )
                                     }
-                                    IconButton(onClick = { onInputChange("") }) {
+                                    IconButton(onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onInputChange("")
+                                    }) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = "Clear phrase",
@@ -821,7 +870,10 @@ private fun FullscreenSpeakAndTranslateDialog(
                     )
 
                     Button(
-                        onClick = onSpeakTarget,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSpeakTarget()
+                        },
                         enabled = translatedOutput.isNotBlank(),
                         shape = RoundedCornerShape(percent = 50),
                         modifier = Modifier

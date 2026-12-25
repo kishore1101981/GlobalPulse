@@ -27,6 +27,7 @@
 
     <!-- Modes -->
     <string name="mode_flights">Flights</string>
+    <string name="mode_live_map">Live Map</string>
     <string name="mode_time">Time</string>
     <string name="mode_convert">Convert</string>
     <string name="mode_translate">Translate</string>
