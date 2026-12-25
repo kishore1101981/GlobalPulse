@@ -2,6 +2,15 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.2.0 (2026-12-25)
+- **Theme-Adaptive Wavy Update Screen & Auto-Prompt**: Added the full-screen wavy sinusoidal circular progress ring with theme-specific ambient particles, and wired automatic prompting whenever a newer version is available (right after the launch splash).
+- **Seasonal Brand Ornament**: Added a year-round seasonal ornament on top of the "W" in **WorldPulse** (red & white Santa beanie hat during Christmas).
+- **Developer Details**: Added Kishore Kumar's developer card inside **Settings** with tappable email and GitHub repository links.
+- **Opening Sound Controls**: Trimmed opening jet sound to **2 seconds**, removed exit sound effects completely, and added an **Opening Sound Effect On/Off** toggle in **Settings**.
+- **Smarter Voice Translate**: Changing source language clears old text cleanly, swapping **From ↔ To** preserves your text, and speaking auto-translates and speaks the target language right after you stop talking.
+- **International & Domestic Flight Tabs**: Added separate **International** and **Domestic** Arrivals & Departures tabs above **Quick Bookings**.
+- **Direct App Launch & Lighter Release APK**: Booking links open installed apps directly (or browser to save phone storage), compressed assets, and removed `x86_64` from release builds so release APKs target **10–15 MB**.
+
 ## v2.9.5 (2026-12-25)
 - Added **Press & Hold to Speak** pill button + longer listening windows and interactive **Fullscreen Speak & Translate** mode with two-way language switching.
 - Added **Airport Details & Food/Amenities Directory** inside Flights with terminal guides, Wi-Fi status, food courts, lounges, and ground transit.
