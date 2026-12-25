@@ -60,4 +60,11 @@
         android:text="Tap to view arrivals &amp; departures"
         android:textColor="#CBD5E1"
         android:textSize="12sp" />
+    <ListView
+        android:id="@+id/widget_recent_flights"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#334155"
+        android:dividerHeight="1dp" />
 </LinearLayout>

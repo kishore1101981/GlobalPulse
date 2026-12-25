@@ -57,6 +57,10 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
+        "Flight searches now retain their selections when switching to Currency or Translation.",
+        "Selected themes now apply correctly and persist across restarts.",
+        "The flight widget includes a scrollable recent-flight history.",
+        "Fare labels and update highlights have improved spacing.",
         "Inbuilt Flight Results & Transit Itineraries: View price status, outlook, nonstop & 1-stop transit flights, and CO2e savings directly inside WorldPulse.",
         "110+ Global Airports Grouped by Country & State: Instant airport lookup across Indonesia (Jakarta), Philippines, Egypt, Mexico, and 60+ countries.",
         "Lag-Free Offline Vector Radar & Reordered Flights Tab: Flight Search first, unobstructed flight path, International Departures, and zero duplicate cards.",
@@ -231,6 +235,7 @@ fun WhatsNewUpdatedDialog(
                             )
                             Text(
                                 text = item,
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 13.sp,
                                     lineHeight = 18.sp

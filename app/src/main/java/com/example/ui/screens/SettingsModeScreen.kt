@@ -702,9 +702,13 @@ fun SettingsModeScreen(
                 }
 
                 ChangelogVersionRow(
-                    version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
-                    date = "In-App Flight Search, Offline Map, Fullscreen & Landscape",
+                    version = "v${BuildConfig.VERSION_NAME} (Current)",
+                    date = "Search, Themes, Widgets & Fare Labels",
                     highlights = listOf(
+                        "Flight search selections are retained when opening Currency or Translation.",
+                        "Selected themes now apply and persist across app restarts.",
+                        "The flight widget shows a scrollable history of recent flights. Widget pin confirmation messages have been removed.",
+                        "Fare class labels wrap beside their icons, and update highlights appear on separate lines.",
                         "Inbuilt Flight Search window showing price outlook ('Prices are unlikely to drop below...'), Low/Typical/High status, Nonstop & 1-Stop Transit itineraries, emissions comparison, and Country/State airport grouping across 110+ global hubs.",
                         "Reordered Flights menu cleanly with zero duplicates: Flight Search -> Live Flight Details -> Arrivals & Departures -> International Departures -> Quick Bookings.",
                         "Lag-free offline vector flight radar map without text blocking the route path, plus Full-Screen Zoom Mode with pill Back button & compact outside-map layer controls on Live Map.",
@@ -1036,13 +1040,7 @@ fun SettingsModeScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, FlightWidgetProvider::class.java)
-                            Toast.makeText(
-                                context,
-                                if (ok) "Confirm on your home screen to add Flights widget"
-                                else "Long-press home screen → Widgets → WorldPulse Flights",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            WorldPulseWidgetHelper.requestPinWidget(context, FlightWidgetProvider::class.java)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -1056,13 +1054,7 @@ fun SettingsModeScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, CurrencyWidgetProvider::class.java)
-                            Toast.makeText(
-                                context,
-                                if (ok) "Confirm on your home screen to add Currency widget"
-                                else "Long-press home screen → Widgets → WorldPulse Currency",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            WorldPulseWidgetHelper.requestPinWidget(context, CurrencyWidgetProvider::class.java)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -1076,13 +1068,7 @@ fun SettingsModeScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            val ok = WorldPulseWidgetHelper.requestPinWidget(context, WorldTimeWidgetProvider::class.java)
-                            Toast.makeText(
-                                context,
-                                if (ok) "Confirm on your home screen to add Time widget"
-                                else "Long-press home screen → Widgets → WorldPulse World Time",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            WorldPulseWidgetHelper.requestPinWidget(context, WorldTimeWidgetProvider::class.java)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -1096,20 +1082,6 @@ fun SettingsModeScreen(
                     }
                 }
 
-                OutlinedButton(
-                    onClick = {
-                        val msg = WorldPulseWidgetHelper.openOemThemeHub(context)
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("open_oem_theme_hub_button")
-                ) {
-                    Icon(Icons.Outlined.Palette, contentDescription = "Open OEM theme hub", modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Open Phone Theme Hub (Samsung / Xiaomi / ColorOS / Vivo)")
-                }
             }
         }
     }
@@ -1151,6 +1123,7 @@ private fun ChangelogVersionRow(
                 )
                 Text(
                     text = bullet,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 16.sp

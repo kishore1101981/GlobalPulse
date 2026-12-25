@@ -51,9 +51,8 @@ object AppUpdateNotifier {
     private const val RESUME_CHECK_COOLDOWN_MS = 45 * 1000L
     private const val PERIODIC_INTERVAL_MS = 15 * 60 * 1000L
     private const val MIN_VALID_APK_BYTES = 100_000L
-    const val RELEASES_PAGE_URL = "https://github.com/kishore1101981/PayPannu/releases"
+    const val RELEASES_PAGE_URL = "https://github.com/kishore1101981/WorldPulse/releases"
     private val RELEASE_API_ENDPOINTS = listOf(
-        "https://api.github.com/repos/kishore1101981/PayPannu/releases/latest",
         "https://api.github.com/repos/kishore1101981/WorldPulse/releases/latest"
     )
     private const val TAG = "AppUpdateNotifier"

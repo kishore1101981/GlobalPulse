@@ -85,15 +85,34 @@ object WidgetDataBridge {
         subtitle: String,
         badge: String = "LIVE"
     ) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val previous = runCatching {
+            val array = org.json.JSONArray(prefs.getString("recent_flights", "[]"))
+            (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+        }.getOrDefault(emptyList())
+        val recent = org.json.JSONArray()
+        recent.put(org.json.JSONObject().put("title", title).put("subtitle", subtitle).put("badge", badge))
+        previous.filter { it.optString("title") != title }.take(9).forEach { recent.put(it) }
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
+            .putString("recent_flights", recent.toString())
             .putString(KEY_FLIGHT_TITLE, title)
             .putString(KEY_FLIGHT_SUBTITLE, subtitle)
             .putString(KEY_FLIGHT_BADGE, badge)
             .apply()
         refreshWidget(context, FlightWidgetProvider::class.java)
     }
+
+    fun readRecentFlights(context: Context): List<FlightWidgetSnapshot> = runCatching {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val array = org.json.JSONArray(prefs.getString("recent_flights", "[]"))
+        (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let {
+                FlightWidgetSnapshot(it.optString("title"), it.optString("subtitle"), it.optString("badge"))
+            }
+        }
+    }.getOrDefault(emptyList())
 
     fun readFlightSnapshot(context: Context): FlightWidgetSnapshot {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

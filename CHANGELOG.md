@@ -2,6 +2,14 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.7.3 (2026-12-25)
+- Retain flight search selections when opening Currency or Translation.
+- Apply the selected theme and preserve it across restarts.
+- Add a scrollable recent-flight history to the home-screen widget.
+- Remove widget confirmation toasts and the theme shortcut from the widget section.
+- Improve fare label wrapping and separate update highlights.
+- Use the WorldPulse repository for update checks.
+
 ## v3.7.0 (2026-12-25)
 - **Landscape Mode Fit & Cutout Support**: Adapted Flights, Live Map, Convert, Translate, World Time, Settings, launch splash, and navigation rail cleanly to landscape orientation without clipping.
 - **Global Country/State/Airport Search & Transit Flights**: Expanded airport coverage to 110+ global hubs across 60+ countries (including Jakarta, Manila, Cebu, Cairo, Mexico City, Cancun, and more) with country/state grouping and 1-stop transit itineraries.

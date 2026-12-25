@@ -124,9 +124,23 @@ enum class FlightTripType(val label: String, val queryText: String) {
     ONE_WAY("One Way", "one way")
 }
 
+private data class FlightSearchSnapshot(
+    val tripType: FlightTripType = FlightTripType.ROUND_TRIP,
+    val passengers: Int = 1,
+    val cabin: FlightCabinClass = FlightCabinClass.ECONOMY,
+    val source: AirportMeta? = null,
+    val destination: AirportMeta? = null,
+    val sourceOverridden: Boolean = false,
+    val departure: LocalDate = LocalDate.now().plusDays(1),
+    val returning: LocalDate = LocalDate.now().plusDays(6)
+)
+private object FlightSearchSession {
+    var snapshot = FlightSearchSnapshot()
+}
+
 enum class FlightCabinClass(val label: String, val queryText: String) {
     ECONOMY("Economy", "economy"),
-    PREMIUM_ECONOMY("Premium Eco", "premium economy"),
+    PREMIUM_ECONOMY("Premium Economy", "premium economy"),
     BUSINESS("Business", "business class"),
     FIRST("First Class", "first class")
 }
@@ -150,13 +164,13 @@ fun GoogleFlightsSearchPanel(
     val haptic = LocalHapticFeedback.current
     val airports = remember { LiveFlightRadarService.knownAirports }
 
-    var tripType by remember { mutableStateOf(FlightTripType.ROUND_TRIP) }
-    var passengerCount by remember { mutableIntStateOf(1) }
-    var cabinClass by remember { mutableStateOf(FlightCabinClass.ECONOMY) }
-
-    var userOverrodeSource by remember { mutableStateOf(false) }
-    var sourceAirport by remember { mutableStateOf(nearestAirport) }
-    var destinationAirport by remember { mutableStateOf<AirportMeta?>(null) }
+    val savedSearch = remember { FlightSearchSession.snapshot }
+    var tripType by remember { mutableStateOf(savedSearch.tripType) }
+    var passengerCount by remember { mutableIntStateOf(savedSearch.passengers) }
+    var cabinClass by remember { mutableStateOf(savedSearch.cabin) }
+    var userOverrodeSource by remember { mutableStateOf(savedSearch.sourceOverridden) }
+    var sourceAirport by remember { mutableStateOf(savedSearch.source ?: nearestAirport) }
+    var destinationAirport by remember { mutableStateOf(savedSearch.destination) }
 
     LaunchedEffect(nearestAirport.iata) {
         if (!userOverrodeSource) {
@@ -164,8 +178,14 @@ fun GoogleFlightsSearchPanel(
         }
     }
 
-    var departureDate by remember { mutableStateOf(LocalDate.now().plusDays(1)) }
-    var returnDate by remember { mutableStateOf(LocalDate.now().plusDays(6)) }
+    var departureDate by remember { mutableStateOf(savedSearch.departure) }
+    var returnDate by remember { mutableStateOf(savedSearch.returning) }
+    androidx.compose.runtime.SideEffect {
+        FlightSearchSession.snapshot = FlightSearchSnapshot(
+            tripType, passengerCount, cabinClass, sourceAirport, destinationAirport,
+            userOverrodeSource, departureDate, returnDate
+        )
+    }
 
     var showPassengerMenu by remember { mutableStateOf(false) }
     var showCabinMenu by remember { mutableStateOf(false) }
@@ -1969,12 +1989,12 @@ private fun CabinFareCard(
             ) {
                 Text(
                     text = label,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
                     ),
                     color = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 2
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,

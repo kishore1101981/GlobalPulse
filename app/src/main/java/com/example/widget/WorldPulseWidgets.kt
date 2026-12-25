@@ -37,12 +37,24 @@ class FlightWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_flight_title, snap.title)
                 setTextViewText(R.id.widget_flight_subtitle, snap.subtitle)
                 setTextViewText(R.id.widget_flight_badge, snap.badge)
+                val serviceIntent = Intent(context, RecentFlightWidgetService::class.java).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                }
+                setRemoteAdapter(R.id.widget_recent_flights, serviceIntent)
+                setEmptyView(R.id.widget_recent_flights, R.id.widget_flight_title)
+                setViewVisibility(
+                    R.id.widget_flight_subtitle,
+                    if (WidgetDataBridge.readRecentFlights(context).isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+                )
                 setOnClickPendingIntent(
                     R.id.widget_flight_root,
                     buildTabPendingIntent(context, "flights", 3101)
                 )
             }
             manager.updateAppWidget(widgetId, views)
+            @Suppress("DEPRECATION")
+            manager.notifyAppWidgetViewDataChanged(widgetId, R.id.widget_recent_flights)
         }
     }
 }

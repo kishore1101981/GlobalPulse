@@ -320,7 +320,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                 val monthEndEnabled = values[3] as Boolean
                 _uiState.update {
                     it.copy(
-                        selectedTheme = AppThemeOption.MINIMALIST_MONO,
+                        selectedTheme = AppThemeOption.fromId(themeId),
                         appearanceMode = AppearanceMode.fromId(modeId),
                         isSecretThemeUnlocked = unlocked,
                         monthEndAutoEnabled = monthEndEnabled,
