@@ -55,6 +55,7 @@ fun BrandHeaderBar(
 ) {
     val haptic = LocalHapticFeedback.current
     val glassShape = RoundedCornerShape(percent = 50)
+    val seasonalEvent = androidx.compose.runtime.remember { GlobalSeasonalCalendar.currentEvent() }
 
     Box(
         modifier = modifier
@@ -88,6 +89,13 @@ fun BrandHeaderBar(
             )
             .testTag("brand_header_bar")
     ) {
+        // Flowing seasonal ambient particles clipped inside the glass title header
+        SeasonalTitleParticleOverlay(
+            event = seasonalEvent,
+            isLight = isLight,
+            modifier = Modifier.matchParentSize()
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -95,9 +103,10 @@ fun BrandHeaderBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 SeasonalBrandTitle(
                     text = "WorldPulse",
+                    event = seasonalEvent,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.8).sp,
@@ -110,12 +119,22 @@ fun BrandHeaderBar(
                     textTestTag = "brand_title_worldpulse"
                 )
                 Text(
-                    text = "Global Travel Hub & Time Zones",
+                    text = if (seasonalEvent.isFestival) {
+                        "${seasonalEvent.label} · Global Travel Hub"
+                    } else {
+                        "Global Travel Hub & Time Zones"
+                    },
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (seasonalEvent.isFestival) {
+                        seasonalEvent.accentColor.copy(alpha = if (isLight) 0.90f else 0.95f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.testTag("brand_tagline")
                 )
             }

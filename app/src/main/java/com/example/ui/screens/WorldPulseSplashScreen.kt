@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.example.ui.components.GlobalSeasonalCalendar
 import com.example.ui.components.SeasonalBrandTitle
+import com.example.ui.components.SeasonalTitleParticleOverlay
 import kotlinx.coroutines.delay
 
 /**
@@ -262,8 +264,10 @@ fun WorldPulseSplashScreen(
 
             Spacer(modifier = Modifier.height(22.dp))
 
+            val splashEvent = remember { GlobalSeasonalCalendar.currentEvent() }
             SeasonalBrandTitle(
                 text = "WorldPulse",
+                event = splashEvent,
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 42.sp,
@@ -280,7 +284,11 @@ fun WorldPulseSplashScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Global Travel Hub & Time Zones",
+                text = if (splashEvent.isFestival) {
+                    "${splashEvent.label} · Global Travel Hub"
+                } else {
+                    "Global Travel Hub & Time Zones"
+                },
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp,
@@ -291,6 +299,17 @@ fun WorldPulseSplashScreen(
                 modifier = Modifier.testTag("splash_tagline")
             )
         }
+
+        // Flowing seasonal ambient particles across the launch splash (e.g., snow during Christmas)
+        val splashBackdropEvent = remember { GlobalSeasonalCalendar.currentEvent() }
+        SeasonalTitleParticleOverlay(
+            event = splashBackdropEvent,
+            isLight = false,
+            particleCount = splashBackdropEvent.particleCount + 12,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = brandAlpha }
+        )
 
         // Thin progress bar along the bottom spanning the full intro -> brand finale
         Column(
