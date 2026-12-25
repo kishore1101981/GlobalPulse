@@ -568,6 +568,134 @@ fun SettingsModeScreen(
                 )
             }
         }
+
+        // 5. Version History & What's New (v1.0.0 to v3.1.0)
+        item(key = "settings_changelog") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .livingFluidGlass(
+                        shape = RoundedCornerShape(26.dp),
+                        isLight = isLight,
+                        accent = MaterialTheme.colorScheme.primary,
+                        interiorAlpha = if (isLight) 0.54f else 0.36f,
+                        shimmerPhase = flowPhase
+                    )
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SystemUpdate,
+                        contentDescription = "Version History",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "What's New & Version History",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                ChangelogVersionRow(
+                    version = "v3.1.0 (Current)",
+                    date = "Latest Build",
+                    highlights = listOf(
+                        "Secret video Easter egg: tap 3 times on the app title to launch the immersive flight loop video dialog.",
+                        "Direct Bookings & Transit links: Taxis (Uber, Ola, Rapido), Airport Metro, Express Trains, and Hotels (OYO, Airbnb, Booking.com) integrated directly into flight details.",
+                        "Windows 11 style UTC offset categorization in the World Time tab with enhanced search contrast.",
+                        "One-tap APK sharing directly from settings."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.0.0",
+                    date = "System Upgrade",
+                    highlights = listOf(
+                        "Windows 11 style chronological UTC offset time zone grouping.",
+                        "Live airport terminal, Wi-Fi, food, and lounge amenities.",
+                        "Background update checks and seamless 1-step installer."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v2.5.0",
+                    date = "Voice & Glass Upgrade",
+                    highlights = listOf(
+                        "Press-and-hold voice dictation for instant speech translation.",
+                        "Fullscreen Speak & Translate across 55+ languages with audio playback.",
+                        "14 frosted Liquid Glass themes with adaptive shimmering backgrounds."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v2.0.0",
+                    date = "Global Radar & Converter Hub",
+                    highlights = listOf(
+                        "Live Flight Radar map with telemetry and Pin Live status notifications.",
+                        "GPS-detected timezone resolver with device clock fallback.",
+                        "10-category converter hub (Currency, Length, Area, Volume, Weight, Temp, Speed, Pressure, Power, BIN/OCT/DEC/HEX)."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v1.0.0",
+                    date = "Initial Release",
+                    highlights = listOf(
+                        "Initial offline-first FX currency converter and Material 3 travel UI.",
+                        "Lightweight local database caching and zero-ads architecture."
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangelogVersionRow(
+    version: String,
+    date: String,
+    highlights: List<String>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = version,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        highlights.forEach { bullet ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+                Text(
+                    text = bullet,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 16.sp
+                )
+            }
+        }
     }
 }
 
