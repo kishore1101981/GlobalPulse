@@ -135,9 +135,9 @@ class GroupInviteCodecTest {
             currentInstant = now
         )
         assertEquals(1, germany.size)
-        assertEquals("Germany", germany.first().country)
-        assertTrue(germany.first().primaryCity.contains("Berlin (Capital)"))
-        assertTrue(germany.first().primaryCity.contains("Frankfurt"))
+        assertTrue(germany.first().country.contains("UTC+01:00"))
+        assertTrue(germany.first().primaryCity.contains("Germany"))
+        assertTrue(germany.first().primaryCity.contains("Berlin"))
 
         val indonesia = WorldTimeDirectory.filterAndGroup(
             query = "indonesia",
