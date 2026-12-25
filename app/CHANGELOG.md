@@ -1,5 +1,13 @@
 # Changelog - WorldPulse
 
+## v3.2.0 (2026-12-25)
+- **Seasonal Brand Ornament**: Added a year-round seasonal ornament directly on top of the "W" in **WorldPulse** (red & white Santa beanie hat during Christmas!).
+- **Developer Details**: Added Kishore Kumar's developer card inside **Settings** with tappable email and GitHub repository links.
+- **Opening Sound Controls**: Trimmed opening jet sound strictly to **2 seconds**, removed exit sound effects completely, and added an **Opening Sound Effect On/Off** toggle in **Settings**.
+- **Smarter Voice Translate**: Clearing source language now resets old text cleanly, swapping **From ↔ To** preserves and moves your text properly, and speaking auto-translates & speaks the target language right after you stop talking.
+- **International & Domestic Flight Tabs**: Added separate **International** and **Domestic** Arrivals & Departures tabs above **Quick Bookings**.
+- **Direct App Launch & Lighter Release APK**: Hotel, Cab, and Food links open installed apps directly (or browser to save phone storage), trimmed audio & compressed hero images, and removed `x86_64` from release builds so release APKs target **10–15 MB**.
+
 ## v2.8.0 (2026-12-24)
 - **True Coordinate-Projected Flight Map (Zero API Key)**: Replaced the fixed decorative flight curve on the Flights hero with a live great-circle map projected from the **exact departure, live aircraft, and arrival latitude/longitude**, complete with offline coastline vectors, lat/lon grid, rotated jet heading silhouette, pulsing live position beacon, and true **route progress % / remaining km**—with zero Google Maps billing, API keys, or third-party watermarks.
 - **Accurate Live Alerts Progress**: Pinned Live Alerts now use the real distance-based flight progress percentage and remaining km to the actual destination airport.

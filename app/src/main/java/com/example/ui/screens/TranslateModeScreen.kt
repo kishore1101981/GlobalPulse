@@ -336,8 +336,8 @@ fun TranslateModeScreen(
                 ) {
                     PressAndSpeakPillButton(
                         isListening = isListeningVoice,
-                        idleLabel = "Hold to Speak",
-                        listeningLabel = "Listening… Release",
+                        idleLabel = "Tap or Hold to Speak",
+                        listeningLabel = "Listening… Auto-translates",
                         onPressStart = { holdMode ->
                             if (hasMicPermission()) {
                                 onStartVoiceInput(holdMode)
@@ -519,7 +519,9 @@ fun PressAndSpeakPillButton(
                         }
                         val pressedAt = System.currentTimeMillis()
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onPressStart(true)
+                        // Start with auto-stop end-of-speech enabled so quick tap automatically
+                        // translates and speaks out the target language once the user stops talking.
+                        onPressStart(false)
                         val released = tryAwaitRelease()
                         val heldMs = System.currentTimeMillis() - pressedAt
                         if (released && heldMs >= 260L) {
@@ -809,8 +811,8 @@ private fun FullscreenSpeakAndTranslateDialog(
                 ) {
                     PressAndSpeakPillButton(
                         isListening = isListeningVoice,
-                        idleLabel = "Hold to Speak ($sourceShort)",
-                        listeningLabel = "Listening… Release",
+                        idleLabel = "Speak ($sourceShort)",
+                        listeningLabel = "Listening…",
                         onPressStart = onPressSpeak,
                         onPressEnd = onReleaseSpeak,
                         modifier = Modifier

@@ -214,6 +214,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var translateDebounceJob: Job? = null
+    private var dismissedUpdateTagInSession: String? = null
 
     init {
         val autoEnabled = AppUpdateNotifier.isAutoUpdateEnabled(getApplication())
@@ -232,11 +233,11 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         if (autoEnabled) {
             AppUpdateNotifier.schedulePeriodicChecks(getApplication())
             viewModelScope.launch {
-                val newer = AppUpdateNotifier.checkAndNotify(getApplication())
+                val newer = AppUpdateNotifier.checkAndNotify(getApplication(), preDownload = false)
                 val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
                 _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
                 if (newer != null) {
-                    presentDetectedUpdate(newer, showScreen = true)
+                    presentDetectedUpdate(newer, showScreen = true, forceShow = false)
                 }
             }
         }
@@ -412,11 +413,15 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             _events.tryEmit(UiEvent.Toast("Auto-Update enabled — checks & pre-downloads new builds"))
             viewModelScope.launch {
                 _uiState.update { it.copy(isCheckingUpdates = true) }
-                val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+                val newer = AppUpdateNotifier.checkAndNotify(
+                    getApplication(),
+                    forceCheck = true,
+                    preDownload = false
+                )
                 val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
                 _uiState.update { it.copy(isCheckingUpdates = false, lastUpdateCheckMillis = checkedAt) }
                 if (newer != null) {
-                    presentDetectedUpdate(newer, showScreen = true)
+                    presentDetectedUpdate(newer, showScreen = true, forceShow = true)
                 }
             }
         } else {
@@ -439,14 +444,28 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun presentDetectedUpdate(
         release: AppUpdateNotifier.ReleaseInfo,
-        showScreen: Boolean
+        showScreen: Boolean,
+        forceShow: Boolean = false
     ) {
+        if (forceShow) {
+            dismissedUpdateTagInSession = null
+        } else if (dismissedUpdateTagInSession != null &&
+            !dismissedUpdateTagInSession.equals(release.tagName, ignoreCase = true)
+        ) {
+            // A newer release than the dismissed one arrived — clear session dismissal and prompt.
+            dismissedUpdateTagInSession = null
+        }
+        val isDismissed = !forceShow &&
+            dismissedUpdateTagInSession.equals(release.tagName, ignoreCase = true)
         val nextStage = resolveInitialUpdateStage(release)
         _uiState.update { state ->
+            val shouldOpen = state.updateStage is AppUpdateStage.Downloading ||
+                state.isUpdateScreenVisible ||
+                (showScreen && !isDismissed)
             state.copy(
                 availableRelease = release,
-                isSettingsDialogVisible = if (showScreen) false else state.isSettingsDialogVisible,
-                isUpdateScreenVisible = showScreen || state.isUpdateScreenVisible,
+                isSettingsDialogVisible = if (shouldOpen) false else state.isSettingsDialogVisible,
+                isUpdateScreenVisible = shouldOpen,
                 updateStage = if (state.updateStage is AppUpdateStage.Downloading) state.updateStage else nextStage
             )
         }
@@ -456,11 +475,15 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         if (_uiState.value.isCheckingUpdates) return
         viewModelScope.launch {
             _uiState.update { it.copy(isCheckingUpdates = true) }
-            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            val newer = AppUpdateNotifier.checkAndNotify(
+                getApplication(),
+                forceCheck = true,
+                preDownload = false
+            )
             val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
             _uiState.update { it.copy(isCheckingUpdates = false, lastUpdateCheckMillis = checkedAt) }
             if (newer != null) {
-                presentDetectedUpdate(newer, showScreen = true)
+                presentDetectedUpdate(newer, showScreen = true, forceShow = true)
             } else {
                 _events.tryEmit(UiEvent.Toast("WorldPulse v${com.example.BuildConfig.VERSION_NAME} is up to date"))
             }
@@ -468,6 +491,7 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun openUpdateScreenFromNotification(autoInstall: Boolean = false) {
+        dismissedUpdateTagInSession = null
         val cachedRelease = _uiState.value.availableRelease
         if (cachedRelease != null) {
             _uiState.update { it.copy(isUpdateScreenVisible = true) }
@@ -477,11 +501,15 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             }
         }
         viewModelScope.launch {
-            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            val newer = AppUpdateNotifier.checkAndNotify(
+                getApplication(),
+                forceCheck = true,
+                preDownload = false
+            )
             val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
             _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
             if (newer != null) {
-                presentDetectedUpdate(newer, showScreen = true)
+                presentDetectedUpdate(newer, showScreen = true, forceShow = true)
                 if (autoInstall && _uiState.value.updateStage !is AppUpdateStage.Downloading) {
                     startDownloadAndInstall(newer)
                 }
@@ -580,14 +608,13 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
 
     fun onNotificationPermissionGranted() {
         viewModelScope.launch {
-            val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = true)
+            val newer = AppUpdateNotifier.checkAndNotify(
+                getApplication(),
+                forceCheck = true,
+                preDownload = false
+            )
             if (newer != null) {
-                _uiState.update { state ->
-                    state.copy(
-                        availableRelease = newer,
-                        isUpdateScreenVisible = if (state.updateStage is AppUpdateStage.Downloading) true else state.isUpdateScreenVisible
-                    )
-                }
+                presentDetectedUpdate(newer, showScreen = true, forceShow = false)
             }
         }
     }
@@ -603,11 +630,15 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
         }
         if (AppUpdateNotifier.shouldRunResumeCheck(getApplication())) {
             viewModelScope.launch {
-                val newer = AppUpdateNotifier.checkAndNotify(getApplication(), forceCheck = false)
+                val newer = AppUpdateNotifier.checkAndNotify(
+                    getApplication(),
+                    forceCheck = false,
+                    preDownload = false
+                )
                 val checkedAt = AppUpdateNotifier.getLastCheckMillis(getApplication())
                 _uiState.update { it.copy(lastUpdateCheckMillis = checkedAt) }
-                if (newer != null && _uiState.value.availableRelease?.tagName != newer.tagName) {
-                    presentDetectedUpdate(newer, showScreen = true)
+                if (newer != null) {
+                    presentDetectedUpdate(newer, showScreen = true, forceShow = false)
                 }
             }
         }
@@ -644,6 +675,11 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun dismissUpdateScreen() {
+        val state = _uiState.value
+        val currentRelease = state.availableRelease
+        if (currentRelease != null && state.updateStage !is AppUpdateStage.ReleasePreview) {
+            dismissedUpdateTagInSession = currentRelease.tagName
+        }
         _uiState.update { it.copy(isUpdateScreenVisible = false) }
     }
 
@@ -997,28 +1033,43 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
 
     // ---- Translate Mode Actions ----
 
+    private var translateRequestId: Long = 0L
+
     fun onTranslateInputChange(newText: String) {
         _uiState.update { it.copy(translateInput = newText) }
         translateDebounceJob?.cancel()
         if (newText.isBlank()) {
+            translateRequestId++
             _uiState.update { it.copy(translatedOutput = "", isTranslating = false) }
             return
         }
         translateDebounceJob = viewModelScope.launch {
             delay(320)
-            runTranslation(newText)
+            val current = _uiState.value
+            runTranslation(
+                text = newText,
+                sourceLang = current.sourceLang,
+                targetLang = current.targetLang,
+                speakAfter = false
+            )
         }
     }
 
-    private suspend fun runTranslation(text: String) {
-        val state = _uiState.value
+    private suspend fun runTranslation(
+        text: String,
+        sourceLang: String,
+        targetLang: String,
+        speakAfter: Boolean
+    ) {
+        val requestId = ++translateRequestId
         _uiState.update { it.copy(isTranslating = true) }
         val result = translatorEngine.translate(
             text = text,
-            sourceLang = state.sourceLang,
-            targetLang = state.targetLang,
+            sourceLang = sourceLang,
+            targetLang = targetLang,
             allowDownload = true
         )
+        if (requestId != translateRequestId) return
         result.onSuccess { output ->
             _uiState.update {
                 it.copy(
@@ -1027,12 +1078,15 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
                     isSourceModelReady = true
                 )
             }
+            if (speakAfter && output.isNotBlank()) {
+                speakTranslation(output, targetLang)
+            }
         }.onFailure { err ->
             _uiState.update {
                 it.copy(
                     isTranslating = false,
                     translatedOutput = it.translatedOutput.ifBlank {
-                        "Connect once to download ${LanguageOption.byCode(state.sourceLang).label} offline pack."
+                        "Connect once to download ${LanguageOption.byCode(sourceLang).label} offline pack."
                     }
                 )
             }
@@ -1041,30 +1095,80 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setLanguages(source: String, target: String) {
+        val current = _uiState.value
+        val sourceChanged = source != current.sourceLang
+        val targetChanged = target != current.targetLang
+        translateDebounceJob?.cancel()
+        translateRequestId++
+
+        // Changing source language (e.g., Chinese -> Hindi) clears old source & translated text.
+        // Changing only target language keeps the source text and re-translates into the new target.
+        if (sourceChanged) {
+            _uiState.update {
+                it.copy(
+                    sourceLang = source,
+                    targetLang = target,
+                    translateInput = "",
+                    translatedOutput = "",
+                    isTranslating = false
+                )
+            }
+        } else if (targetChanged) {
+            _uiState.update {
+                it.copy(
+                    sourceLang = source,
+                    targetLang = target,
+                    translatedOutput = ""
+                )
+            }
+        }
+
         viewModelScope.launch {
             repository.setLanguages(source, target)
             checkTranslationModelReady(source)
-            if (_uiState.value.translateInput.isNotBlank()) {
-                runTranslation(_uiState.value.translateInput)
+            if (!sourceChanged && targetChanged && current.translateInput.isNotBlank()) {
+                runTranslation(
+                    text = current.translateInput,
+                    sourceLang = source,
+                    targetLang = target,
+                    speakAfter = false
+                )
             }
         }
     }
 
     fun swapLanguages() {
         val state = _uiState.value
-        val newInput = state.translatedOutput
-        val newOutput = state.translateInput
+        val newSource = state.targetLang
+        val newTarget = state.sourceLang
+        // Move translated output into the input when available; otherwise carry the existing input text over.
+        val hasTranslated = state.translatedOutput.isNotBlank()
+        val movedInput = if (hasTranslated) state.translatedOutput else state.translateInput
+        val movedOutput = if (hasTranslated) state.translateInput else ""
+
+        translateDebounceJob?.cancel()
+        translateRequestId++
+
+        _uiState.update {
+            it.copy(
+                sourceLang = newSource,
+                targetLang = newTarget,
+                translateInput = movedInput,
+                translatedOutput = movedOutput,
+                isTranslating = false
+            )
+        }
         viewModelScope.launch {
-            repository.setLanguages(state.targetLang, state.sourceLang)
-            _uiState.update {
-                it.copy(
-                    translateInput = newInput,
-                    translatedOutput = newOutput
-                )
-            }
+            repository.setLanguages(newSource, newTarget)
+            checkTranslationModelReady(newSource)
             _events.tryEmit(UiEvent.HapticConfirm)
-            if (newInput.isNotBlank()) {
-                runTranslation(newInput)
+            if (movedInput.isNotBlank()) {
+                runTranslation(
+                    text = movedInput,
+                    sourceLang = newSource,
+                    targetLang = newTarget,
+                    speakAfter = false
+                )
             }
         }
     }
@@ -1100,7 +1204,22 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
             onListeningStateChanged = { listening ->
                 _uiState.update { it.copy(isListeningVoice = listening) }
             },
-            onResult = { transcript -> onTranslateInputChange(transcript) },
+            onResult = { partialTranscript ->
+                onTranslateInputChange(partialTranscript)
+            },
+            onFinalResult = { finalTranscript ->
+                translateDebounceJob?.cancel()
+                _uiState.update { it.copy(translateInput = finalTranscript) }
+                val latest = _uiState.value
+                viewModelScope.launch {
+                    runTranslation(
+                        text = finalTranscript,
+                        sourceLang = latest.sourceLang,
+                        targetLang = latest.targetLang,
+                        speakAfter = true
+                    )
+                }
+            },
             onError = { msg -> _events.tryEmit(UiEvent.Toast(msg)) }
         )
     }

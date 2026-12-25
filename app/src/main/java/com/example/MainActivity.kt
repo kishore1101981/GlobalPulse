@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) {
-            AppSoundManager.playCloseSound(this)
+            AppSoundManager.stopOpenSound()
             ThemeLauncherIconManager.applyIfNeeded(
                 context = this,
                 themeOption = viewModel.uiState.value.selectedTheme
@@ -382,7 +382,8 @@ private fun QuickPocketApp(
     }
 
     val pendingRelease = state.availableRelease
-    if (state.isUpdateScreenVisible && pendingRelease != null) {
+    val isShowingUpdatePrompt = !showSplash && state.isUpdateScreenVisible && pendingRelease != null
+    if (isShowingUpdatePrompt && pendingRelease != null) {
         AppUpdateScreen(
             release = pendingRelease,
             stage = state.updateStage,
@@ -394,7 +395,7 @@ private fun QuickPocketApp(
     }
 
     val upgradeSummary = recentUpgradeSummary
-    if (!showSplash && upgradeSummary != null) {
+    if (!showSplash && !isShowingUpdatePrompt && upgradeSummary != null) {
         WhatsNewUpdatedDialog(
             summary = upgradeSummary,
             onClose = {

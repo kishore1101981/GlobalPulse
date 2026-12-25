@@ -57,11 +57,12 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Smooth left-to-right travelling aeroplane open animation using the hero jet.",
-        "Dynamic Hotel, Cab & Food booking buttons inside the Flight tab that adapt automatically to your phone's GPS location.",
-        "Clear, unobstructed typing inside the World Time search bar while searching.",
-        "Separated flight name header and clipped live radar map with zero overlap.",
-        "Airplane takeoff sound effect when opening and closing WorldPulse."
+        "Seasonal Santa beanie hat (and year-round ornaments) perched on the W of WorldPulse.",
+        "Separate International & Domestic Arrivals and Departures tabs above Quick Bookings.",
+        "Installed Hotel, Cab & Food apps open directly—or via browser to save phone storage.",
+        "2-second opening sound effect with an On/Off toggle in Settings (no exit sound).",
+        "Smarter Translate switching plus instant auto-translate & speak when you stop talking.",
+        "Developer details card inside Settings and a lighter 10–15 MB release APK."
     )
 
     /**

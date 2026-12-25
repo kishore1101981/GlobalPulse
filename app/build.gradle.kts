@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.quickpocket.kpwrmn"
     minSdk = 24
     targetSdk = 37
-    versionCode = 36
-    versionName = "3.1.0"
+    versionCode = 37
+    versionName = "3.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
@@ -23,7 +23,7 @@ android {
       localeFilters += listOf("en", "ta", "hi", "th")
     }
     ndk {
-      abiFilters += listOf("arm64-v8a", "x86_64")
+      abiFilters += listOf("arm64-v8a")
     }
   }
 
@@ -51,7 +51,8 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       ndk {
-        // Ship arm64-v8a only in release APKs (debug remains unfiltered for x86_64 emulators)
+        // Ship arm64-v8a only in release APKs to stay well within 10-15 MB
+        abiFilters.clear()
         abiFilters += "arm64-v8a"
       }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -63,6 +64,9 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+      ndk {
+        abiFilters += listOf("arm64-v8a", "x86_64")
+      }
     }
   }
 

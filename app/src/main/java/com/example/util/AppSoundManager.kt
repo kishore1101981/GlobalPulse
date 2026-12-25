@@ -9,25 +9,40 @@ import android.util.Log
 import com.example.R
 
 /**
- * Plays the bundled airplane takeoff sound effect safely when WorldPulse
- * opens and closes, releasing native MediaPlayer resources automatically.
+ * Plays a crisp 2-second opening sound effect when WorldPulse launches.
+ * Exit/close sound effects are intentionally disabled, and users can toggle
+ * the opening sound on or off inside Settings.
  */
 object AppSoundManager {
 
     private const val TAG = "AppSoundManager"
-    private const val CLOSE_PLAY_DURATION_MS = 2800L
+    private const val PREFS_NAME = "worldpulse_sound_prefs"
+    private const val KEY_OPEN_SOUND_ENABLED = "open_sound_enabled"
+    private const val OPEN_PLAY_DURATION_MS = 2_000L
 
     @Volatile
     private var openPlayer: MediaPlayer? = null
 
-    @Volatile
-    private var closePlayer: MediaPlayer? = null
-
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var stopCloseRunnable: Runnable? = null
+    private var stopOpenRunnable: Runnable? = null
+
+    fun isOpenSoundEnabled(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_OPEN_SOUND_ENABLED, true)
+    }
+
+    fun setOpenSoundEnabled(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_OPEN_SOUND_ENABLED, enabled).apply()
+        if (!enabled) {
+            stopOpenSound()
+        }
+    }
 
     fun playOpenSound(context: Context) {
         val appContext = context.applicationContext
+        if (!isOpenSoundEnabled(appContext)) return
         stopOpenSound()
         runCatching {
             val mp = MediaPlayer().apply {
@@ -43,17 +58,24 @@ object AppSoundManager {
                     setDataSource(it.fileDescriptor, it.startOffset, it.length)
                 }
                 setOnCompletionListener { player ->
-                    runCatching { player.release() }
-                    if (openPlayer === player) openPlayer = null
+                    if (openPlayer === player) stopOpenSound()
+                    else runCatching { player.release() }
                 }
                 setOnErrorListener { player, _, _ ->
-                    runCatching { player.release() }
-                    if (openPlayer === player) openPlayer = null
+                    if (openPlayer === player) stopOpenSound()
+                    else runCatching { player.release() }
                     true
                 }
                 prepareAsync()
                 setOnPreparedListener { player ->
-                    runCatching { player.start() }
+                    if (openPlayer === player) {
+                        runCatching { player.start() }
+                        val stopTask = Runnable { stopOpenSound() }
+                        stopOpenRunnable = stopTask
+                        mainHandler.postDelayed(stopTask, OPEN_PLAY_DURATION_MS)
+                    } else {
+                        runCatching { player.release() }
+                    }
                 }
             }
             openPlayer = mp
@@ -62,65 +84,11 @@ object AppSoundManager {
         }
     }
 
-    fun playCloseSound(context: Context) {
-        val appContext = context.applicationContext
-        stopOpenSound()
-        stopCloseSound()
-        runCatching {
-            val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                setVolume(0.65f, 0.65f)
-                val afd = appContext.resources.openRawResourceFd(R.raw.plane_takeoff)
-                afd.use {
-                    setDataSource(it.fileDescriptor, it.startOffset, it.length)
-                }
-                setOnCompletionListener { player ->
-                    runCatching { player.release() }
-                    if (closePlayer === player) closePlayer = null
-                }
-                setOnErrorListener { player, _, _ ->
-                    runCatching { player.release() }
-                    if (closePlayer === player) closePlayer = null
-                    true
-                }
-                prepare()
-                // Start briefly into the jet pass for a crisp departure feel on exit
-                val seekTarget = (duration / 4).coerceAtLeast(0)
-                if (duration > 1000) {
-                    seekTo(seekTarget)
-                }
-                start()
-            }
-            closePlayer = mp
-            val stopRunnable = Runnable { stopCloseSound() }
-            stopCloseRunnable = stopRunnable
-            mainHandler.postDelayed(stopRunnable, CLOSE_PLAY_DURATION_MS)
-        }.onFailure { err ->
-            Log.w(TAG, "Unable to play close sound: ${err.message}")
-        }
-    }
-
     fun stopOpenSound() {
+        stopOpenRunnable?.let { mainHandler.removeCallbacks(it) }
+        stopOpenRunnable = null
         val player = openPlayer
         openPlayer = null
-        if (player != null) {
-            runCatching {
-                if (player.isPlaying) player.stop()
-                player.release()
-            }
-        }
-    }
-
-    fun stopCloseSound() {
-        stopCloseRunnable?.let { mainHandler.removeCallbacks(it) }
-        stopCloseRunnable = null
-        val player = closePlayer
-        closePlayer = null
         if (player != null) {
             runCatching {
                 if (player.isPlaying) player.stop()

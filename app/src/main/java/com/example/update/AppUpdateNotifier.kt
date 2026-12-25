@@ -162,7 +162,11 @@ object AppUpdateNotifier {
         return (System.currentTimeMillis() - lastCheck) >= RESUME_CHECK_COOLDOWN_MS
     }
 
-    suspend fun checkAndNotify(context: Context, forceCheck: Boolean = false): ReleaseInfo? =
+    suspend fun checkAndNotify(
+        context: Context,
+        forceCheck: Boolean = false,
+        preDownload: Boolean = true
+    ): ReleaseInfo? =
         withContext(Dispatchers.IO) {
             if (!forceCheck && !isAutoUpdateEnabled(context)) {
                 return@withContext null
@@ -179,8 +183,8 @@ object AppUpdateNotifier {
                 return@withContext release
             }
 
-            // Pre-download APK automatically when Auto-Update is enabled so install is 1-tap ready
-            if (isAutoUpdateEnabled(context) && getCachedApkIfValid(context, release) == null) {
+            // Pre-download APK silently during background checks so install is 1-tap ready
+            if (preDownload && isAutoUpdateEnabled(context) && getCachedApkIfValid(context, release) == null) {
                 runCatching {
                     downloadApk(context, release) { _, _ -> }
                 }

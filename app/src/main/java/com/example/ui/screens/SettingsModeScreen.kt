@@ -16,11 +16,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CurrencyExchange
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
@@ -63,6 +70,7 @@ import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearanceMode
+import com.example.util.AppSoundManager
 import com.example.ui.theme.LocalTravelThemeTokens
 import com.example.ui.theme.ThemePickerPreviewSection
 import com.example.update.AppApkSharer
@@ -214,6 +222,84 @@ fun SettingsModeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                // Opening Sound Effect On/Off Toggle
+                var openSoundEnabled by remember {
+                    mutableStateOf(AppSoundManager.isOpenSoundEnabled(context))
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.78f else 0.56f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable {
+                            val next = !openSoundEnabled
+                            openSoundEnabled = next
+                            AppSoundManager.setOpenSoundEnabled(context, next)
+                            if (next) AppSoundManager.playOpenSound(context)
+                        }
+                        .testTag("settings_sound_toggle_row")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (openSoundEnabled) {
+                                    Icons.AutoMirrored.Outlined.VolumeUp
+                                } else {
+                                    Icons.AutoMirrored.Outlined.VolumeOff
+                                },
+                                contentDescription = if (openSoundEnabled) "Opening sound on" else "Opening sound off",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Opening Sound Effect",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (openSoundEnabled) {
+                                        "On · 2s jet sound when opening app (off on exit)"
+                                    } else {
+                                        "Off · Silent launch"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = openSoundEnabled,
+                            onCheckedChange = { next ->
+                                openSoundEnabled = next
+                                AppSoundManager.setOpenSoundEnabled(context, next)
+                                if (next) AppSoundManager.playOpenSound(context)
+                            },
+                            modifier = Modifier.testTag("settings_sound_switch")
+                        )
+                    }
                 }
 
                 // Automatic Updates Toggle
@@ -550,8 +636,8 @@ fun SettingsModeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
                     icon = Icons.Outlined.Translate,
-                    title = "Hold-to-Speak & Fullscreen Translator",
-                    description = "Press and hold to dictate longer phrases across ${LanguageOption.supported.size} languages with live fullscreen two-way speak & translate."
+                    title = "Voice & Fullscreen Auto-Translator",
+                    description = "Tap or hold to speak across ${LanguageOption.supported.size} languages — automatically translates and speaks aloud as soon as you stop talking."
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FeatureGuideRow(
@@ -569,7 +655,7 @@ fun SettingsModeScreen(
             }
         }
 
-        // 5. Version History & What's New (v1.0.0 to v3.1.0)
+        // 5. Version History & What's New (major versions from v1.0 to current, no sub-versions)
         item(key = "settings_changelog") {
             Column(
                 modifier = Modifier
@@ -601,54 +687,167 @@ fun SettingsModeScreen(
                 }
 
                 ChangelogVersionRow(
-                    version = "v3.1.0 (Current)",
-                    date = "Latest Build",
+                    version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
+                    date = "Latest Release",
                     highlights = listOf(
-                        "Dynamic location-aware Hotel, Cab & Food bookings right inside the Flight tab (adapts automatically to your region).",
-                        "Jet plane left-to-right launch animation with plane sound effects on app open and close.",
-                        "Windows 11 style UTC offset categorization in the World Time tab with improved search visibility.",
-                        "Automatic post-update What's New details popup and one-tap APK sharing from settings."
+                        "Seasonal ornament on the W of WorldPulse (Santa beanie hat for Christmas) and Developer details in Settings.",
+                        "Separate International & Domestic Arrivals and Departures tabs above Quick Bookings.",
+                        "Direct app launch for installed Hotel, Cab & Food apps, with storage-saving browser links when not installed.",
+                        "2-second opening jet sound with On/Off toggle in Settings (exit sound removed).",
+                        "Smart Translate language switching (clears on source change, moves text on swap) plus instant auto-translate & speak when speech ends.",
+                        "Lighter release APK targeting 10–15 MB via trimmed audio, compressed imagery, and arm64-only release packaging."
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ChangelogVersionRow(
-                    version = "v3.0.0",
-                    date = "System Upgrade",
+                    version = "v3.0",
+                    date = "Bookings, Radar & Updates",
                     highlights = listOf(
-                        "Windows 11 style chronological UTC offset time zone grouping.",
-                        "Live airport terminal, Wi-Fi, food, and lounge amenities.",
-                        "Background update checks and seamless 1-step installer."
+                        "Dynamic location-aware Hotel, Cab & Food booking buttons adapting to your phone location.",
+                        "UTC offset time zone grouping, unobstructed World Time search, and airport terminal & lounge details.",
+                        "Hero jet left-to-right launch animation, automatic update checks with What's New popup, and one-tap APK sharing."
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ChangelogVersionRow(
-                    version = "v2.5.0",
-                    date = "Voice & Glass Upgrade",
+                    version = "v2.0",
+                    date = "Global Travel Hub",
                     highlights = listOf(
-                        "Press-and-hold voice dictation for instant speech translation.",
-                        "Fullscreen Speak & Translate across 55+ languages with audio playback.",
-                        "14 frosted Liquid Glass themes with adaptive shimmering backgrounds."
+                        "Live Flight Radar map with telemetry, route progress, and Pin Live notifications.",
+                        "GPS-detected timezone resolver and 10-category unit & currency converter hub.",
+                        "Voice & fullscreen translator across 55+ languages with 14 frosted Liquid Glass themes."
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ChangelogVersionRow(
-                    version = "v2.0.0",
-                    date = "Global Radar & Converter Hub",
-                    highlights = listOf(
-                        "Live Flight Radar map with telemetry and Pin Live status notifications.",
-                        "GPS-detected timezone resolver with device clock fallback.",
-                        "10-category converter hub (Currency, Length, Area, Volume, Weight, Temp, Speed, Pressure, Power, BIN/OCT/DEC/HEX)."
-                    )
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                ChangelogVersionRow(
-                    version = "v1.0.0",
+                    version = "v1.0",
                     date = "Initial Release",
                     highlights = listOf(
-                        "Initial offline-first FX currency converter and Material 3 travel UI.",
-                        "Lightweight local database caching and zero-ads architecture."
+                        "Offline-first FX currency converter and Material 3 travel interface.",
+                        "Lightweight local caching and zero-ads architecture."
                     )
                 )
+            }
+        }
+
+        // Developer Details Card
+        item(key = "settings_developer_details") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .livingFluidGlass(
+                        shape = RoundedCornerShape(26.dp),
+                        isLight = isLight,
+                        accent = MaterialTheme.colorScheme.primary,
+                        interiorAlpha = if (isLight) 0.56f else 0.36f,
+                        shimmerPhase = flowPhase
+                    )
+                    .padding(16.dp)
+                    .testTag("settings_developer_card"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = "App developer",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = "App Developer",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Built & maintained for WorldPulse",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                FeatureGuideRow(
+                    icon = Icons.Outlined.Person,
+                    title = "Kishore Kumar",
+                    description = "Creator & Developer · WorldPulse v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            runCatching {
+                                val mailIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:kishore.kumar@boydcorp.com"))
+                                context.startActivity(mailIntent)
+                            }
+                        }
+                        .padding(vertical = 4.dp)
+                        .testTag("developer_email_row"),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Email,
+                        contentDescription = "Developer email",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column {
+                        Text(
+                            text = "Email",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "kishore.kumar@boydcorp.com",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            runCatching {
+                                val ghIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kishore1101981/WorldPulse"))
+                                context.startActivity(ghIntent)
+                            }
+                        }
+                        .padding(vertical = 4.dp)
+                        .testTag("developer_github_row"),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Code,
+                        contentDescription = "Developer GitHub repository",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column {
+                        Text(
+                            text = "GitHub Repository",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "github.com/kishore1101981/WorldPulse",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
     }

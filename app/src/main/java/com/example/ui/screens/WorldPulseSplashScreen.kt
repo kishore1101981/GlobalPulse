@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.example.ui.components.SeasonalBrandTitle
 import kotlinx.coroutines.delay
 
 /**
@@ -261,7 +262,7 @@ fun WorldPulseSplashScreen(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            Text(
+            SeasonalBrandTitle(
                 text = "WorldPulse",
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.Bold,
@@ -269,8 +270,11 @@ fun WorldPulseSplashScreen(
                     letterSpacing = (-1.0).sp
                 ),
                 color = Color.White,
+                ornamentSize = 32.dp,
+                offsetX = (-10).dp,
+                offsetY = (-12).dp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("splash_app_name")
+                textTestTag = "splash_app_name"
             )
 
             Spacer(modifier = Modifier.height(10.dp))

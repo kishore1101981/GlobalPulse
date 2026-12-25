@@ -91,14 +91,12 @@ fun BrandHeaderBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.clip(RoundedCornerShape(8.dp))
-            ) {
-                Text(
+            Column {
+                SeasonalBrandTitle(
                     text = "WorldPulse",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
@@ -106,7 +104,10 @@ fun BrandHeaderBar(
                         fontSize = 24.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("brand_title_worldpulse")
+                    ornamentSize = 18.dp,
+                    offsetX = (-5).dp,
+                    offsetY = (-7).dp,
+                    textTestTag = "brand_title_worldpulse"
                 )
                 Text(
                     text = "Global Travel Hub & Time Zones",
