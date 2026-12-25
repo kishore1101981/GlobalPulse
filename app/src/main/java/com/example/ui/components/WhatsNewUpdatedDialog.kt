@@ -57,12 +57,11 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Seasonal Santa beanie hat (and year-round ornaments) perched on the W of WorldPulse.",
-        "Separate International & Domestic Arrivals and Departures tabs above Quick Bookings.",
-        "Installed Hotel, Cab & Food apps open directly—or via browser to save phone storage.",
-        "2-second opening sound effect with an On/Off toggle in Settings (no exit sound).",
-        "Smarter Translate switching plus instant auto-translate & speak when you stop talking.",
-        "Developer details card inside Settings and a lighter 10–15 MB release APK."
+        "Google Flights-style route search with GPS auto-detected origin, Source & Destination combo boxes, and Economy / Business / First Class fare guides.",
+        "Expanded to 55 global currencies with FX markup estimator, inverse rates, multi-currency comparison, and banknote facts.",
+        "10 clean curated themes (including AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth & OEM Stock) with bouncy tab transitions.",
+        "New Home-Screen Widgets for Flights, Currency Converter, and World Time (available from your widget picker & Settings).",
+        "Year-round global seasonal animations in the WorldPulse title (Christmas snow, Diwali, Holi, Chinese New Year, Sakura, and more)."
     )
 
     /**

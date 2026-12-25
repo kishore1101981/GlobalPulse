@@ -616,12 +616,20 @@ fun SettingsModeScreen(
                     version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
                     date = "Latest Release",
                     highlights = listOf(
-                        "Seasonal ornament on the W of WorldPulse (Santa beanie hat for Christmas) and Developer details in Settings.",
-                        "Separate International & Domestic Arrivals and Departures tabs above Quick Bookings.",
-                        "Direct app launch for installed Hotel, Cab & Food apps, with storage-saving browser links when not installed.",
-                        "2-second opening jet sound with On/Off toggle in Settings (exit sound removed).",
-                        "Smart Translate language switching (clears on source change, moves text on swap) plus instant auto-translate & speak when speech ends.",
-                        "Lighter release APK targeting 10–15 MB via trimmed audio, compressed imagery, and arm64-only release packaging."
+                        "Google Flights-style route search in Flights with GPS-detected Source, Destination combo box, and Economy / Premium / Business / First Class fare estimates.",
+                        "55 global currencies with searchable picker, FX markup estimator, quick conversion table, multi-currency compare, and central bank/banknote facts.",
+                        "10 curated themes (Minimal Vibrant, AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth, OEM Stock) plus bouncy tab transitions & zero sound effects.",
+                        "Home-screen widgets for Flights, Currency Converter, and World Time, plus year-round global seasonal animations in the app title."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.2",
+                    date = "Wavy Update, Flights & Translator",
+                    highlights = listOf(
+                        "Theme-adaptive wavy sinusoidal update progress screen with automatic update prompts.",
+                        "Separate International & Domestic flight tabs, direct app booking launches, and lighter 10–15 MB release APK.",
+                        "Smart Translate switching with auto-translate & speak when speech ends, plus Developer details in Settings."
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

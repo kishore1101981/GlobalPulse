@@ -2,6 +2,13 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.3.0 (2026-12-25)
+- **Google Flights Route Search & Cabin Fares**: Added Google Flights-inspired search in **Flights** with GPS-detected Source, searchable Source & Destination combo boxes, swap button, trip type/passenger/cabin selectors, departure/return date pickers, live route matches, and Economy / Premium Economy / Business / First Class fare estimates that open live Google Flights prices.
+- **55 Currencies & Detailed Conversion Insights**: Expanded **Convert** to 55 global currencies with a searchable picker plus inverse rates, a card/bank FX markup estimator (0% to +3.5%), quick reference table, multi-currency comparison, central bank info, subunits, and common banknotes.
+- **10 Curated Themes & Bouncy Transitions**: Removed sound effects and legacy animated wallpapers, added bouncy spring tab transitions, and introduced 10 clean themes (**Minimal Vibrant**, **Dark / AMOLED Neon**, **Pastel Square-Circle**, **Neomorphic / Glass**, **Retro Neon 80s**, **Minimalist Monochrome**, **Editorial / iOS-Inspired**, **Nature & Seasonal**, **Interactive / 3D Depth**, and **OEM Stock Theme Hubs**).
+- **Home-Screen Widgets (Flights, Currency, Time)**: Added Flight, Currency Converter, and live World Time widgets to the phone's widget picker and 1-tap pin shortcuts inside **Settings**.
+- **Year-Round Global Seasonal Title & AI Studio Usage Shortcut**: Added global holiday & seasonal animations (Christmas snow, Chinese New Year, Holi, Diwali, Sakura, Songkran, and more) in the **WorldPulse** title plus an **AI Studio Usage & Limits** link in Settings.
+
 ## v3.2.0 (2026-12-25)
 - **Theme-Adaptive Wavy Update Screen & Auto-Prompt**: Added the full-screen wavy sinusoidal circular progress ring with theme-specific ambient particles, and wired automatic prompting whenever a newer version is available (right after the launch splash).
 - **Seasonal Brand Ornament**: Added a year-round seasonal ornament on top of the "W" in **WorldPulse** (red & white Santa beanie hat during Christmas).

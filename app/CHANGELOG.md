@@ -1,5 +1,12 @@
 # Changelog - WorldPulse
 
+## v3.3.0 (2026-12-25)
+- **Google Flights Route Search & Cabin Fares**: Added Google Flights-inspired search in **Flights** with GPS-detected Source, searchable Source & Destination combo boxes, swap button, trip type/passenger/cabin selectors, departure/return date pickers, live route matches, and Economy / Premium Economy / Business / First Class fare estimates that open live Google Flights prices.
+- **55 Currencies & Detailed Conversion Insights**: Expanded **Convert** to 55 global currencies with a searchable picker plus inverse rates, a card/bank FX markup estimator, quick reference table, multi-currency comparison, central bank info, subunits, and common banknotes.
+- **10 Curated Themes & Bouncy Transitions**: Removed sound effects and legacy animated wallpapers, added bouncy spring tab transitions, and introduced 10 clean themes (including AMOLED Neon, Pastel Dove, Glass, Retro 80s, Monochrome, iOS-Inspired, Nature, 3D Depth, and OEM Stock Theme Hubs).
+- **Home-Screen Widgets (Flights, Currency, Time)**: Added Flight, Currency Converter, and live World Time home-screen widgets (pinnable from **Settings** or your launcher's widget picker).
+- **Year-Round Global Seasonal Title & AI Studio Shortcut**: Added global seasonal events and particle effects to the **WorldPulse** header and an **AI Studio Usage & Limits** shortcut in Settings.
+
 ## v3.2.0 (2026-12-25)
 - **Seasonal Brand Ornament**: Added a year-round seasonal ornament directly on top of the "W" in **WorldPulse** (red & white Santa beanie hat during Christmas!).
 - **Developer Details**: Added Kishore Kumar's developer card inside **Settings** with tappable email and GitHub repository links.
