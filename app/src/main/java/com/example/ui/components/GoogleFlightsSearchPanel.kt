@@ -15,11 +15,14 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,21 +36,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.FlightLand
 import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
@@ -85,14 +90,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -100,8 +104,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.example.R
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.LiveAircraftFlight
 import com.example.data.remote.LiveFlightRadarService
@@ -171,6 +175,8 @@ fun GoogleFlightsSearchPanel(
     var pickingDepartureDate by remember { mutableStateOf(false) }
     var pickingReturnDate by remember { mutableStateOf(false) }
     var showPricesAndForecast by remember { mutableStateOf(false) }
+    var showInAppResults by remember { mutableStateOf(false) }
+    var pendingOpenResultsAfterPick by remember { mutableStateOf(false) }
     var swapTurn by remember { mutableFloatStateOf(0f) }
 
     val swapRotation by animateFloatAsState(
@@ -244,28 +250,54 @@ fun GoogleFlightsSearchPanel(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Sleek World Map Silhouette + Curved Route Arc Header (matching Panel 1)
+        // 1. Meaningful Aviation Banner Header (replacing abstract silhouette canvas)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp)
+                .height(142.dp)
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                .background(
-                    if (isLight) primary.copy(alpha = 0.08f)
-                    else Color(0xFF0A0F17)
-                )
+                .background(if (isLight) primary.copy(alpha = 0.08f) else Color(0xFF0A0F17))
         ) {
-            WorldFlightArcCanvas(
-                primary = primary,
-                hasDestination = destinationAirport != null,
-                isLight = isLight,
+            Image(
+                painter = painterResource(id = R.drawable.img_flight_search_hero_1798222577363),
+                contentDescription = "Commercial jetliner ascending above sunlit clouds",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.10f),
+                            0.55f to Color.Black.copy(alpha = 0.28f),
+                            1.0f to Color(0xFF070C14).copy(alpha = 0.84f)
+                        )
+                    )
+            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFF09111E).copy(alpha = 0.72f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
+            ) {
+                Text(
+                    text = "Global + Transit Routes",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp
+                    ),
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -279,12 +311,12 @@ fun GoogleFlightsSearchPanel(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.7.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White
                 )
                 Text(
                     text = "Near ${nearestAirport.city} (${nearestAirport.iata})",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color.White.copy(alpha = 0.86f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -533,17 +565,13 @@ fun GoogleFlightsSearchPanel(
                 Button(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showPricesAndForecast = true
-                        openGoogleFlights(
-                            context = context,
-                            origin = sourceAirport,
-                            destination = destinationAirport,
-                            departureDate = departureDate.format(isoDateFmt),
-                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                            tripType = tripType,
-                            passengers = passengerCount,
-                            cabinClass = cabinClass
-                        )
+                        if (destinationAirport != null) {
+                            showPricesAndForecast = true
+                            showInAppResults = true
+                        } else {
+                            pendingOpenResultsAfterPick = true
+                            pickingDestination = true
+                        }
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -763,16 +791,7 @@ fun GoogleFlightsSearchPanel(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         cabinClass = cabin
-                                        openGoogleFlights(
-                                            context = context,
-                                            origin = sourceAirport,
-                                            destination = dst,
-                                            departureDate = departureDate.format(isoDateFmt),
-                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                            tripType = tripType,
-                                            passengers = passengerCount,
-                                            cabinClass = cabin
-                                        )
+                                        showInAppResults = true
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -791,16 +810,7 @@ fun GoogleFlightsSearchPanel(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         cabinClass = cabin
-                                        openGoogleFlights(
-                                            context = context,
-                                            origin = sourceAirport,
-                                            destination = dst,
-                                            departureDate = departureDate.format(isoDateFmt),
-                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                            tripType = tripType,
-                                            passengers = passengerCount,
-                                            cabinClass = cabin
-                                        )
+                                        showInAppResults = true
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -886,16 +896,7 @@ fun GoogleFlightsSearchPanel(
                                     .border(0.75.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        openGoogleFlights(
-                                            context = context,
-                                            origin = sourceAirport,
-                                            destination = dst,
-                                            departureDate = departureDate.format(isoDateFmt),
-                                            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                            tripType = tripType,
-                                            passengers = passengerCount,
-                                            cabinClass = cabinClass
-                                        )
+                                        showInAppResults = true
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -984,16 +985,12 @@ fun GoogleFlightsSearchPanel(
 
                     OutlinedButton(
                         onClick = {
-                            openGoogleFlights(
-                                context = context,
-                                origin = sourceAirport,
-                                destination = destinationAirport,
-                                departureDate = departureDate.format(isoDateFmt),
-                                returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate.format(isoDateFmt) else null,
-                                tripType = tripType,
-                                passengers = passengerCount,
-                                cabinClass = cabinClass
-                            )
+                            if (dst != null) {
+                                showInAppResults = true
+                            } else {
+                                pendingOpenResultsAfterPick = true
+                                pickingDestination = true
+                            }
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -1003,9 +1000,9 @@ fun GoogleFlightsSearchPanel(
                     ) {
                         Text(
                             text = if (dst != null) {
-                                "View live fares ${sourceAirport.iata} → ${dst.iata} on Google Flights"
+                                "Open In-App Fares ${sourceAirport.iata} → ${dst.iata}"
                             } else {
-                                "Explore fares from ${sourceAirport.city} on Google Flights"
+                                "Explore In-App Fares from ${sourceAirport.city}"
                             },
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
@@ -1171,8 +1168,32 @@ fun GoogleFlightsSearchPanel(
                 destinationAirport = chosen
                 showPricesAndForecast = true
                 pickingDestination = false
+                if (pendingOpenResultsAfterPick) {
+                    pendingOpenResultsAfterPick = false
+                    showInAppResults = true
+                }
             },
-            onDismiss = { pickingDestination = false }
+            onDismiss = {
+                pendingOpenResultsAfterPick = false
+                pickingDestination = false
+            }
+        )
+    }
+
+    // In-App Google-Flights-style Search Results Window
+    val activeDest = destinationAirport
+    if (showInAppResults && activeDest != null) {
+        InAppFlightResultsDialog(
+            origin = sourceAirport,
+            destination = activeDest,
+            departureDate = departureDate,
+            returnDate = if (tripType == FlightTripType.ROUND_TRIP) returnDate else null,
+            tripType = tripType,
+            passengers = passengerCount,
+            cabinClass = cabinClass,
+            onDismiss = { showInAppResults = false },
+            onBranchToConvert = onBranchToConvert,
+            onBranchToTranslate = onBranchToTranslate
         )
     }
 
@@ -1224,97 +1245,6 @@ fun GoogleFlightsSearchPanel(
             }
         ) {
             DatePicker(state = state)
-        }
-    }
-}
-
-@Composable
-private fun WorldFlightArcCanvas(
-    primary: Color,
-    hasDestination: Boolean,
-    isLight: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    primary.copy(alpha = if (isLight) 0.16f else 0.24f),
-                    Color.Transparent
-                )
-            )
-        )
-
-        val landColor = if (isLight) primary.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.14f)
-        // Stylized world map continent silhouettes matching Panel 1
-        val continents = listOf(
-            // North America
-            listOf(0.08f to 0.20f, 0.22f to 0.16f, 0.28f to 0.30f, 0.23f to 0.48f, 0.15f to 0.46f, 0.10f to 0.34f),
-            // South America
-            listOf(0.22f to 0.54f, 0.31f to 0.58f, 0.30f to 0.78f, 0.24f to 0.88f, 0.21f to 0.72f),
-            // Europe + Asia
-            listOf(0.45f to 0.18f, 0.62f to 0.14f, 0.84f to 0.22f, 0.88f to 0.42f, 0.74f to 0.54f, 0.62f to 0.52f, 0.46f to 0.38f),
-            // Africa
-            listOf(0.46f to 0.44f, 0.58f to 0.44f, 0.62f to 0.62f, 0.54f to 0.80f, 0.47f to 0.66f),
-            // Australia
-            listOf(0.78f to 0.64f, 0.90f to 0.64f, 0.91f to 0.80f, 0.79f to 0.80f)
-        )
-        continents.forEach { pts ->
-            val p = Path().apply {
-                moveTo(w * pts.first().first, h * pts.first().second)
-                for (i in 1 until pts.size) {
-                    lineTo(w * pts[i].first, h * pts[i].second)
-                }
-                close()
-            }
-            drawPath(p, color = landColor)
-        }
-
-        // Curved route arc across the world silhouette
-        val start = Offset(w * 0.26f, h * 0.52f)
-        val control = Offset(w * 0.52f, h * 0.10f)
-        val end = Offset(w * 0.73f, h * 0.42f)
-        val arc = Path().apply {
-            moveTo(start.x, start.y)
-            quadraticTo(control.x, control.y, end.x, end.y)
-        }
-        drawPath(
-            path = arc,
-            color = primary.copy(alpha = if (hasDestination) 0.95f else 0.72f),
-            style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
-        )
-
-        drawCircle(color = Color.White, radius = 4.dp.toPx(), center = start)
-        drawCircle(color = primary, radius = 7.dp.toPx(), center = end, alpha = 0.28f)
-        drawCircle(color = primary, radius = 4.dp.toPx(), center = end)
-
-        // Glowing airplane flying at ~65% along the quadratic arc
-        val t = 0.64f
-        val omt = 1f - t
-        val px = omt * omt * start.x + 2 * omt * t * control.x + t * t * end.x
-        val py = omt * omt * start.y + 2 * omt * t * control.y + t * t * end.y
-        val jetCenter = Offset(px, py)
-        rotate(degrees = 72f, pivot = jetCenter) {
-            val s = 9.dp.toPx()
-            val jet = Path().apply {
-                moveTo(jetCenter.x, jetCenter.y - s)
-                lineTo(jetCenter.x + s * 0.24f, jetCenter.y - s * 0.25f)
-                lineTo(jetCenter.x + s, jetCenter.y + s * 0.25f)
-                lineTo(jetCenter.x + s * 0.22f, jetCenter.y + s * 0.22f)
-                lineTo(jetCenter.x + s * 0.20f, jetCenter.y + s * 0.75f)
-                lineTo(jetCenter.x + s * 0.45f, jetCenter.y + s)
-                lineTo(jetCenter.x, jetCenter.y + s * 0.85f)
-                lineTo(jetCenter.x - s * 0.45f, jetCenter.y + s)
-                lineTo(jetCenter.x - s * 0.20f, jetCenter.y + s * 0.75f)
-                lineTo(jetCenter.x - s * 0.22f, jetCenter.y + s * 0.22f)
-                lineTo(jetCenter.x - s, jetCenter.y + s * 0.25f)
-                lineTo(jetCenter.x - s * 0.24f, jetCenter.y - s * 0.25f)
-                close()
-            }
-            drawPath(jet, color = Color.White)
         }
     }
 }
@@ -1579,8 +1509,8 @@ private fun buildSampleAirlineOptions(
     return if (isDomestic) {
         listOf(
             SampleAirlineOption(
-                airline = "IndiGo",
-                flightCode = "6E 204",
+                airline = "Nonstop Express",
+                flightCode = "${origin.iata} Direct",
                 routeText = "${origin.iata} → ${dest.iata}",
                 stopLabel = "Direct",
                 durationText = durText,
@@ -1588,8 +1518,8 @@ private fun buildSampleAirlineOptions(
                 fareLocal = (baseFareLocal * 0.96).roundToInt()
             ),
             SampleAirlineOption(
-                airline = "Air India",
-                flightCode = "AI 538",
+                airline = "Flagship Carrier",
+                flightCode = "${origin.iata} 538",
                 routeText = "${origin.iata} → ${dest.iata}",
                 stopLabel = "Direct",
                 durationText = durText,
@@ -1598,30 +1528,36 @@ private fun buildSampleAirlineOptions(
             )
         )
     } else {
+        val transitHub = when {
+            dest.country.equals("Indonesia", true) || dest.country.equals("Philippines", true) -> "SIN"
+            dest.country.equals("Egypt", true) -> "DXB"
+            dest.country.equals("Mexico", true) -> "DFW"
+            else -> "DXB"
+        }
         listOf(
             SampleAirlineOption(
-                airline = "Air India",
+                airline = "Direct International",
                 flightCode = "AI 129",
                 routeText = "${origin.iata} → ${dest.iata}",
-                stopLabel = "Direct",
+                stopLabel = "Nonstop",
                 durationText = durText,
                 timesText = "09:30 AM – 04:35 PM",
                 fareLocal = baseFareLocal
             ),
             SampleAirlineOption(
-                airline = "Emirates",
+                airline = "Connecting Transit",
                 flightCode = "EK 543",
-                routeText = "${origin.iata} → DXB → ${dest.iata}",
+                routeText = "${origin.iata} → $transitHub → ${dest.iata}",
                 stopLabel = "1 Stop",
                 durationText = "${h + 2}h ${m}m",
                 timesText = "08:15 AM – 05:45 PM",
                 fareLocal = (baseFareLocal * 1.08).roundToInt()
             ),
             SampleAirlineOption(
-                airline = "British Airways",
-                flightCode = "BA 036",
+                airline = "Overnight Direct",
+                flightCode = "SQ 529",
                 routeText = "${origin.iata} → ${dest.iata}",
-                stopLabel = "Direct",
+                stopLabel = "Nonstop",
                 durationText = durText,
                 timesText = "10:45 PM – 06:10 AM",
                 fareLocal = (baseFareLocal * 1.14).roundToInt()
@@ -1642,150 +1578,282 @@ private fun AirportPickerDialog(
     onSelect: (AirportMeta) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     var query by remember { mutableStateOf("") }
-    val filtered = remember(airports, query) {
-        val q = query.trim().lowercase(Locale.ROOT)
-        if (q.isEmpty()) airports
-        else airports.filter {
-            it.city.lowercase(Locale.ROOT).contains(q) ||
-                it.iata.lowercase(Locale.ROOT).contains(q) ||
-                it.name.lowercase(Locale.ROOT).contains(q) ||
-                it.country.lowercase(Locale.ROOT).contains(q)
+    var selectedCountryChip by remember { mutableStateOf<String?>(null) }
+
+    val quickCountryChips = remember(airports) {
+        val preferred = listOf("India", "Indonesia", "Philippines", "Egypt", "Mexico", "USA", "UAE", "Singapore", "UK", "Japan")
+        val available = airports.map { it.country }.toSet()
+        preferred.filter {
+            when (it) {
+                "UK" -> "United Kingdom" in available
+                else -> it in available
+            }
         }
+    }
+
+    val groupedByCountryState = remember(airports, query, selectedCountryChip) {
+        val q = query.trim().lowercase(Locale.ROOT)
+        val countryFilter = selectedCountryChip?.let { if (it == "UK") "United Kingdom" else it }
+        val filtered = airports.filter { ap ->
+            val matchesChip = countryFilter == null || ap.country.equals(countryFilter, ignoreCase = true)
+            val matchesQuery = q.isEmpty() ||
+                ap.country.lowercase(Locale.ROOT).contains(q) ||
+                ap.state.lowercase(Locale.ROOT).contains(q) ||
+                ap.city.lowercase(Locale.ROOT).contains(q) ||
+                ap.name.lowercase(Locale.ROOT).contains(q) ||
+                ap.iata.lowercase(Locale.ROOT).contains(q)
+            matchesChip && matchesQuery
+        }.sortedWith(
+            compareBy<AirportMeta>(
+                { it.country.lowercase(Locale.ROOT) },
+                { it.state.lowercase(Locale.ROOT) },
+                { it.city.lowercase(Locale.ROOT) }
+            )
+        )
+
+        filtered.groupBy { ap ->
+            if (ap.state.isNotBlank()) "${ap.country} · ${ap.state}" else ap.country
+        }.toList()
     }
 
     AnimatedRightPopupDialog(
         onDismiss = onDismiss
     ) { requestDismiss ->
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 24.dp)
-                .heightIn(max = 560.dp)
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                    IconButton(onClick = requestDismiss) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = "Close picker"
-                        )
-                    }
-                }
+            val isLandscape = maxWidth > maxHeight
+            val dialogMaxW = if (isLandscape) 680.dp else 540.dp
+            val dialogMaxH = (maxHeight * 0.92f).coerceAtLeast(240.dp)
 
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Search city, airport, or code (e.g. SIN, Delhi)") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .widthIn(max = dialogMaxW)
+                    .fillMaxWidth()
+                    .heightIn(max = dialogMaxH)
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("flight_airport_search_input")
-                )
-
-                if (showUseCurrentLocation) {
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .clickable(onClick = onUseCurrentLocation)
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
-                            .testTag("flight_use_current_location_button"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MyLocation,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Use current location · ${nearestAirport.city} (${nearestAirport.iata})",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.primary
+                                text = title,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = if (hasLocationPermission) "Detected via GPS" else "Tap to grant GPS location access",
+                                text = "Browse by Country or State · ${airports.size} global hubs",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        IconButton(onClick = requestDismiss) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Close picker"
+                            )
+                        }
                     }
-                }
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    items(filtered, key = { it.iata }) { airport ->
-                        val isSelected = airport.iata == selectedIata
-                        val distKm = LiveFlightRadarService.haversineKm(
-                            nearestAirport.lat, nearestAirport.lon, airport.lat, airport.lon
-                        ).roundToInt()
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search country, state, city, or IATA (e.g. Indonesia, Cairo, MEX)") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("flight_airport_search_input")
+                    )
+
+                    // Country quick chips so users can filter by Country directly
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val allSelected = selectedCountryChip == null
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (allSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedCountryChip = null
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "All Countries",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (allSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (allSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        quickCountryChips.forEach { chip ->
+                            val selected = selectedCountryChip == chip
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedCountryChip = if (selected) null else chip
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = chip,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    if (showUseCurrentLocation) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                    else Color.Transparent
-                                )
-                                .clickable { onSelect(airport) }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                .clickable(onClick = onUseCurrentLocation)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .testTag("flight_use_current_location_button"),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.MyLocation,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${airport.city}, ${airport.country}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = airport.name,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = airport.iata,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    text = "Use current location · ${nearestAirport.city} (${nearestAirport.iata})",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                if (distKm > 5) {
+                                Text(
+                                    text = if (hasLocationPermission) "Detected via GPS" else "Tap to grant GPS location access",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        groupedByCountryState.forEach { (countryStateHeader, groupAirports) ->
+                            item(key = "header_$countryStateHeader") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 4.dp, start = 4.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Public,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
                                     Text(
-                                        text = "$distKm km",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = countryStateHeader,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.3.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
+                            items(groupAirports, key = { it.iata }) { airport ->
+                                val isSelected = airport.iata == selectedIata
+                                val distKm = LiveFlightRadarService.haversineKm(
+                                    nearestAirport.lat, nearestAirport.lon, airport.lat, airport.lon
+                                ).roundToInt()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                            else Color.Transparent
+                                        )
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelect(airport)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${airport.city} · ${airport.name}",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (airport.state.isNotBlank()) "${airport.state}, ${airport.country}" else airport.country,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = airport.iata,
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        if (distKm > 5) {
+                                            Text(
+                                                text = "$distKm km",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                            }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                     }
                 }
             }
@@ -1834,26 +1902,7 @@ private fun openGoogleFlightsDeals(context: Context, origin: AirportMeta) {
     }
 }
 
-private data class CurrencyMeta(
-    val symbol: String,
-    val ratePerUsd: Double
-)
-
-private fun currencyForCountry(country: String): CurrencyMeta = when (country.lowercase(Locale.ROOT)) {
-    "india" -> CurrencyMeta("₹", 84.5)
-    "singapore" -> CurrencyMeta("S$", 1.34)
-    "malaysia" -> CurrencyMeta("RM ", 4.45)
-    "thailand" -> CurrencyMeta("฿", 34.5)
-    "uae" -> CurrencyMeta("AED ", 3.67)
-    "qatar" -> CurrencyMeta("QAR ", 3.64)
-    "sri lanka" -> CurrencyMeta("LKR ", 295.0)
-    "united kingdom" -> CurrencyMeta("£", 0.79)
-    "france", "germany" -> CurrencyMeta("€", 0.92)
-    "japan" -> CurrencyMeta("¥", 154.0)
-    "hong kong" -> CurrencyMeta("HK$", 7.78)
-    "australia" -> CurrencyMeta("A$", 1.54)
-    else -> CurrencyMeta("$", 1.0)
-}
+private fun currencyForCountry(country: String): FlightCurrencyInfo = flightCurrencyForCountry(country)
 
 private fun estimateFareUsd(
     distanceKm: Int,

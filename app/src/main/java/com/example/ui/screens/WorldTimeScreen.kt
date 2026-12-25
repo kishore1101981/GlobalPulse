@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,12 +46,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.GpsFixed
@@ -299,28 +303,8 @@ fun WorldTimeScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Collapse tall local clock banner while typing/searching so the search input & results stay 100% visible above the keyboard
-        AnimatedVisibility(
-            visible = !isSearchModeActive,
-            enter = expandVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) + fadeIn(),
-            exit = shrinkVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessMedium)
-            ) + fadeOut()
-        ) {
+    @Composable
+    fun LocalTimeBannerContent() {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Main Local Time Card styled in Obsidian Globe / Aurora Frost liquid glass
                 val glassShape = RoundedCornerShape(26.dp)
@@ -627,11 +611,14 @@ fun WorldTimeScreen(
             }
         }
 
-                Spacer(modifier = Modifier.height(10.dp))
-            }
+        Spacer(modifier = Modifier.height(10.dp))
         }
+    }
 
-        // High-contrast Search Bar with Clear button — always stays fully visible while typing
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.WorldZonesSearchAndList(
+        bottomContentPadding: androidx.compose.ui.unit.Dp
+    ) {
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -749,12 +736,12 @@ fun WorldTimeScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(1f, fill = true)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 104.dp)
+                contentPadding = PaddingValues(bottom = bottomContentPadding)
             ) {
                 items(filteredZones) { zone ->
                     val cardKey = "${zone.zoneIdString}_${zone.country}"
@@ -773,6 +760,65 @@ fun WorldTimeScreen(
                         onBranchToConvert = onBranchToConvert,
                         onBranchToTranslate = onBranchToTranslate
                     )
+                }
+            }
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        val isLandscapeCompact = maxWidth > maxHeight && maxHeight < 560.dp
+
+        if (isLandscapeCompact && !isSearchModeActive) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.46f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    LocalTimeBannerContent()
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(0.54f)
+                        .fillMaxHeight()
+                ) {
+                    WorldZonesSearchAndList(bottomContentPadding = 18.dp)
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(6.dp))
+                AnimatedVisibility(
+                    visible = !isSearchModeActive,
+                    enter = expandVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeIn(),
+                    exit = shrinkVertically(
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                    ) + fadeOut()
+                ) {
+                    LocalTimeBannerContent()
+                }
+                Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    WorldZonesSearchAndList(bottomContentPadding = if (isLandscapeCompact) 18.dp else 104.dp)
                 }
             }
         }

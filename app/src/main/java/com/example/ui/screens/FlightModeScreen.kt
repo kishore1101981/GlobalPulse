@@ -123,6 +123,7 @@ import com.example.data.remote.LiveFlightRadarService
 import com.example.data.remote.LiveFlightStatus
 import com.example.data.remote.LiveRadarResult
 import com.example.data.remote.LiveRadarSession
+import com.example.ui.components.InternationalDeparturesCard
 import com.example.ui.components.IntlDomesticFlightBoard
 import com.example.ui.components.TravelBookingPanel
 import com.example.ui.components.alivePressable
@@ -320,7 +321,7 @@ fun FlightModeScreen(
             featuredCallsign = localHits.first().callsign
             hasSearchedGlobal = true
             scope.launch {
-                listState.animateScrollToItem(5)
+                listState.animateScrollToItem(1)
             }
         }
 
@@ -471,7 +472,7 @@ fun FlightModeScreen(
     // Focus keyboard immediately whenever user opens search
     LaunchedEffect(showSearchBar) {
         if (showSearchBar) {
-            listState.animateScrollToItem(4)
+            listState.animateScrollToItem(if (featuredCallsign != null || liveFlights.isNotEmpty()) 6 else 5)
             delay(120)
             try {
                 searchFocusRequester.requestFocus()
@@ -557,154 +558,178 @@ fun FlightModeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)
         ) {
-            // 0. Live Radar Hero Tracker
-            item(key = "globe_hero") {
-            LiveRadarHero(
-                airport = nearestAirport,
-                featured = featuredFlight,
-                totalLiveCount = liveFlights.size,
-                lastUpdatedText = lastUpdatedText,
-                dateLabel = localDateLabel,
-                localClockLabel = localClockLabel,
-                tzBadge = tzShortBadge,
-                gpsCoordinatesText = gpsCoordinatesText,
-                hasCustomWallpaper = hasCustomWallpaper,
-                flowPhase = flowPhase,
-                isRefreshing = isLoadingRadar,
-                isLiveAlertPinned = isLiveAlertPinned,
-                hasLocationPermission = hasLocationPermission,
-                refreshMessage = refreshStatusMessage,
-                onPinLiveAlert = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val flight = featuredFlight
-                    if (isLiveAlertPinned) {
-                        FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
-                        isLiveAlertPinned = false
-                        refreshStatusMessage = "Unpinned from Live Alerts"
-                    } else if (flight != null) {
-                        val posted = postAlertForFlight(flight)
-                        isLiveAlertPinned = posted
-                        refreshStatusMessage = if (posted) {
-                            "Pinned live flight ${flight.iataCode}"
-                        } else {
-                            "Enable Notifications permission to pin Live Alerts"
-                        }
-                    } else {
-                        refreshStatusMessage = "Wait for live radar aircraft to lock in"
-                    }
-                    scope.launch {
-                        delay(2600)
-                        refreshStatusMessage = null
-                    }
-                },
-                onDetectGps = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (!hasLocationPermission) {
+            // 1. Flight Search (Top of menu)
+            item(key = "google_flights_search") {
+                com.example.ui.components.GoogleFlightsSearchPanel(
+                    nearestAirport = nearestAirport,
+                    liveFlights = liveFlights,
+                    detectedCountryName = nearestAirport.country,
+                    hasLocationPermission = hasLocationPermission,
+                    onRequestLocation = {
                         locationPermissionLauncher.launch(
                             arrayOf(
                                 Manifest.permission.ACCESS_FINE_LOCATION,
                                 Manifest.permission.ACCESS_COARSE_LOCATION
                             )
                         )
-                    } else {
-                        fetchRadarNow(currentLat, currentLon, nearestAirport)
-                    }
-                },
-                onRefresh = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    fetchRadarNow(currentLat, currentLon, nearestAirport)
-                },
-                onToggleSearch = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showSearchBar = !showSearchBar
-                    if (showSearchBar) {
-                        scope.launch { listState.animateScrollToItem(4) }
-                    }
-                },
-                onOpenLiveMap = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onOpenLiveMap()
-                }
-            )
-        }
+                    },
+                    onSelectLiveFlight = { selected ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        featuredCallsign = selected.callsign
+                        if (isLiveAlertPinned) {
+                            postAlertForFlight(selected)
+                        }
+                        scope.launch {
+                            listState.animateScrollToItem(1)
+                        }
+                    },
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onBranchToConvert = onBranchToConvert,
+                    onBranchToTranslate = onBranchToTranslate
+                )
+            }
 
-        // 0.1 Google Flights-style Route Search (Source & Destination combo boxes + Class fares)
-        item(key = "google_flights_search") {
-            com.example.ui.components.GoogleFlightsSearchPanel(
-                nearestAirport = nearestAirport,
-                liveFlights = liveFlights,
-                detectedCountryName = nearestAirport.country,
-                hasLocationPermission = hasLocationPermission,
-                onRequestLocation = {
-                    locationPermissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
-                },
-                onSelectLiveFlight = { selected ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    featuredCallsign = selected.callsign
-                    if (isLiveAlertPinned) {
-                        postAlertForFlight(selected)
-                    }
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                    }
-                },
-                isLight = isLight,
-                flowPhase = flowPhase,
-                onBranchToConvert = onBranchToConvert,
-                onBranchToTranslate = onBranchToTranslate
-            )
-        }
-
-        // 0a. International & Domestic Arrivals / Departures (two tabs, above Quick Bookings)
-        item(key = "intl_domestic_board") {
-            IntlDomesticFlightBoard(
-                airport = nearestAirport,
-                flights = liveFlights,
-                featuredCallsign = featuredFlight?.callsign,
-                nowMillis = nowMillis,
-                isLoading = isLoadingRadar,
-                isEnrichingRoutes = isEnrichingRoutes,
-                isLight = isLight,
-                flowPhase = flowPhase,
-                onSelectFlight = { selected ->
-                    featuredCallsign = selected.callsign
-                    if (isLiveAlertPinned) {
-                        postAlertForFlight(selected)
-                    }
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                    }
-                }
-            )
-        }
-
-        // 0b. Dynamic Location-Aware Hotel, Cab & Food Bookings
-        item(key = "dynamic_travel_bookings") {
-            TravelBookingPanel(
-                countryCode = detectedCountryCode,
-                cityHint = detectedCityHint,
-                isLight = isLight,
-                flowPhase = flowPhase
-            )
-        }
-
-        // 0b. Mandatory Departure & Arrival Times + Aircraft Details Card for featured flight
-        if (featuredFlight != null) {
-            item(key = "featured_times_details") {
-                FlightTimesAndAircraftCard(
-                    flight = featuredFlight,
+            // 2. Live Flight Details (Hero Radar Tracker + Schedule & Aircraft Details)
+            item(key = "globe_hero") {
+                LiveRadarHero(
                     airport = nearestAirport,
+                    featured = featuredFlight,
+                    totalLiveCount = liveFlights.size,
+                    lastUpdatedText = lastUpdatedText,
+                    dateLabel = localDateLabel,
+                    localClockLabel = localClockLabel,
+                    tzBadge = tzShortBadge,
+                    gpsCoordinatesText = gpsCoordinatesText,
+                    hasCustomWallpaper = hasCustomWallpaper,
+                    flowPhase = flowPhase,
+                    isRefreshing = isLoadingRadar,
+                    isLiveAlertPinned = isLiveAlertPinned,
+                    hasLocationPermission = hasLocationPermission,
+                    refreshMessage = refreshStatusMessage,
+                    onPinLiveAlert = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val flight = featuredFlight
+                        if (isLiveAlertPinned) {
+                            FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
+                            isLiveAlertPinned = false
+                            refreshStatusMessage = "Unpinned from Live Alerts"
+                        } else if (flight != null) {
+                            val posted = postAlertForFlight(flight)
+                            isLiveAlertPinned = posted
+                            refreshStatusMessage = if (posted) {
+                                "Pinned live flight ${flight.iataCode}"
+                            } else {
+                                "Enable Notifications permission to pin Live Alerts"
+                            }
+                        } else {
+                            refreshStatusMessage = "Wait for live radar aircraft to lock in"
+                        }
+                        scope.launch {
+                            delay(2600)
+                            refreshStatusMessage = null
+                        }
+                    },
+                    onDetectGps = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (!hasLocationPermission) {
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        } else {
+                            fetchRadarNow(currentLat, currentLon, nearestAirport)
+                        }
+                    },
+                    onRefresh = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        fetchRadarNow(currentLat, currentLon, nearestAirport)
+                    },
+                    onToggleSearch = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showSearchBar = !showSearchBar
+                        if (showSearchBar) {
+                            scope.launch {
+                                listState.animateScrollToItem(if (featuredFlight != null) 6 else 5)
+                            }
+                        }
+                    },
+                    onOpenLiveMap = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenLiveMap()
+                    }
+                )
+            }
+
+            if (featuredFlight != null) {
+                item(key = "featured_times_details") {
+                    FlightTimesAndAircraftCard(
+                        flight = featuredFlight,
+                        airport = nearestAirport,
+                        nowMillis = nowMillis,
+                        isLight = isLight,
+                        flowPhase = flowPhase
+                    )
+                }
+            }
+
+            // 3. Arrivals & Departures Section
+            item(key = "intl_domestic_board") {
+                IntlDomesticFlightBoard(
+                    airport = nearestAirport,
+                    flights = liveFlights,
+                    featuredCallsign = featuredFlight?.callsign,
                     nowMillis = nowMillis,
+                    isLoading = isLoadingRadar,
+                    isEnrichingRoutes = isEnrichingRoutes,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onSelectFlight = { selected ->
+                        featuredCallsign = selected.callsign
+                        if (isLiveAlertPinned) {
+                            postAlertForFlight(selected)
+                        }
+                        scope.launch {
+                            listState.animateScrollToItem(1)
+                        }
+                    }
+                )
+            }
+
+            // 4. International Departures Section
+            item(key = "international_departures_card") {
+                InternationalDeparturesCard(
+                    airport = nearestAirport,
+                    flights = liveFlights,
+                    featuredCallsign = featuredFlight?.callsign,
+                    nowMillis = nowMillis,
+                    isLoading = isLoadingRadar,
+                    isEnrichingRoutes = isEnrichingRoutes,
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    onSelectFlight = { selected ->
+                        featuredCallsign = selected.callsign
+                        if (isLiveAlertPinned) {
+                            postAlertForFlight(selected)
+                        }
+                        scope.launch {
+                            listState.animateScrollToItem(1)
+                        }
+                    }
+                )
+            }
+
+            // 5. Quick Bookings Section
+            item(key = "dynamic_travel_bookings") {
+                TravelBookingPanel(
+                    countryCode = detectedCountryCode,
+                    cityHint = detectedCityHint,
                     isLight = isLight,
                     flowPhase = flowPhase
                 )
             }
-        }
 
         // 1. Search bar with Enter/Search button + Live suggestions dropdown
         item(key = "search_bar") {
@@ -847,7 +872,7 @@ fun FlightModeScreen(
                                             globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
                                         }
                                     }
-                                    listState.animateScrollToItem(0)
+                                    listState.animateScrollToItem(1)
                                 }
                             },
                             onRunGlobalSearch = { executeGlobalOrLocalSearch() }
@@ -980,7 +1005,7 @@ fun FlightModeScreen(
                                     }
                                 }
                             }
-                            listState.animateScrollToItem(0)
+                            listState.animateScrollToItem(1)
                         }
                     }
                 )

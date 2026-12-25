@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -24,29 +25,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +64,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -150,6 +159,7 @@ fun LiveMapScreen(
     var statusBanner by remember { mutableStateOf<String?>(null) }
     var isLivePinned by remember { mutableStateOf(false) }
     var showBranchTools by remember { mutableStateOf(false) }
+    var isFullscreenZoom by remember { mutableStateOf(false) }
 
     val flights = session.flights
     val nearestAirport = session.nearestAirport
@@ -285,14 +295,127 @@ fun LiveMapScreen(
     val surface = MaterialTheme.colorScheme.surface
     val outline = MaterialTheme.colorScheme.outlineVariant
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 14.dp)
-            .padding(top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // 1. Compact Header Row: LIVE RADAR MAP + Refresh
+    val onTapAircraft: (LiveAircraftFlight) -> Unit = { tapped ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        LiveRadarSession.selectCallsign(tapped.callsign)
+        scope.launch {
+            if (tapped.route == null) {
+                LiveFlightRadarService.fetchRouteForCallsign(tapped.callsign)?.let { route ->
+                    LiveRadarSession.update { snap ->
+                        snap.copy(
+                            flights = snap.flights.map {
+                                if (it.hex == tapped.hex) it.copy(route = route) else it
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (isFullscreenZoom) {
+        Dialog(
+            onDismissRequest = { isFullscreenZoom = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            BackHandler { isFullscreenZoom = false }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0A1628))
+                    .testTag("live_map_fullscreen_dialog")
+            ) {
+                LiveOpenMapRadarCanvas(
+                    airport = nearestAirport,
+                    flights = filteredFlights,
+                    featured = featured,
+                    mapLayer = mapLayer,
+                    isFullscreen = true,
+                    onSelectFlight = onTapAircraft,
+                    onToggleFullscreen = { isFullscreenZoom = false }
+                )
+
+                // Top-left Pill-shaped Back button icon + Top-right Compact Layer Switcher
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = Color(0xFF0B1220).copy(alpha = 0.88f),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .border(0.9.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(percent = 50))
+                            .clip(RoundedCornerShape(percent = 50))
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                isFullscreenZoom = false
+                            }
+                            .testTag("live_map_fullscreen_back_button")
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back from fullscreen map",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    CompactMapLayerBar(
+                        selectedLayer = mapLayer,
+                        isLight = false,
+                        onSelectLayer = { layer ->
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            mapLayer = layer
+                        }
+                    )
+                }
+
+                // Bottom-center compact featured flight pill in fullscreen mode
+                featured?.let { active ->
+                    val route = active.route
+                    val originCode = route?.originIata ?: nearestAirport.iata
+                    val destCode = route?.destinationIata ?: active.phaseDetail.uppercase(Locale.ROOT).take(3)
+                    val altText = active.altitudeFeet?.let { if (it <= 0) "GND" else "FL${it / 100}" } ?: "—"
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = Color(0xFF0B1220).copy(alpha = 0.86f),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 72.dp, vertical = 12.dp)
+                            .border(0.75.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(percent = 50))
+                    ) {
+                        Text(
+                            text = "${active.iataCode} · $originCode → $destCode · $altText",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold).tabular(),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun HeaderRow() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -311,7 +434,7 @@ fun LiveMapScreen(
                 )
                 Text(
                     text = statusBanner
-                        ?: "${flights.size} live aircraft near ${nearestAirport.city} (${nearestAirport.iata}) · Open Map API",
+                        ?: "${flights.size} live aircraft near ${nearestAirport.city} (${nearestAirport.iata})",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -340,8 +463,10 @@ fun LiveMapScreen(
                 }
             }
         }
+    }
 
-        // 2. Search Bar (Flight, airline, airport)
+    @Composable
+    fun SearchField() {
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -410,8 +535,10 @@ fun LiveMapScreen(
                 .fillMaxWidth()
                 .testTag("live_map_search_input")
         )
+    }
 
-        // 3. Quick Nearby Aircraft Chips so user can tap between planes on the map effortlessly
+    @Composable
+    fun NearbyAircraftChips() {
         if (filteredFlights.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -432,24 +559,8 @@ fun LiveMapScreen(
                                 RoundedCornerShape(50)
                             )
                             .clip(RoundedCornerShape(50))
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                LiveRadarSession.selectCallsign(flight.callsign)
-                                scope.launch {
-                                    if (flight.route == null) {
-                                        LiveFlightRadarService.fetchRouteForCallsign(flight.callsign)?.let { route ->
-                                            LiveRadarSession.update { snap ->
-                                                snap.copy(
-                                                    flights = snap.flights.map {
-                                                        if (it.hex == flight.hex) it.copy(route = route) else it
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .clickable { onTapAircraft(flight) }
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = flight.route?.codePair?.let { "${flight.iataCode} · $it" } ?: flight.iataCode,
@@ -462,216 +573,402 @@ fun LiveMapScreen(
                 }
             }
         }
+    }
 
-        // 4. Full-height Open Map API Radar Canvas (Terrain / Satellite / Street) + Controls
-        Box(
+    @Composable
+    fun SelectedFlightSheet() {
+        val active = featured ?: return
+        val route = active.route
+        val originCode = route?.originIata ?: nearestAirport.iata
+        val destCode = route?.destinationIata ?: active.phaseDetail.uppercase(Locale.ROOT).take(3)
+        val progress = active.routeProgress()
+        val progressFraction = (progress?.fraction ?: when (active.status) {
+            LiveFlightStatus.IN_AIR -> 0.58f
+            LiveFlightStatus.ARRIVED -> 0.96f
+            LiveFlightStatus.SCHEDULED -> 0.16f
+        }).coerceIn(0.05f, 1f)
+        val speedKts = active.groundSpeedKmh?.let { (it * 0.539957).roundToInt() }
+        val altText = active.altitudeFeet?.let { if (it <= 0) "GND" else "%,d FT".format(Locale.US, it) } ?: "—"
+        val etaText = progress?.let { "${it.remainingKm} km left" } ?: "${active.distanceKm} km away"
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(24.dp))
-                .border(1.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
-                .testTag("live_map_viewport")
-        ) {
-            LiveOpenMapRadarCanvas(
-                airport = nearestAirport,
-                flights = filteredFlights,
-                featured = featured,
-                mapLayer = mapLayer,
-                onSelectFlight = { tapped ->
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+                .livingFluidGlass(
+                    shape = RoundedCornerShape(22.dp),
+                    isLight = isLight,
+                    accent = primary,
+                    shimmerPhase = flowPhase
+                )
+                .clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    LiveRadarSession.selectCallsign(tapped.callsign)
-                    scope.launch {
-                        if (tapped.route == null) {
-                            LiveFlightRadarService.fetchRouteForCallsign(tapped.callsign)?.let { route ->
-                                LiveRadarSession.update { snap ->
-                                    snap.copy(
-                                        flights = snap.flights.map {
-                                            if (it.hex == tapped.hex) it.copy(route = route) else it
-                                        }
-                                    )
+                    showBranchTools = !showBranchTools
+                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${active.iataCode}  |  ${active.airline.uppercase(Locale.ROOT)}",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp
+                    ),
+                    color = primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isLivePinned) primary else surface.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .border(
+                            0.85.dp,
+                            if (isLivePinned) primary else outline,
+                            RoundedCornerShape(50)
+                        )
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (isLivePinned) {
+                                FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
+                                isLivePinned = false
+                            } else {
+                                val posted = FlightLiveAlertNotifier.postFlightLiveAlert(
+                                    context = context,
+                                    originCode = originCode,
+                                    destinationCode = destCode,
+                                    destinationCity = route?.destinationCity ?: nearestAirport.city,
+                                    flightNumber = active.iataCode,
+                                    airline = active.airline,
+                                    statusLabel = "${active.status.label} · ${active.phaseDetail}",
+                                    gateLabel = "$altText · ${speedKts ?: 0} KTS",
+                                    remainingLabel = etaText,
+                                    progressPercent = (progressFraction * 100).roundToInt()
+                                )
+                                isLivePinned = posted
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .testTag("live_map_pin_button")
+                ) {
+                    Text(
+                        text = if (isLivePinned) "● Pinned" else "Pin Live",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = if (isLivePinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = originCode,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        color = primary,
+                        trackColor = outline.copy(alpha = 0.4f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.AirplanemodeActive,
+                        contentDescription = null,
+                        tint = primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = destCode,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Text(
+                text = "${active.aircraftType} · ALT: $altText · SPEED: ${speedKts ?: "—"} KTS · $etaText · ${if (showBranchTools) "Tap to collapse" else "Tap for destination tools"}",
+                style = MaterialTheme.typography.labelSmall.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            val branchCountry = route?.destinationCountry
+                ?: LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(destCode, true) }?.country
+                ?: nearestAirport.country
+            val branchCity = route?.destinationCity ?: nearestAirport.city
+            AnimatedVisibility(
+                visible = showBranchTools,
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + scaleIn(initialScale = 0.94f) + fadeIn(),
+                exit = shrinkVertically() + scaleOut(targetScale = 0.96f) + fadeOut()
+            ) {
+                com.example.ui.components.DestinationBranchConnectorCard(
+                    queryNodeLabel = "Track ${active.iataCode} → $branchCity ($destCode)",
+                    countryName = branchCountry,
+                    cityName = branchCity,
+                    onConvertCurrency = onBranchToConvert,
+                    onTranslateLocally = onBranchToTranslate,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isLandscapeCompact = maxWidth > maxHeight && maxHeight < 560.dp
+
+        if (isLandscapeCompact) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Small layer switcher bar cleanly outside the map viewport
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CompactMapLayerBar(
+                            selectedLayer = mapLayer,
+                            isLight = isLight,
+                            onSelectLayer = { layer ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                mapLayer = layer
+                            }
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = surface.copy(alpha = 0.78f),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .border(0.75.dp, outline.copy(alpha = 0.6f), RoundedCornerShape(percent = 50))
+                                .clip(RoundedCornerShape(percent = 50))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    isFullscreenZoom = true
                                 }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .testTag("live_map_fullscreen_chip")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Fullscreen,
+                                    contentDescription = "Fullscreen map",
+                                    tint = primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Full View",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                    color = primary
+                                )
                             }
                         }
                     }
-                },
-                onCycleLayer = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    mapLayer = mapLayer.next()
-                },
-                onSelectLayer = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    mapLayer = it
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(1.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                            .testTag("live_map_viewport")
+                    ) {
+                        LiveOpenMapRadarCanvas(
+                            airport = nearestAirport,
+                            flights = filteredFlights,
+                            featured = featured,
+                            mapLayer = mapLayer,
+                            isFullscreen = false,
+                            onSelectFlight = onTapAircraft,
+                            onToggleFullscreen = { isFullscreenZoom = true }
+                        )
+                    }
                 }
-            )
-        }
 
-        // 5. Bottom Live Selected Flight Card (matching Panel 3 bottom sheet)
-        val active = featured
-        if (active != null) {
-            val route = active.route
-            val originCode = route?.originIata ?: nearestAirport.iata
-            val destCode = route?.destinationIata ?: active.phaseDetail.uppercase(Locale.ROOT).take(3)
-            val progress = active.routeProgress()
-            val progressFraction = (progress?.fraction ?: when (active.status) {
-                LiveFlightStatus.IN_AIR -> 0.58f
-                LiveFlightStatus.ARRIVED -> 0.96f
-                LiveFlightStatus.SCHEDULED -> 0.16f
-            }).coerceIn(0.05f, 1f)
-            val speedKts = active.groundSpeedKmh?.let { (it * 0.539957).roundToInt() }
-            val altText = active.altitudeFeet?.let { if (it <= 0) "GND" else "%,d FT".format(Locale.US, it) } ?: "—"
-            val etaText = progress?.let { "${it.remainingKm} km left" } ?: "${active.distanceKm} km away"
-
+                Column(
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HeaderRow()
+                    SearchField()
+                    NearbyAircraftChips()
+                    SelectedFlightSheet()
+                }
+            }
+        } else {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(22.dp),
-                        isLight = isLight,
-                        accent = primary,
-                        shimmerPhase = flowPhase
-                    )
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showBranchTools = !showBranchTools
-                    }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp)
+                    .padding(top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                HeaderRow()
+                SearchField()
+                NearbyAircraftChips()
+
+                // Compact Layer Switcher Strip OUTSIDE & ABOVE the map viewport
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${active.iataCode}  |  ${active.airline.uppercase(Locale.ROOT)}",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
-                        ),
-                        color = primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                    CompactMapLayerBar(
+                        selectedLayer = mapLayer,
+                        isLight = isLight,
+                        onSelectLayer = { layer ->
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            mapLayer = layer
+                        }
                     )
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (isLivePinned) primary else surface.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(percent = 50),
+                        color = surface.copy(alpha = if (isLight) 0.85f else 0.65f),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .border(
-                                0.85.dp,
-                                if (isLivePinned) primary else outline,
-                                RoundedCornerShape(50)
-                            )
-                            .clip(RoundedCornerShape(50))
+                            .border(0.75.dp, outline.copy(alpha = 0.6f), RoundedCornerShape(percent = 50))
+                            .clip(RoundedCornerShape(percent = 50))
                             .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (isLivePinned) {
-                                    FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
-                                    isLivePinned = false
-                                } else {
-                                    val posted = FlightLiveAlertNotifier.postFlightLiveAlert(
-                                        context = context,
-                                        originCode = originCode,
-                                        destinationCode = destCode,
-                                        destinationCity = route?.destinationCity ?: nearestAirport.city,
-                                        flightNumber = active.iataCode,
-                                        airline = active.airline,
-                                        statusLabel = "${active.status.label} · ${active.phaseDetail}",
-                                        gateLabel = "$altText · ${speedKts ?: 0} KTS",
-                                        remainingLabel = etaText,
-                                        progressPercent = (progressFraction * 100).roundToInt()
-                                    )
-                                    isLivePinned = posted
-                                }
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                isFullscreenZoom = true
                             }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
-                            .testTag("live_map_pin_button")
+                            .testTag("live_map_fullscreen_chip")
                     ) {
-                        Text(
-                            text = if (isLivePinned) "● Pinned" else "Pin Live",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (isLivePinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Fullscreen,
+                                contentDescription = "Fullscreen map",
+                                tint = primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Full Screen",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                color = primary
+                            )
+                        }
                     }
                 }
 
-                // Bold IATA Route Row: MAA ---- ✈ ---- LHR
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // Clean unobstructed Map Viewport
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(1.dp, outline.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
+                        .testTag("live_map_viewport")
                 ) {
-                    Text(
-                        text = originCode,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { progressFraction },
-                            color = primary,
-                            trackColor = outline.copy(alpha = 0.4f),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.AirplanemodeActive,
-                            contentDescription = null,
-                            tint = primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Text(
-                        text = destCode,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
-                        color = MaterialTheme.colorScheme.onSurface
+                    LiveOpenMapRadarCanvas(
+                        airport = nearestAirport,
+                        flights = filteredFlights,
+                        featured = featured,
+                        mapLayer = mapLayer,
+                        isFullscreen = false,
+                        onSelectFlight = onTapAircraft,
+                        onToggleFullscreen = { isFullscreenZoom = true }
                     )
                 }
 
+                SelectedFlightSheet()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactMapLayerBar(
+    selectedLayer: FlightMapLayer,
+    isLight: Boolean,
+    onSelectLayer: (FlightMapLayer) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (isLight) Color.White.copy(alpha = 0.88f)
+                else Color(0xFF0E1626).copy(alpha = 0.86f)
+            )
+            .border(
+                0.75.dp,
+                if (isLight) Color.Black.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f),
+                RoundedCornerShape(50)
+            )
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FlightMapLayer.entries.forEach { layer ->
+            val selected = layer == selectedLayer
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(50))
+                    .clickable { onSelectLayer(layer) }
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .testTag("live_map_layer_${layer.name.lowercase(Locale.ROOT)}")
+            ) {
                 Text(
-                    text = "${active.aircraftType} · ALT: $altText · SPEED: ${speedKts ?: "—"} KTS · $etaText · ${if (showBranchTools) "Tap to collapse" else "Tap for destination tools"}",
-                    style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = layer.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.5.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else if (isLight) Color(0xFF1E293B) else Color.White.copy(alpha = 0.86f),
+                    maxLines = 1
                 )
-
-                val branchCountry = route?.destinationCountry
-                    ?: LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(destCode, true) }?.country
-                    ?: nearestAirport.country
-                val branchCity = route?.destinationCity ?: nearestAirport.city
-                AnimatedVisibility(
-                    visible = showBranchTools,
-                    enter = expandVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    ) + scaleIn(initialScale = 0.94f) + fadeIn(),
-                    exit = shrinkVertically() + scaleOut(targetScale = 0.96f) + fadeOut()
-                ) {
-                    com.example.ui.components.DestinationBranchConnectorCard(
-                        queryNodeLabel = "Track ${active.iataCode} → $branchCity ($destCode)",
-                        countryName = branchCountry,
-                        cityName = branchCity,
-                        onConvertCurrency = onBranchToConvert,
-                        onTranslateLocally = onBranchToTranslate,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
             }
         }
     }
@@ -683,9 +980,9 @@ private fun LiveOpenMapRadarCanvas(
     flights: List<LiveAircraftFlight>,
     featured: LiveAircraftFlight?,
     mapLayer: FlightMapLayer,
+    isFullscreen: Boolean,
     onSelectFlight: (LiveAircraftFlight) -> Unit,
-    onCycleLayer: () -> Unit,
-    onSelectLayer: (FlightMapLayer) -> Unit
+    onToggleFullscreen: () -> Unit
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -968,70 +1265,37 @@ private fun LiveOpenMapRadarCanvas(
             }
         }
 
-        // Top-Left: Explicit Terrain / Satellite / Street segmented pills (Open Map API layers)
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF0B1220).copy(alpha = 0.86f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(16.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FlightMapLayer.entries.forEach { layer ->
-                val selected = layer == mapLayer
-                Surface(
-                    shape = RoundedCornerShape(13.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(13.dp))
-                        .clickable { onSelectLayer(layer) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag("live_map_layer_${layer.name.lowercase(Locale.ROOT)}")
-                ) {
-                    Text(
-                        text = layer.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.86f)
+        // Top-Right (inline only): My Airport Quick Center button
+        if (!isFullscreen) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF0B1220).copy(alpha = 0.86f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .minimumInteractiveComponentSize()
+                    .border(0.75.dp, Color.White.copy(alpha = 0.26f), CircleShape)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        centerLat = airport.lat
+                        centerLon = airport.lon
+                        zoomFloat = 6.5f
+                    }
+                    .testTag("live_map_my_location_button")
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.MyLocation,
+                        contentDescription = "Center on my airport",
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
         }
 
-        // Top-Right: Compass / My Airport Quick Center
-        Surface(
-            shape = CircleShape,
-            color = Color(0xFF0B1220).copy(alpha = 0.86f),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(10.dp)
-                .minimumInteractiveComponentSize()
-                .border(0.75.dp, Color.White.copy(alpha = 0.26f), CircleShape)
-                .clip(CircleShape)
-                .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    centerLat = airport.lat
-                    centerLon = airport.lon
-                    zoomFloat = 6.5f
-                }
-                .testTag("live_map_my_location_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp)) {
-                Icon(
-                    imageVector = Icons.Outlined.MyLocation,
-                    contentDescription = "Center on my airport",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        // Bottom-Left: Layer indicator & metric scale bar
+        // Bottom-Left: Minimal metric scale bar only (layer controls live outside the map)
         val metersPerPixel = (156543.03392 * cos(Math.toRadians(centerLat))) / 2.0.pow(zoomFloat.toDouble())
         val rawKm = (metersPerPixel * 120.0) / 1000.0
         val scaleKm = when {
@@ -1043,50 +1307,38 @@ private fun LiveOpenMapRadarCanvas(
             rawKm >= 30 -> 25
             else -> 10
         }
-        Row(
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color(0xFF0B1220).copy(alpha = 0.78f),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .then(if (isFullscreen) Modifier.navigationBarsPadding() else Modifier)
+                .padding(10.dp)
+                .border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF0B1220).copy(alpha = 0.82f),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(12.dp))
-                    .clickable(onClick = onCycleLayer)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Layers,
-                        contentDescription = "Cycle map layer",
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "$scaleKm km · ${mapLayer.label}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        color = Color.White
-                    )
-                }
-            }
+            Text(
+                text = "$scaleKm km",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
         }
 
-        // Bottom-Right: Vertical Recenter, +, - controls (matching Panel 3)
+        // Bottom-Right: Fullscreen toggle + Recenter + Zoom In + Zoom Out
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .then(if (isFullscreen) Modifier.navigationBarsPadding() else Modifier)
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            MapFloatingControl(
+                icon = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                contentDescription = if (isFullscreen) "Exit fullscreen" else "Fullscreen zoom",
+                onClick = onToggleFullscreen,
+                modifier = Modifier.testTag(if (isFullscreen) "live_map_exit_fullscreen_button" else "live_map_fullscreen_button")
+            )
             MapFloatingControl(
                 icon = Icons.Outlined.CenterFocusStrong,
                 contentDescription = "Fit route",
@@ -1114,13 +1366,14 @@ private fun LiveOpenMapRadarCanvas(
 private fun MapFloatingControl(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFF0B1220).copy(alpha = 0.86f),
-        modifier = Modifier
+        modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
             .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp))

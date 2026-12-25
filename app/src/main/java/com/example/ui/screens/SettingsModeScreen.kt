@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -152,7 +153,7 @@ fun SettingsModeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp)
     ) {
-        // 0. Back to Home bar (takes user back to Home / Flights and hides Settings)
+        // 0. Back to Home bar (icon-only circular logo button — zero overlap with adjacent pills)
         item(key = "settings_back_header") {
             Row(
                 modifier = Modifier
@@ -165,11 +166,11 @@ fun SettingsModeScreen(
                         shimmerPhase = flowPhase
                     )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(percent = 50),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.14f else 0.22f),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -180,36 +181,30 @@ fun SettingsModeScreen(
                         .border(
                             width = 0.9.dp,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                            shape = RoundedCornerShape(percent = 50)
+                            shape = CircleShape
                         )
                         .testTag("settings_back_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Box(
+                        modifier = Modifier.size(44.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back to Home",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Back",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.End) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Settings",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Tap Back to return to Flights",
+                        text = "Themes, live updates & currency defaults",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -708,6 +703,17 @@ fun SettingsModeScreen(
 
                 ChangelogVersionRow(
                     version = "v${BuildConfig.VERSION_NAME.substringBeforeLast('.')} (Current)",
+                    date = "In-App Flight Search, Offline Map, Fullscreen & Landscape",
+                    highlights = listOf(
+                        "Inbuilt Flight Search window showing price outlook ('Prices are unlikely to drop below...'), Low/Typical/High status, Nonstop & 1-Stop Transit itineraries, emissions comparison, and Country/State airport grouping across 110+ global hubs.",
+                        "Reordered Flights menu cleanly with zero duplicates: Flight Search -> Live Flight Details -> Arrivals & Departures -> International Departures -> Quick Bookings.",
+                        "Lag-free offline vector flight radar map without text blocking the route path, plus Full-Screen Zoom Mode with pill Back button & compact outside-map layer controls on Live Map.",
+                        "Landscape mode fit-to-screen across all tabs, enlarged takeoff splash, Liquid Glass bottom notifications, and non-overlapping icon Back button in Settings."
+                    )
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ChangelogVersionRow(
+                    version = "v3.6",
                     date = "Spring Morphs, Branch Connectors & Haptics",
                     highlights = listOf(
                         "Animated state changes across pages and cards using smooth bouncy spring transitions and size morphing instead of hard cuts.",

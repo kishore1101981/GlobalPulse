@@ -234,3 +234,128 @@ fun ThumbModeSwitcher(
         }
     }
 }
+
+/**
+ * Compact vertical Liquid Glass Navigation Rail used in Landscape mode so tabs stay thumb-accessible
+ * on the side without eating vertical screen height.
+ */
+@Composable
+fun ThumbModeRail(
+    activeMode: AppMode,
+    onSelectMode: (AppMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val railShape = RoundedCornerShape(28.dp)
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
+    Box(
+        modifier = modifier
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
+            .clip(railShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = if (isLight) {
+                        listOf(
+                            Color.White.copy(alpha = 0.80f),
+                            Color(0xFFE6EAF5).copy(alpha = 0.72f)
+                        )
+                    } else {
+                        listOf(
+                            Color(0xFF151923).copy(alpha = 0.92f),
+                            Color(0xFF0A0D14).copy(alpha = 0.96f)
+                        )
+                    }
+                )
+            )
+            .border(
+                width = 0.9.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (isLight) 0.90f else 0.30f),
+                        Color.White.copy(alpha = if (isLight) 0.30f else 0.08f)
+                    )
+                ),
+                shape = railShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ModeSpecs.forEach { spec ->
+                val isSelected = spec.mode == activeMode
+                val itemShape = RoundedCornerShape(18.dp)
+                val activeFg = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                val inactiveFg = if (isLight) Color(0xFF4C576D) else Color(0xFF8B96AB)
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) activeFg else inactiveFg,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "rail_pill_fg"
+                )
+                val label = stringResource(spec.labelRes)
+
+                Box(
+                    modifier = Modifier
+                        .clip(itemShape)
+                        .then(
+                            if (isSelected) {
+                                Modifier
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primary.copy(
+                                            alpha = if (isLight) 0.14f else 0.22f
+                                        )
+                                    )
+                                    .border(
+                                        width = 0.9.dp,
+                                        color = MaterialTheme.colorScheme.primary.copy(
+                                            alpha = if (isLight) 0.36f else 0.52f
+                                        ),
+                                        shape = itemShape
+                                    )
+                            } else Modifier
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(
+                                bounded = true,
+                                color = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                            ),
+                            role = Role.Tab,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectMode(spec.mode)
+                            }
+                        )
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .testTag("${spec.testTag}_rail")
+                        .semantics { selected = isSelected },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) spec.activeIcon else spec.inactiveIcon,
+                            contentDescription = label,
+                            tint = contentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = contentColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

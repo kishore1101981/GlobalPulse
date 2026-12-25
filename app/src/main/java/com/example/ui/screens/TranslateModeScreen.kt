@@ -20,9 +20,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -176,18 +178,22 @@ fun TranslateModeScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isLandscapeCompact = maxWidth > maxHeight && maxHeight < 540.dp
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
                 )
-            )
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+                .padding(horizontal = 16.dp)
+                .padding(bottom = if (isLandscapeCompact) 10.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isLandscapeCompact) 8.dp else 12.dp)
+        ) {
         // Quick-swap language pills
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -310,85 +316,85 @@ fun TranslateModeScreen(
             }
         }
 
-        // Source text card with Press & Hold Speak button
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+        @Composable
+        fun SourceCard(cardModifier: Modifier) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+                modifier = cardModifier
             ) {
-                TextField(
-                    value = inputText,
-                    onValueChange = onInputChange,
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.translate_placeholder),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    },
-                    textStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent
-                    ),
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .testTag("translate_input_field")
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxSize()
+                        .padding(if (isLandscapeCompact) 10.dp else 14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    PressAndSpeakPillButton(
-                        isListening = isListeningVoice,
-                        idleLabel = "Tap or Hold to Speak",
-                        listeningLabel = "Listening… Auto-translates",
-                        onPressStart = { holdMode ->
-                            if (hasMicPermission()) {
-                                onStartVoiceInput(holdMode)
-                            } else {
-                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
+                    TextField(
+                        value = inputText,
+                        onValueChange = onInputChange,
+                        placeholder = {
+                            Text(
+                                stringResource(R.string.translate_placeholder),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            )
                         },
-                        onPressEnd = onFinishVoiceInput,
-                        modifier = Modifier.testTag("translate_mic_button")
+                        textStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .testTag("translate_input_field")
                     )
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (inputText.isNotEmpty()) {
-                            IconButton(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSpeak(inputText, sourceLang)
-                            }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = stringResource(R.string.translate_speak_desc),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onInputChange("")
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear text",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PressAndSpeakPillButton(
+                            isListening = isListeningVoice,
+                            idleLabel = if (isLandscapeCompact) "Speak" else "Tap or Hold to Speak",
+                            listeningLabel = "Listening…",
+                            onPressStart = { holdMode ->
+                                if (hasMicPermission()) {
+                                    onStartVoiceInput(holdMode)
+                                } else {
+                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            onPressEnd = onFinishVoiceInput,
+                            modifier = Modifier.testTag("translate_mic_button")
+                        )
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (inputText.isNotEmpty()) {
+                                IconButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSpeak(inputText, sourceLang)
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = stringResource(R.string.translate_speak_desc),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onInputChange("")
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Clear text",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -396,77 +402,94 @@ fun TranslateModeScreen(
             }
         }
 
-        // Translated output card
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .animateContentSize(
+        @Composable
+        fun TargetCard(cardModifier: Modifier) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                modifier = cardModifier.animateContentSize(
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
                 )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                if (isTranslating) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(if (isLandscapeCompact) 12.dp else 18.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (isTranslating) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Translating on-device…",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    } else {
                         Text(
-                            text = "Translating on-device…",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            text = translatedOutput.ifBlank { "Translation appears here" },
+                            style = if (isLandscapeCompact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                            color = if (translatedOutput.isBlank())
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
                         )
                     }
-                } else {
-                    Text(
-                        text = translatedOutput.ifBlank { "Translation appears here" },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = if (translatedOutput.isBlank())
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        else MaterialTheme.colorScheme.onSurface
-                    )
-                }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = dstMeta.shortCode,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSpeak(translatedOutput, targetLang)
-                        },
-                        enabled = translatedOutput.isNotBlank()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Speak translated phrase",
-                            tint = if (translatedOutput.isNotBlank()) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        Text(
+                            text = dstMeta.shortCode,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSpeak(translatedOutput, targetLang)
+                            },
+                            enabled = translatedOutput.isNotBlank()
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Speak translated phrase",
+                                tint = if (translatedOutput.isNotBlank()) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            )
+                        }
                     }
                 }
             }
+        }
+
+        if (isLandscapeCompact) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SourceCard(Modifier.weight(1f).fillMaxHeight())
+                TargetCard(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            SourceCard(Modifier.fillMaxWidth().weight(1f))
+            TargetCard(Modifier.fillMaxWidth().weight(1f))
         }
 
         // High-contrast "Fullscreen Speak & Translate" CTA button (always accessible)
@@ -478,7 +501,7 @@ fun TranslateModeScreen(
             shape = RoundedCornerShape(percent = 50),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .height(if (isLandscapeCompact) 48.dp else 54.dp)
                 .padding(bottom = 2.dp)
                 .testTag("translate_fullscreen_button"),
             colors = ButtonDefaults.buttonColors(
@@ -486,10 +509,11 @@ fun TranslateModeScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
-            Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(22.dp))
+            Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text("Fullscreen Speak & Translate")
         }
+    }
     }
 }
 

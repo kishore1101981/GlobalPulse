@@ -50,6 +50,7 @@ fun BrandHeaderBar(
     themeOption: AppThemeOption,
     isLight: Boolean = themeOption.isLight,
     isSettingsOpen: Boolean = false,
+    compactLandscape: Boolean = false,
     onOpenSettings: () -> Unit = {},
     logoModel: BrandLogoModel = BrandLogoModel.MODEL_4_KINETIC_HALO,
     modifier: Modifier = Modifier
@@ -61,7 +62,10 @@ fun BrandHeaderBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(
+                horizontal = if (compactLandscape) 12.dp else 16.dp,
+                vertical = if (compactLandscape) 3.dp else 6.dp
+            )
             .clip(glassShape)
             .background(
                 Brush.verticalGradient(
@@ -100,7 +104,12 @@ fun BrandHeaderBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                .padding(
+                    start = 18.dp,
+                    end = 8.dp,
+                    top = if (compactLandscape) 4.dp else 8.dp,
+                    bottom = if (compactLandscape) 4.dp else 4.dp
+                ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -111,33 +120,35 @@ fun BrandHeaderBar(
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.8).sp,
-                        fontSize = 24.sp
+                        fontSize = if (compactLandscape) 19.sp else 24.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    ornamentSize = 18.dp,
+                    ornamentSize = if (compactLandscape) 14.dp else 18.dp,
                     offsetX = (-5).dp,
-                    offsetY = (-7).dp,
+                    offsetY = if (compactLandscape) (-5).dp else (-7).dp,
                     textTestTag = "brand_title_worldpulse"
                 )
-                Text(
-                    text = if (seasonalEvent.isFestival) {
-                        "${seasonalEvent.label} · Global Travel Hub"
-                    } else {
-                        "Global Travel Hub & Time Zones"
-                    },
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = if (seasonalEvent.isFestival) {
-                        seasonalEvent.accentColor.copy(alpha = if (isLight) 0.90f else 0.95f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.testTag("brand_tagline")
-                )
+                if (!compactLandscape) {
+                    Text(
+                        text = if (seasonalEvent.isFestival) {
+                            "${seasonalEvent.label} · Global Travel Hub"
+                        } else {
+                            "Global Travel Hub & Time Zones"
+                        },
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = if (seasonalEvent.isFestival) {
+                            seasonalEvent.accentColor.copy(alpha = if (isLight) 0.90f else 0.95f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.testTag("brand_tagline")
+                    )
+                }
             }
 
             Row(

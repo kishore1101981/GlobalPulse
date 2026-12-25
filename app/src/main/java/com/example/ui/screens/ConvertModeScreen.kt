@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -165,20 +166,22 @@ fun ConvertModeScreen(
         },
         modifier = modifier.fillMaxSize()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isLandscapeCompact = maxWidth > maxHeight && maxHeight < 560.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
                     )
-                )
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 10.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp, bottom = if (isLandscapeCompact) 18.dp else 104.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
             // Top Converter Switcher Strip: "All Converters" Hub button + Quick Category Pills
             Row(
                 modifier = Modifier
@@ -363,223 +366,249 @@ fun ConvertModeScreen(
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            tintColor = MaterialTheme.colorScheme.secondary,
-                            alpha = 0.09f,
-                            borderAlpha = 0.4f
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Surface(
-                                        shape = RoundedCornerShape(percent = 50),
-                                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            pickingForeign = true
-                                        },
-                                        modifier = Modifier.testTag("convert_foreign_picker")
+                @Composable
+                fun CurrencyAmountCards() {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                GlassCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    tintColor = MaterialTheme.colorScheme.secondary,
+                                    alpha = 0.09f,
+                                    borderAlpha = 0.4f
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(percent = 50),
+                                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    pickingForeign = true
+                                                },
+                                                modifier = Modifier.testTag("convert_foreign_picker")
+                                            ) {
+                                                Text(
+                                                    text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = foreignMeta.name + if (foreignMeta.country.isNotBlank()) " · ${foreignMeta.country}" else "",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(start = 4.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
                                         Text(
-                                            text = "${foreignMeta.flag} ${foreignMeta.code} ▾",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                            text = "${foreignMeta.symbol} $inputText",
+                                            style = MaterialTheme.typography.displayMedium.tabular(),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Text(
-                                        text = foreignMeta.name + if (foreignMeta.country.isNotBlank()) " · ${foreignMeta.country}" else "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(start = 4.dp)
-                                    )
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "${foreignMeta.symbol} $inputText",
-                                    style = MaterialTheme.typography.displayMedium.tabular(),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
 
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            tintColor = tokens.currencyAccent,
-                            alpha = 0.13f,
-                            borderAlpha = 0.5f
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Surface(
-                                        shape = RoundedCornerShape(percent = 50),
-                                        color = tokens.currencyAccent.copy(alpha = 0.22f),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            pickingHome = true
-                                        },
-                                        modifier = Modifier.testTag("convert_home_picker")
+                                GlassCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    tintColor = tokens.currencyAccent,
+                                    alpha = 0.13f,
+                                    borderAlpha = 0.5f
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(percent = 50),
+                                                color = tokens.currencyAccent.copy(alpha = 0.22f),
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    pickingHome = true
+                                                },
+                                                modifier = Modifier.testTag("convert_home_picker")
+                                            ) {
+                                                Text(
+                                                    text = "${homeMeta.flag} ${homeMeta.code} ▾",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = tokens.currencyAccent,
+                                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = homeMeta.name + if (homeMeta.country.isNotBlank()) " · ${homeMeta.country}" else "",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(start = 4.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
                                         Text(
-                                            text = "${homeMeta.flag} ${homeMeta.code} ▾",
-                                            style = MaterialTheme.typography.titleMedium,
+                                            text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
+                                            style = MaterialTheme.typography.displayMedium.tabular(),
                                             color = tokens.currencyAccent,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Text(
-                                        text = homeMeta.name + if (homeMeta.country.isNotBlank()) " · ${homeMeta.country}" else "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(start = 4.dp)
+                                }
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = tokens.currencyAccent,
+                                shadowElevation = 8.dp,
+                                modifier = Modifier.align(Alignment.Center)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSwapCurrencies()
+                                    },
+                                    modifier = Modifier.testTag("convert_swap_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SwapVert,
+                                        contentDescription = stringResource(R.string.convert_swap_desc),
+                                        tint = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
-                                    style = MaterialTheme.typography.displayMedium.tabular(),
-                                    color = tokens.currencyAccent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                         }
-                    }
 
-                    Surface(
-                        shape = CircleShape,
-                        color = tokens.currencyAccent,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier.align(Alignment.Center)
+                        val inverseRate = if (unitRate > 0.0) 1.0 / unitRate else 0.0
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "1 %s = %.4f %s  ·  1 %s = %.4f %s",
+                                foreignCurrency, unitRate, homeCurrency,
+                                homeCurrency, inverseRate, foreignCurrency
+                            ),
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(vertical = 2.dp)
+                        )
+                    }
+                }
+
+                @Composable
+                fun NumericKeypadBlock() {
+                    val rows = listOf(
+                        listOf("7", "8", "9"),
+                        listOf("4", "5", "6"),
+                        listOf("1", "2", "3"),
+                        listOf(".", "0", "⌫")
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSwapCurrencies()
-                            },
-                            modifier = Modifier.testTag("convert_swap_button")
+                        rows.forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                row.forEach { key ->
+                                    GlassCard(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(if (isLandscapeCompact) 48.dp else 54.dp)
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onKeypadTap(key)
+                                            }
+                                            .testTag("calc_key_${if (key == "⌫") "back" else key}"),
+                                        shape = RoundedCornerShape(percent = 50),
+                                        tintColor = if (key == "⌫") MaterialTheme.colorScheme.error
+                                        else MaterialTheme.colorScheme.tertiary,
+                                        alpha = if (key == "⌫") 0.14f else 0.08f,
+                                        borderAlpha = 0.28f
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (key == "⌫") {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                                                    contentDescription = "Backspace",
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = key,
+                                                    style = MaterialTheme.typography.headlineMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        GlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onKeypadTap("C")
+                                }
+                                .testTag("calc_key_clear"),
+                            shape = RoundedCornerShape(percent = 50),
+                            alpha = 0.06f,
+                            borderAlpha = 0.22f
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapVert,
-                                contentDescription = stringResource(R.string.convert_swap_desc),
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Clear",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
 
-                val inverseRate = if (unitRate > 0.0) 1.0 / unitRate else 0.0
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "1 %s = %.4f %s  ·  1 %s = %.4f %s",
-                        foreignCurrency, unitRate, homeCurrency,
-                        homeCurrency, inverseRate, foreignCurrency
-                    ),
-                    style = MaterialTheme.typography.labelMedium.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(vertical = 2.dp)
-                )
-
-                val rows = listOf(
-                    listOf("7", "8", "9"),
-                    listOf("4", "5", "6"),
-                    listOf("1", "2", "3"),
-                    listOf(".", "0", "⌫")
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rows.forEach { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            row.forEach { key ->
-                                GlassCard(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(54.dp)
-                                        .clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onKeypadTap(key)
-                                        }
-                                        .testTag("calc_key_${if (key == "⌫") "back" else key}"),
-                                    shape = RoundedCornerShape(percent = 50),
-                                    tintColor = if (key == "⌫") MaterialTheme.colorScheme.error
-                                    else MaterialTheme.colorScheme.tertiary,
-                                    alpha = if (key == "⌫") 0.14f else 0.08f,
-                                    borderAlpha = 0.28f
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (key == "⌫") {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.Backspace,
-                                                contentDescription = "Backspace",
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        } else {
-                                            Text(
-                                                text = key,
-                                                style = MaterialTheme.typography.headlineMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    GlassCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onKeypadTap("C")
-                            }
-                            .testTag("calc_key_clear"),
-                        shape = RoundedCornerShape(percent = 50),
-                        alpha = 0.06f,
-                        borderAlpha = 0.22f
+                if (isLandscapeCompact) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Clear",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Box(modifier = Modifier.weight(0.48f)) {
+                            CurrencyAmountCards()
+                        }
+                        Box(modifier = Modifier.weight(0.52f)) {
+                            NumericKeypadBlock()
                         }
                     }
+                } else {
+                    CurrencyAmountCards()
+                    NumericKeypadBlock()
                 }
 
                 // Detailed FX breakdown, markup estimator, quick table, multi-currency compare & banknote facts
@@ -593,6 +622,7 @@ fun ConvertModeScreen(
                     rateSnapshot = rateSnapshot,
                     onSelectHomeCurrency = onSelectHomeCurrency
                 )
+            }
             }
             }
             }

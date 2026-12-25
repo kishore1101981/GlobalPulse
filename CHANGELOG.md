@@ -2,6 +2,14 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.7.0 (2026-12-25)
+- **Landscape Mode Fit & Cutout Support**: Adapted Flights, Live Map, Convert, Translate, World Time, Settings, launch splash, and navigation rail cleanly to landscape orientation without clipping.
+- **Global Country/State/Airport Search & Transit Flights**: Expanded airport coverage to 110+ global hubs across 60+ countries (including Jakarta, Manila, Cebu, Cairo, Mexico City, Cancun, and more) with country/state grouping and 1-stop transit itineraries.
+- **Inbuilt Flight Search Window & New Aviation Hero**: Searching flights now opens an inbuilt results sheet inside WorldPulse showing price outlook, price status, nonstop & 1-stop top departing flights, CO2e comparison, and a dedicated aviation hero graphic.
+- **Reordered Flights Tab & Offline Vector Map**: Placed Flight Search first, followed by Live Flight Details, Arrivals & Departures, International Departures, and Quick Bookings with zero duplicates, powered by a lag-free offline vector map unobstructed by telemetry boxes.
+- **Live Map Fullscreen Zoom & Out-of-Map Layer Bar**: Moved the compact `Terrain | Satellite | Street` switcher outside the map canvas and added Full-Screen Zoom Mode with a pill-shaped Back button.
+- **Refined Splash, Glass Notifications & Icon-Only Settings Back**: Enlarged the launch logo, title, and motto (synced with takeoff, no bottom loader or season subtitle), styled bottom toast popups with Liquid Glass, and converted Settings Back into an icon-only button.
+
 ## v3.6.0 (2026-12-25)
 - **Smooth Spring Morph & Expand Transitions**: Replaced hard page and converter stage cuts with bouncy spring `SizeTransform` and `animateContentSize` transitions so cards and views morph and expand fluidly.
 - **Curved Node-to-Node Branch Connectors**: Added subtle animated cubic Bézier connector lines that smoothly branch destination queries in **Flights**, **Live Map**, and **World Time** into contextual **Convert Currency** and **Translate Locally** action cards.

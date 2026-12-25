@@ -57,10 +57,10 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Smooth spring morph & expand transitions across Flights, Live Map, Convert, Translate, World Time, and Settings.",
-        "Curved node-to-node destination branching: selecting or viewing a destination smoothly branches into 'Convert Currency' and 'Translate Locally' cards.",
-        "Tactile haptic feedback cues on button presses, voice activation, live flight radar refreshes, and FX currency syncs.",
-        "Preserved the revamped Flight Search & 14-day forecast, Live Map (Terrain / Satellite / Street), 55 currencies, 55+ language voice translator, and Home-Screen Widgets."
+        "Inbuilt Flight Results & Transit Itineraries: View price status, outlook, nonstop & 1-stop transit flights, and CO2e savings directly inside WorldPulse.",
+        "110+ Global Airports Grouped by Country & State: Instant airport lookup across Indonesia (Jakarta), Philippines, Egypt, Mexico, and 60+ countries.",
+        "Lag-Free Offline Vector Radar & Reordered Flights Tab: Flight Search first, unobstructed flight path, International Departures, and zero duplicate cards.",
+        "Live Map Fullscreen Zoom & Landscape Fit: Compact out-of-map layer bar, pill Back fullscreen mode, Liquid Glass notifications, and full landscape support."
     )
 
     /**

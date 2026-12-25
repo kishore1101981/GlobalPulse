@@ -25,20 +25,38 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,11 +66,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,8 +88,11 @@ import com.example.ui.components.BrandHeaderBar
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
+import com.example.ui.components.ThumbModeRail
 import com.example.ui.components.ThumbModeSwitcher
 import com.example.ui.components.WhatsNewUpdatedDialog
+import com.example.ui.components.livingFluidGlass
+import com.example.ui.components.rememberLivingShimmerPhase
 import com.example.ui.screens.AppUpdateScreen
 import com.example.ui.screens.ConvertModeScreen
 import com.example.ui.screens.CreateGroupDialog
@@ -190,18 +216,82 @@ private fun QuickPocketApp(
     }
 
     val themeOption = state.selectedTheme
+    val toastFlowPhase = rememberLivingShimmerPhase(durationMillis = 5200)
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isLandscapeCompact = maxWidth > maxHeight && maxHeight < 560.dp
+
         ThemeAnimatedBackdrop(
             themeOption = themeOption,
             isLightOverride = useLightMode
         )
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    val pillShape = RoundedCornerShape(percent = 50)
+                    val primary = MaterialTheme.colorScheme.primary
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .widthIn(max = 460.dp)
+                            .shadow(14.dp, pillShape, ambientColor = primary.copy(alpha = 0.28f), spotColor = primary.copy(alpha = 0.35f))
+                            .livingFluidGlass(
+                                shape = pillShape,
+                                isLight = useLightMode,
+                                accent = primary,
+                                interiorAlpha = if (useLightMode) 0.72f else 0.56f,
+                                borderWidth = 1.dp,
+                                shimmerPhase = toastFlowPhase,
+                                highlightBorder = true
+                            )
+                            .padding(
+                                start = 14.dp,
+                                end = if (data.visuals.actionLabel != null) 8.dp else 16.dp,
+                                top = 10.dp,
+                                bottom = 10.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(primary.copy(alpha = 0.18f))
+                                .border(0.75.dp, primary.copy(alpha = 0.45f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Text(
+                            text = data.visuals.message,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        data.visuals.actionLabel?.let { actionLabel ->
+                            TextButton(onClick = { data.performAction() }) {
+                                Text(
+                                    text = actionLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = primary
+                                )
+                            }
+                        }
+                    }
+                }
+            },
             bottomBar = {
                 AnimatedVisibility(
-                    visible = state.activeMode != AppMode.SETTINGS,
+                    visible = state.activeMode != AppMode.SETTINGS && !isLandscapeCompact,
                     enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.96f),
                     exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.96f)
                 ) {
@@ -215,27 +305,55 @@ private fun QuickPocketApp(
                 }
             }
         ) { innerPadding ->
-            Column(
+            val maxContentWidth = if (isLandscapeCompact) 1040.dp else 600.dp
+
+            Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(bottom = innerPadding.calculateBottomPadding()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .displayCutoutPadding()
+                    .then(
+                        if (isLandscapeCompact) Modifier.navigationBarsPadding()
+                        else Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+                    )
             ) {
-                BrandHeaderBar(
-                    themeOption = state.selectedTheme,
-                    isLight = useLightMode,
-                    isSettingsOpen = state.activeMode == AppMode.SETTINGS,
-                    onOpenSettings = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (state.activeMode == AppMode.SETTINGS) {
-                            viewModel.selectMode(AppMode.FLIGHTS)
-                        } else {
-                            viewModel.selectMode(AppMode.SETTINGS)
-                        }
-                    },
-                    modifier = Modifier.widthIn(max = 600.dp)
-                )
+                AnimatedVisibility(
+                    visible = isLandscapeCompact && state.activeMode != AppMode.SETTINGS,
+                    enter = fadeIn(tween(180)) + slideInHorizontally { -it / 2 },
+                    exit = fadeOut(tween(140)) + slideOutHorizontally { -it / 2 }
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ThumbModeRail(
+                            activeMode = state.activeMode,
+                            onSelectMode = viewModel::selectMode
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    BrandHeaderBar(
+                        themeOption = state.selectedTheme,
+                        isLight = useLightMode,
+                        isSettingsOpen = state.activeMode == AppMode.SETTINGS,
+                        compactLandscape = isLandscapeCompact,
+                        onOpenSettings = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (state.activeMode == AppMode.SETTINGS) {
+                                viewModel.selectMode(AppMode.FLIGHTS)
+                            } else {
+                                viewModel.selectMode(AppMode.SETTINGS)
+                            }
+                        },
+                        modifier = Modifier.widthIn(max = maxContentWidth)
+                    )
 
                 val branchToConvert: (String) -> Unit = { code ->
                     viewModel.setForeignCurrency(code)
@@ -291,7 +409,7 @@ private fun QuickPocketApp(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = maxContentWidth)
                         .fillMaxWidth(),
                     label = "mode_canvas_bouncy_morph"
                 ) { mode ->
@@ -376,6 +494,7 @@ private fun QuickPocketApp(
                     }
                 }
             }
+        }
         }
 
         AnimatedVisibility(

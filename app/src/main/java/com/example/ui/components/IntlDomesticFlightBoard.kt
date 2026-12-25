@@ -61,9 +61,9 @@ enum class FlightBoardTab(val label: String) {
 private const val DEFAULT_ROWS_PER_SECTION = 4
 
 /**
- * Two-tab live airport board placed at the top of the Flights tab above Quick Bookings:
- * - Tab 1: International Arrivals & Departures
- * - Tab 2: Domestic Arrivals & Departures
+ * Terminal Arrivals & Departures card (Arrivals + Domestic Departures, with International Arrivals tab option).
+ * International Departures are showcased in the dedicated [InternationalDeparturesCard] immediately below
+ * so there are zero duplicate flight sections on the Flights screen.
  */
 @Composable
 fun IntlDomesticFlightBoard(
@@ -78,15 +78,13 @@ fun IntlDomesticFlightBoard(
     onSelectFlight: (LiveAircraftFlight) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember { mutableStateOf(FlightBoardTab.INTERNATIONAL) }
+    var selectedTab by remember { mutableStateOf(FlightBoardTab.DOMESTIC) }
     var expandIntlArrivals by remember { mutableStateOf(false) }
-    var expandIntlDepartures by remember { mutableStateOf(false) }
     var expandDomArrivals by remember { mutableStateOf(false) }
     var expandDomDepartures by remember { mutableStateOf(false) }
 
     val partitioned = remember(flights, airport.iata) {
         val intlArr = mutableListOf<LiveAircraftFlight>()
-        val intlDep = mutableListOf<LiveAircraftFlight>()
         val domArr = mutableListOf<LiveAircraftFlight>()
         val domDep = mutableListOf<LiveAircraftFlight>()
 
@@ -96,15 +94,14 @@ fun IntlDomesticFlightBoard(
             val isIntl = flight.isInternational()
             when {
                 isIntl && relation == AirportRelation.ARRIVAL -> intlArr.add(flight)
-                isIntl && relation == AirportRelation.DEPARTURE -> intlDep.add(flight)
                 !isIntl && relation == AirportRelation.ARRIVAL -> domArr.add(flight)
                 !isIntl && relation == AirportRelation.DEPARTURE -> domDep.add(flight)
             }
         }
-        BoardPartition(intlArr, intlDep, domArr, domDep)
+        BoardPartition(intlArr, emptyList(), domArr, domDep)
     }
 
-    val intlTotal = partitioned.intlArrivals.size + partitioned.intlDepartures.size
+    val intlTotal = partitioned.intlArrivals.size
     val domTotal = partitioned.domArrivals.size + partitioned.domDepartures.size
     val cardShape = RoundedCornerShape(26.dp)
 
@@ -135,7 +132,7 @@ fun IntlDomesticFlightBoard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "${airport.city} (${airport.iata}) · Live terminal board",
+                    text = "${airport.city} (${airport.iata}) · Domestic & Intl arrivals board",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -188,7 +185,7 @@ fun IntlDomesticFlightBoard(
             }
         }
 
-        // Two primary tabs: International | Domestic
+        // Two clean tabs: Domestic | Intl Arrivals (International Departures sit in their own dedicated section below)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -201,17 +198,6 @@ fun IntlDomesticFlightBoard(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BoardTabPill(
-                label = FlightBoardTab.INTERNATIONAL.label,
-                count = intlTotal,
-                icon = Icons.Rounded.Public,
-                accent = Color(0xFF38BDF8),
-                selected = selectedTab == FlightBoardTab.INTERNATIONAL,
-                isLight = isLight,
-                onClick = { selectedTab = FlightBoardTab.INTERNATIONAL },
-                testTag = "board_tab_international",
-                modifier = Modifier.weight(1f)
-            )
-            BoardTabPill(
                 label = FlightBoardTab.DOMESTIC.label,
                 count = domTotal,
                 icon = Icons.Rounded.Flight,
@@ -222,74 +208,149 @@ fun IntlDomesticFlightBoard(
                 testTag = "board_tab_domestic",
                 modifier = Modifier.weight(1f)
             )
+            BoardTabPill(
+                label = "Intl Arrivals",
+                count = intlTotal,
+                icon = Icons.Rounded.Public,
+                accent = Color(0xFF38BDF8),
+                selected = selectedTab == FlightBoardTab.INTERNATIONAL,
+                isLight = isLight,
+                onClick = { selectedTab = FlightBoardTab.INTERNATIONAL },
+                testTag = "board_tab_international",
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        // Tab content: Arrivals section + Departures section
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) },
             label = "intl_domestic_board_tab_switch"
         ) { tab ->
-            val arrivals = if (tab == FlightBoardTab.INTERNATIONAL) partitioned.intlArrivals else partitioned.domArrivals
-            val departures = if (tab == FlightBoardTab.INTERNATIONAL) partitioned.intlDepartures else partitioned.domDepartures
-            val arrivalsExpanded = if (tab == FlightBoardTab.INTERNATIONAL) expandIntlArrivals else expandDomArrivals
-            val departuresExpanded = if (tab == FlightBoardTab.INTERNATIONAL) expandIntlDepartures else expandDomDepartures
-            val scopeName = tab.label.lowercase()
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (tab == FlightBoardTab.DOMESTIC) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlightDirectionSection(
+                        title = "Domestic Arrivals",
+                        subtitle = "TO ${airport.iata}",
+                        icon = Icons.Rounded.FlightLand,
+                        accent = Color(0xFF34C759),
+                        flights = partitioned.domArrivals,
+                        airport = airport,
+                        isArrival = true,
+                        featuredCallsign = featuredCallsign,
+                        nowMillis = nowMillis,
+                        isLoading = isLoading,
+                        isEnrichingRoutes = isEnrichingRoutes,
+                        isExpanded = expandDomArrivals,
+                        isLight = isLight,
+                        emptyText = "No confirmed domestic arrivals at ${airport.iata} right now.",
+                        testTag = "board_arrivals_section",
+                        onToggleExpand = { expandDomArrivals = !expandDomArrivals },
+                        onSelectFlight = onSelectFlight
+                    )
+                    FlightDirectionSection(
+                        title = "Domestic Departures",
+                        subtitle = "FROM ${airport.iata}",
+                        icon = Icons.Rounded.FlightTakeoff,
+                        accent = Color(0xFF5AC8FA),
+                        flights = partitioned.domDepartures,
+                        airport = airport,
+                        isArrival = false,
+                        featuredCallsign = featuredCallsign,
+                        nowMillis = nowMillis,
+                        isLoading = isLoading,
+                        isEnrichingRoutes = isEnrichingRoutes,
+                        isExpanded = expandDomDepartures,
+                        isLight = isLight,
+                        emptyText = "No confirmed domestic departures from ${airport.iata} right now.",
+                        testTag = "board_departures_section",
+                        onToggleExpand = { expandDomDepartures = !expandDomDepartures },
+                        onSelectFlight = onSelectFlight
+                    )
+                }
+            } else {
                 FlightDirectionSection(
-                    title = "${tab.label} Arrivals",
+                    title = "International Arrivals",
                     subtitle = "TO ${airport.iata}",
                     icon = Icons.Rounded.FlightLand,
-                    accent = Color(0xFF34C759),
-                    flights = arrivals,
+                    accent = Color(0xFF38BDF8),
+                    flights = partitioned.intlArrivals,
                     airport = airport,
                     isArrival = true,
                     featuredCallsign = featuredCallsign,
                     nowMillis = nowMillis,
                     isLoading = isLoading,
                     isEnrichingRoutes = isEnrichingRoutes,
-                    isExpanded = arrivalsExpanded,
+                    isExpanded = expandIntlArrivals,
                     isLight = isLight,
-                    emptyText = "No confirmed $scopeName arrivals at ${airport.iata} right now.",
+                    emptyText = "No confirmed international arrivals at ${airport.iata} right now.",
                     testTag = "board_arrivals_section",
-                    onToggleExpand = {
-                        if (tab == FlightBoardTab.INTERNATIONAL) {
-                            expandIntlArrivals = !expandIntlArrivals
-                        } else {
-                            expandDomArrivals = !expandDomArrivals
-                        }
-                    },
-                    onSelectFlight = onSelectFlight
-                )
-
-                FlightDirectionSection(
-                    title = "${tab.label} Departures",
-                    subtitle = "FROM ${airport.iata}",
-                    icon = Icons.Rounded.FlightTakeoff,
-                    accent = Color(0xFF5AC8FA),
-                    flights = departures,
-                    airport = airport,
-                    isArrival = false,
-                    featuredCallsign = featuredCallsign,
-                    nowMillis = nowMillis,
-                    isLoading = isLoading,
-                    isEnrichingRoutes = isEnrichingRoutes,
-                    isExpanded = departuresExpanded,
-                    isLight = isLight,
-                    emptyText = "No confirmed $scopeName departures from ${airport.iata} right now.",
-                    testTag = "board_departures_section",
-                    onToggleExpand = {
-                        if (tab == FlightBoardTab.INTERNATIONAL) {
-                            expandIntlDepartures = !expandIntlDepartures
-                        } else {
-                            expandDomDepartures = !expandDomDepartures
-                        }
-                    },
+                    onToggleExpand = { expandIntlArrivals = !expandIntlArrivals },
                     onSelectFlight = onSelectFlight
                 )
             }
         }
+    }
+}
+
+/**
+ * Dedicated International Departures card positioned right after Arrivals & Departures
+ * and directly above Quick Bookings.
+ */
+@Composable
+fun InternationalDeparturesCard(
+    airport: AirportMeta,
+    flights: List<LiveAircraftFlight>,
+    featuredCallsign: String?,
+    nowMillis: Long,
+    isLoading: Boolean,
+    isEnrichingRoutes: Boolean,
+    isLight: Boolean,
+    flowPhase: Float,
+    onSelectFlight: (LiveAircraftFlight) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val intlDepartures = remember(flights, airport.iata) {
+        flights.filter { flight ->
+            val rel = flight.relationTo(airport.iata)
+            flight.isInternational() && (rel == AirportRelation.DEPARTURE || rel == AirportRelation.OVERFLIGHT)
+        }
+    }
+
+    val cardShape = RoundedCornerShape(26.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .livingFluidGlass(
+                shape = cardShape,
+                isLight = isLight,
+                accent = Color(0xFF38BDF8),
+                interiorAlpha = if (isLight) 0.60f else 0.38f,
+                shimmerPhase = flowPhase
+            )
+            .padding(14.dp)
+            .testTag("international_departures_card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        FlightDirectionSection(
+            title = "International Departures",
+            subtitle = "INTL FROM ${airport.iata}",
+            icon = Icons.Rounded.Public,
+            accent = Color(0xFF38BDF8),
+            flights = intlDepartures,
+            airport = airport,
+            isArrival = false,
+            featuredCallsign = featuredCallsign,
+            nowMillis = nowMillis,
+            isLoading = isLoading,
+            isEnrichingRoutes = isEnrichingRoutes,
+            isExpanded = expanded,
+            isLight = isLight,
+            emptyText = "No live international departures outbound from ${airport.iata} right now.",
+            testTag = "intl_departures_section",
+            onToggleExpand = { expanded = !expanded },
+            onSelectFlight = onSelectFlight
+        )
     }
 }
 
