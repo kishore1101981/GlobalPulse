@@ -34,9 +34,11 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +57,7 @@ import com.example.data.model.AppMode
 import com.example.data.model.GroupInviteCodec
 import com.example.ui.components.AddExpenseDialog
 import com.example.ui.components.BrandHeaderBar
+import com.example.ui.components.FlightVideoEasterEggDialog
 import com.example.ui.components.SettlementSheet
 import com.example.ui.components.SplitPickerDialog
 import com.example.ui.components.ThemeAnimatedBackdrop
@@ -133,6 +136,8 @@ private fun QuickPocketApp(
     val view = LocalView.current
     val context = LocalContext.current
     var showSplash by rememberSaveable { mutableStateOf(true) }
+    var easterEggTapCount by remember { mutableIntStateOf(0) }
+    var showEasterEggVideoDialog by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -207,6 +212,14 @@ private fun QuickPocketApp(
                 BrandHeaderBar(
                     themeOption = state.selectedTheme,
                     isLight = useLightMode,
+                    onLogoTap = {
+                        easterEggTapCount++
+                        if (easterEggTapCount >= 3) {
+                            easterEggTapCount = 0
+                            showEasterEggVideoDialog = true
+                            Toast.makeText(context, "World Flight Voyage Unlocked!", Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onOpenSettings = { viewModel.selectMode(AppMode.SETTINGS) },
                     modifier = Modifier.widthIn(max = 600.dp)
                 )
@@ -379,6 +392,12 @@ private fun QuickPocketApp(
             onPrimaryAction = viewModel::onUpdatePrimaryAction,
             onDismiss = viewModel::dismissUpdateScreen,
             onDownloadInBrowser = viewModel::openUpdateInBrowser
+        )
+    }
+
+    if (showEasterEggVideoDialog) {
+        FlightVideoEasterEggDialog(
+            onDismiss = { showEasterEggVideoDialog = false }
         )
     }
 }

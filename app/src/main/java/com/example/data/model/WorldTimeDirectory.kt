@@ -18,9 +18,8 @@ data class CityTimeSeed(
 
 /**
  * Global time-zone directory covering 55+ countries and key cities.
- * Cities and countries sharing the same time zone category (UTC offset & timezone classification)
- * are grouped together into unified Time Zone Category cards (e.g. Central European Time,
- * Western Indonesia & Indochina, Eastern Time Americas).
+ * Cities and countries sharing the same time zone are grouped into Windows 11 style
+ * time-based categories, sorted chronologically by UTC offset (from UTC-10:00 to UTC+12:00).
  */
 object WorldTimeDirectory {
 
@@ -130,7 +129,8 @@ object WorldTimeDirectory {
         CityTimeSeed("New Zealand", "🇳🇿", "Auckland", false, "Pacific/Auckland", "NZST/NZDT", "Oceania"),
         CityTimeSeed("New Zealand", "🇳🇿", "Wellington", true, "Pacific/Auckland", "NZST/NZDT", "Oceania"),
 
-        // Latin America
+        // Latin America / Brazil / Argentina
+        CityTimeSeed("Brazil", "🇧🇷", "Brasília", true, "America/Sao_Paulo", "BRT", "Americas"),
         CityTimeSeed("Brazil", "🇧🇷", "São Paulo", false, "America/Sao_Paulo", "BRT", "Americas"),
         CityTimeSeed("Brazil", "🇧🇷", "Rio de Janeiro", false, "America/Sao_Paulo", "BRT", "Americas"),
         CityTimeSeed("Argentina", "🇦🇷", "Buenos Aires", true, "America/Argentina/Buenos_Aires", "ART", "Americas"),
@@ -141,32 +141,32 @@ object WorldTimeDirectory {
         CityTimeSeed("Kenya", "🇰🇪", "Nairobi", true, "Africa/Nairobi", "EAT", "Africa")
     )
 
-    private val zoneCategoryNames: Map<Int, String> = mapOf(
-        3600 to "Central European Time (CET/CEST)",
-        0 to "Greenwich Mean Time (GMT/BST/WET)",
-        7200 to "Eastern European & Egypt Time (EET/CAT)",
-        10800 to "Arabia & East Africa Time (AST/EAT/TRT)",
-        14400 to "Gulf Standard Time (GST)",
-        18000 to "Pakistan & West Asia Time (PKT)",
-        19800 to "India & Sri Lanka Time (IST)",
-        21600 to "Bangladesh Standard Time (BST)",
-        25200 to "W. Indonesia & Indochina (WIB/ICT)",
-        28800 to "C. Indonesia, SGT & China (WITA/SGT/CST)",
-        32400 to "E. Indonesia, Japan & Korea (WIT/JST/KST)",
-        36000 to "Australian Eastern Time (AEST/AEDT)",
-        39600 to "Australian Eastern Daylight (AEDT)",
-        43200 to "New Zealand Time (NZST/NZDT)",
-        -10800 to "Brasília & Argentina Time (BRT/ART)",
-        -18000 to "Eastern Time Americas (EST/EDT)",
-        -21600 to "Central Time Americas (CST/CDT)",
-        -25200 to "Mountain Time Americas (MST/MDT)",
-        -28800 to "Pacific Time Americas (PST/PDT)",
-        -36000 to "Hawaii-Aleutian Time (HST)"
+    private val windows11ZoneTitles: Map<Int, String> = mapOf(
+        -36000 to "(UTC-10:00) Hawaii · Honolulu",
+        -28800 to "(UTC-08:00) Pacific Time (US & Canada) · Los Angeles, San Francisco, Vancouver",
+        -25200 to "(UTC-07:00) Mountain Time (US & Canada) · Denver, Phoenix",
+        -21600 to "(UTC-06:00) Central Time (US & Canada) · Chicago, Dallas, Mexico City",
+        -18000 to "(UTC-05:00) Eastern Time (US & Canada) · Washington D.C., New York, Toronto, Bogota",
+        -10800 to "(UTC-03:00) Brasília, Buenos Aires, São Paulo, Rio de Janeiro",
+        0 to "(UTC+00:00) Dublin, Edinburgh, Lisbon, London · GMT / BST",
+        3600 to "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Madrid, Paris, Stockholm, Vienna",
+        7200 to "(UTC+02:00) Cairo, Athens, Bucharest, Helsinki · Eastern European Time",
+        10800 to "(UTC+03:00) Kuwait, Riyadh, Baghdad, Nairobi, Istanbul · AST",
+        14400 to "(UTC+04:00) Abu Dhabi, Muscat, Dubai · Gulf Standard Time",
+        18000 to "(UTC+05:00) Islamabad, Karachi · Pakistan Time",
+        19800 to "(UTC+05:30) Chennai, Kolkata, Mumbai, New Delhi, Colombo · India Time",
+        21600 to "(UTC+06:00) Dhaka, Almaty · Bangladesh Time",
+        25200 to "(UTC+07:00) Bangkok, Hanoi, Jakarta · Western Indonesia & Indochina",
+        28800 to "(UTC+08:00) Beijing, Hong Kong, Singapore, Kuala Lumpur, Bali · WITA/SGT",
+        32400 to "(UTC+09:00) Osaka, Sapporo, Tokyo, Seoul, Jayapura · JST/KST/WIT",
+        36000 to "(UTC+10:00) Brisbane, Canberra, Melbourne, Sydney · Australian Eastern",
+        39600 to "(UTC+11:00) Solomon Is., New Caledonia · Australian Daylight",
+        43200 to "(UTC+12:00) Auckland, Wellington, Fiji · New Zealand Time"
     )
 
     /**
-     * Groups cities and countries based on their Time Zone Category (UTC offset + standard classification).
-     * Cities and countries sharing the same time zone are grouped into a single unified card.
+     * Groups cities and countries based on their Windows 11 style UTC offset category,
+     * sorted chronologically by UTC offset (ascending from West to East).
      */
     fun filterAndGroup(
         query: String,
@@ -176,7 +176,7 @@ object WorldTimeDirectory {
     ): List<CountryZone> {
         val trimmed = query.trim()
 
-        // Group seeds strictly by UTC Offset / Time Zone Category
+        // Group seeds strictly by UTC Offset, sorted like Windows 11 Date & Time
         val groupedByZone = allCitySeeds
             .groupBy { seed ->
                 val z = runCatching { ZoneId.of(seed.zoneIdString) }.getOrNull()
@@ -193,7 +193,7 @@ object WorldTimeDirectory {
                     else String.format(Locale.US, "UTC-%02d:%02d", kotlin.math.abs(offsetHours), offsetMins)
                 }
 
-                val categoryTitle = zoneCategoryNames[offsetSeconds] ?: "World Time Zone ($offsetLabel)"
+                val windowsTitle = windows11ZoneTitles[offsetSeconds] ?: "($offsetLabel) Global Time Zone"
                 val flags = seedsInZone.map { it.flag }.distinct().take(6).joinToString(" ")
                 val primaryZoneId = seedsInZone.first().zoneIdString
                 val region = seedsInZone.first().region
@@ -201,12 +201,12 @@ object WorldTimeDirectory {
                 // Group by country, highlighting capitals and major cities
                 val countriesSummary = seedsInZone.groupBy { it.country }
                     .map { (country, cities) ->
-                        val cityNames = cities.map { it.city }.distinct().take(3).joinToString(", ")
+                        val cityNames = cities.map { it.city }.distinct().take(4).joinToString(", ")
                         "$country ($cityNames)"
                     }.joinToString(" · ")
 
                 CountryZone(
-                    country = categoryTitle,
+                    country = windowsTitle,
                     flag = flags,
                     primaryCity = countriesSummary,
                     zoneIdString = primaryZoneId,

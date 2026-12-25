@@ -1038,7 +1038,8 @@ fun FlightTimesAndAircraftCard(
     airport: AirportMeta,
     nowMillis: Long,
     isLight: Boolean,
-    flowPhase: Float
+    flowPhase: Float,
+    onOpenDetails: (() -> Unit)? = null
 ) {
     val times = remember(flight.hex, flight.route, nowMillis) {
         flight.computeScheduleTimes(nowMillis = nowMillis, fallbackAirport = airport)
@@ -1199,6 +1200,25 @@ fun FlightTimesAndAircraftCard(
                 flight.altitudeFeet?.let { if (it <= 0) "On ground (0 ft)" else "${String.format(java.util.Locale.US, "%,d", it)} ft" } ?: "—"
             )
             AircraftDetailRow("Direct Distance", times.directDistanceLabel)
+        }
+
+        if (onOpenDetails != null) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+            Button(
+                onClick = onOpenDetails,
+                shape = RoundedCornerShape(percent = 50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("flight_times_card_open_bookings_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FlightLand,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Book Taxi, Metro, Train & Hotel on Arrival")
+            }
         }
     }
 }

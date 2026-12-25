@@ -579,7 +579,17 @@ fun WorldTimeScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search country (e.g. Germany, Indonesia) or city…") },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            ),
+            placeholder = {
+                Text(
+                    text = "Search country, city or UTC time zone…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                )
+            },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Outlined.Search,
@@ -596,7 +606,7 @@ fun WorldTimeScreen(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Clear search",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -604,10 +614,13 @@ fun WorldTimeScreen(
             singleLine = true,
             shape = RoundedCornerShape(percent = 50),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = Color.White.copy(alpha = if (isLight) 0.72f else 0.22f),
                 focusedContainerColor = if (isLight) Color.White.copy(alpha = 0.85f) else Color(0xFF141923).copy(alpha = 0.88f),
-                unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.65f) else Color(0xFF11151E).copy(alpha = 0.74f)
+                unfocusedContainerColor = if (isLight) Color.White.copy(alpha = 0.65f) else Color(0xFF11151E).copy(alpha = 0.74f),
+                cursorColor = MaterialTheme.colorScheme.primary
             ),
             modifier = Modifier
                 .fillMaxWidth()
