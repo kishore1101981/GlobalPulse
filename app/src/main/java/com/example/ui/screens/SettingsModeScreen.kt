@@ -784,7 +784,7 @@ fun SettingsModeScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             runCatching {
-                                val mailIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:kishore.kumar@boydcorp.com"))
+                                val mailIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:kishore1101981@gmail.com"))
                                 context.startActivity(mailIntent)
                             }
                         }
@@ -806,7 +806,7 @@ fun SettingsModeScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "kishore.kumar@boydcorp.com",
+                            text = "kishore1101981@gmail.com",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
