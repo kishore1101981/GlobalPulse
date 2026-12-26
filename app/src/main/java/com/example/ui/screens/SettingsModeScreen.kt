@@ -187,31 +187,29 @@ fun SettingsModeScreen(
         )
     }
 
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding()
             .padding(horizontal = 14.dp)
-            .testTag("settings_mode_screen"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp)
+            .testTag("settings_mode_screen")
     ) {
-        // 0. Back to Home bar (icon-only circular logo button — zero overlap with adjacent pills)
-        item(key = "settings_back_header") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = tokens.cardShape,
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.62f else 0.42f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        // 0. Pinned Settings header bar (glowing back button stays visible at all times while scrolling)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 8.dp)
+                .livingFluidGlass(
+                    shape = tokens.cardShape,
+                    isLight = isLight,
+                    accent = MaterialTheme.colorScheme.primary,
+                    interiorAlpha = if (isLight) 0.88f else 0.78f,
+                    shimmerPhase = flowPhase
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
                 val backGlowTransition = rememberInfiniteTransition(label = "settings_back_glow")
                 val backGlowPulse by backGlowTransition.animateFloat(
                     initialValue = 0.45f,
@@ -328,10 +326,17 @@ fun SettingsModeScreen(
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
-                    }
                 }
             }
         }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 2.dp, bottom = 28.dp)
+        ) {
 
         // 1. Theme Switcher & Live Preview
         item(key = "settings_themes") {
@@ -1239,6 +1244,7 @@ fun SettingsModeScreen(
             }
             }
         }
+    }
     }
 }
 

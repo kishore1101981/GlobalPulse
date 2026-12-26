@@ -2,6 +2,9 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.10.3 (2026-12-26)
+- **Pinned Glowing Settings Back Header**: Moved the Settings header bar (including the continuously glowing back button, title, and Expand All / Collapse toggle) outside the scrollable list so your back button stays permanently visible while scrolling through Settings.
+
 ## v3.10.2 (2026-12-26)
 - **Selected-Tab-Only Animated Glow**: Updated both the portrait bottom dock and landscape navigation rail so only the currently selected tab displays the animated pulsing radial halo, glowing border, and breathing label glow, keeping inactive tabs clean.
 

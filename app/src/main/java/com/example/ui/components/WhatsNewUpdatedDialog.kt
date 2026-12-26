@@ -57,11 +57,11 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
+        "Settings header and glowing back button now stay pinned at the top while scrolling through Settings.",
         "Update screen and What's New dialog now stay pure matte dark with crisp white fonts across every theme.",
         "Animated pulsing glow halo, border, and breathing text glow now highlight only the currently selected tab.",
         "All 20 themes now appear in a compact 2-column grid with mobile OS-inspired designs.",
-        "Where To dropdown now includes 190+ major cities across 95+ countries.",
-        "Switching from Flight Search to Translation and back preserves previously expanded sections."
+        "Where To dropdown now includes 190+ major cities across 95+ countries."
     )
 
     /**
