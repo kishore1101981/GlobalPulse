@@ -224,14 +224,14 @@ fun FlightModeScreen(
     var refreshStatusMessage by remember { mutableStateOf<String?>(null) }
     var lastUpdatedText by remember { mutableStateOf(session.lastUpdatedText) }
 
-    // Section expand/collapse states — ALL collapsed by default, single-open accordion behavior
-    var expandSearchSection by remember { mutableStateOf(false) }
-    var expandRadarSection by remember { mutableStateOf(false) }
-    var expandFlightDetailsSection by remember { mutableStateOf(false) }
-    var expandArrivalsSection by remember { mutableStateOf(false) }
-    var expandIntlDeparturesSection by remember { mutableStateOf(false) }
-    var expandBookingsSection by remember { mutableStateOf(false) }
-    var expandAirportGuideSection by remember { mutableStateOf(false) }
+    // Section expand/collapse states — retained across tab navigation (e.g., Flight Search -> Translate -> Back)
+    var expandSearchSection by remember { mutableStateOf(session.expandSearchSection) }
+    var expandRadarSection by remember { mutableStateOf(session.expandRadarSection) }
+    var expandFlightDetailsSection by remember { mutableStateOf(session.expandFlightDetailsSection) }
+    var expandArrivalsSection by remember { mutableStateOf(session.expandArrivalsSection) }
+    var expandIntlDeparturesSection by remember { mutableStateOf(session.expandIntlDeparturesSection) }
+    var expandBookingsSection by remember { mutableStateOf(session.expandBookingsSection) }
+    var expandAirportGuideSection by remember { mutableStateOf(session.expandAirportGuideSection) }
     val allSectionsExpanded = expandSearchSection && expandRadarSection && expandFlightDetailsSection &&
         expandArrivalsSection && expandIntlDeparturesSection && expandBookingsSection && expandAirportGuideSection
 
@@ -488,7 +488,14 @@ fun FlightModeScreen(
         isLoadingRadar,
         selectedTab,
         onlyThisAirport,
-        searchQuery
+        searchQuery,
+        expandSearchSection,
+        expandRadarSection,
+        expandFlightDetailsSection,
+        expandArrivalsSection,
+        expandIntlDeparturesSection,
+        expandBookingsSection,
+        expandAirportGuideSection
     ) {
         LiveRadarSession.update { snap ->
             snap.copy(
@@ -501,7 +508,14 @@ fun FlightModeScreen(
                 isLoading = isLoadingRadar,
                 selectedTabIndex = selectedTab.ordinal,
                 onlyThisAirport = onlyThisAirport,
-                boardSearchQuery = searchQuery
+                boardSearchQuery = searchQuery,
+                expandSearchSection = expandSearchSection,
+                expandRadarSection = expandRadarSection,
+                expandFlightDetailsSection = expandFlightDetailsSection,
+                expandArrivalsSection = expandArrivalsSection,
+                expandIntlDeparturesSection = expandIntlDeparturesSection,
+                expandBookingsSection = expandBookingsSection,
+                expandAirportGuideSection = expandAirportGuideSection
             )
         }
     }

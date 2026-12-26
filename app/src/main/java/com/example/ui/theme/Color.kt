@@ -450,6 +450,236 @@ private val OemStockFallbackDark = darkColorScheme(
     outlineVariant = Color(0xFF444746)
 )
 
+private val AppleIosLight = lightColorScheme(
+    primary = Color(0xFF007AFF), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6E9FF), onPrimaryContainer = Color(0xFF002B5C),
+    secondary = Color(0xFF5AC8FA), onSecondary = Color(0xFF00283A),
+    secondaryContainer = Color(0xFFE0F4FE), onSecondaryContainer = Color(0xFF003B54),
+    tertiary = Color(0xFF34C759), onTertiary = Color.White,
+    background = Color(0xFFF2F2F7), onBackground = Color(0xFF1C1C1E),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1C1C1E),
+    surfaceVariant = Color(0xFFE5E5EA), onSurfaceVariant = Color(0xFF636366),
+    surfaceContainerHigh = Color(0xFFEDEDF2), outline = Color(0xFFC7C7CC), outlineVariant = Color(0xFFD8D8DD)
+)
+private val AppleIosDark = darkColorScheme(
+    primary = Color(0xFF0A84FF), onPrimary = Color.White,
+    primaryContainer = Color(0xFF0A2E5C), onPrimaryContainer = Color(0xFFCBE4FF),
+    secondary = Color(0xFF64D2FF), onSecondary = Color(0xFF002433),
+    secondaryContainer = Color(0xFF0F3547), onSecondaryContainer = Color(0xFFC2EDFF),
+    tertiary = Color(0xFF30D158), onTertiary = Color(0xFF00210A),
+    background = Color(0xFF000000), onBackground = Color(0xFFF2F2F7),
+    surface = Color(0xFF1C1C1E), onSurface = Color(0xFFF2F2F7),
+    surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = Color(0xFFAEAEB2),
+    surfaceContainerHigh = Color(0xFF242426), outline = Color(0xFF48484A), outlineVariant = Color(0xFF38383A)
+)
+
+private val OneUiLight = lightColorScheme(
+    primary = Color(0xFF0381FE), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD7EBFF), onPrimaryContainer = Color(0xFF002A5C),
+    secondary = Color(0xFF20C997), onSecondary = Color(0xFF00261C),
+    secondaryContainer = Color(0xFFD2F5EA), onSecondaryContainer = Color(0xFF003B2B),
+    tertiary = Color(0xFF6366F1), onTertiary = Color.White,
+    background = Color(0xFFF2F4F8), onBackground = Color(0xFF121826),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF121826),
+    surfaceVariant = Color(0xFFE7ECF3), onSurfaceVariant = Color(0xFF536073),
+    surfaceContainerHigh = Color(0xFFECEFF6), outline = Color(0xFFCBD5E1), outlineVariant = Color(0xFFDCE2EC)
+)
+private val OneUiDark = darkColorScheme(
+    primary = Color(0xFF3E9BFF), onPrimary = Color(0xFF001C3A),
+    primaryContainer = Color(0xFF0C3463), onPrimaryContainer = Color(0xFFD1E8FF),
+    secondary = Color(0xFF38D9A9), onSecondary = Color(0xFF002419),
+    secondaryContainer = Color(0xFF103B30), onSecondaryContainer = Color(0xFFBAF5E3),
+    tertiary = Color(0xFF818CF8), onTertiary = Color(0xFF14184A),
+    background = Color(0xFF010102), onBackground = Color(0xFFFAFAFC),
+    surface = Color(0xFF17181D), onSurface = Color(0xFFFAFAFC),
+    surfaceVariant = Color(0xFF23252C), onSurfaceVariant = Color(0xFF9EA6B5),
+    surfaceContainerHigh = Color(0xFF1F2128), outline = Color(0xFF3C414E), outlineVariant = Color(0xFF2B2E38)
+)
+
+private val FuntouchLight = lightColorScheme(
+    primary = Color(0xFF415FFF), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDE3FF), onPrimaryContainer = Color(0xFF0E1D6B),
+    secondary = Color(0xFF00A8E8), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD4F0FC), onSecondaryContainer = Color(0xFF003249),
+    tertiary = Color(0xFF7C3AED), onTertiary = Color.White,
+    background = Color(0xFFF4F7FF), onBackground = Color(0xFF151C36),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF151C36),
+    surfaceVariant = Color(0xFFE7ECFB), onSurfaceVariant = Color(0xFF4B5677),
+    surfaceContainerHigh = Color(0xFFECF0FC), outline = Color(0xFFC5CEE8), outlineVariant = Color(0xFFD9E0F2)
+)
+private val FuntouchDark = darkColorScheme(
+    primary = Color(0xFF6B85FF), onPrimary = Color(0xFF0A144D),
+    primaryContainer = Color(0xFF1F2F7A), onPrimaryContainer = Color(0xFFDCE3FF),
+    secondary = Color(0xFF38BDF8), onSecondary = Color(0xFF002438),
+    secondaryContainer = Color(0xFF0E3952), onSecondaryContainer = Color(0xFFC7ECFF),
+    tertiary = Color(0xFFA78BFA), onTertiary = Color(0xFF221054),
+    background = Color(0xFF0B1020), onBackground = Color(0xFFEEF2FF),
+    surface = Color(0xFF141B30), onSurface = Color(0xFFEEF2FF),
+    surfaceVariant = Color(0xFF202944), onSurfaceVariant = Color(0xFFA6B2D1),
+    surfaceContainerHigh = Color(0xFF1B243C), outline = Color(0xFF3F4C70), outlineVariant = Color(0xFF2B3654)
+)
+
+private val ColorOsLight = lightColorScheme(
+    primary = Color(0xFF00A870), onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCF5E6), onPrimaryContainer = Color(0xFF003824),
+    secondary = Color(0xFF0EA5E9), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD2EFFE), onSecondaryContainer = Color(0xFF00324B),
+    tertiary = Color(0xFFF59E0B), onTertiary = Color(0xFF2B1900),
+    background = Color(0xFFF1FBF7), onBackground = Color(0xFF0F2922),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF0F2922),
+    surfaceVariant = Color(0xFFE0F2EB), onSurfaceVariant = Color(0xFF3E6357),
+    surfaceContainerHigh = Color(0xFFE8F7F1), outline = Color(0xFFB3D9CB), outlineVariant = Color(0xFFCDE9DF)
+)
+private val ColorOsDark = darkColorScheme(
+    primary = Color(0xFF2BD999), onPrimary = Color(0xFF00291B),
+    primaryContainer = Color(0xFF094230), onPrimaryContainer = Color(0xFFBDF7DF),
+    secondary = Color(0xFF38BDF8), onSecondary = Color(0xFF00253A),
+    secondaryContainer = Color(0xFF0D3A52), onSecondaryContainer = Color(0xFFC4EBFF),
+    tertiary = Color(0xFFFBBF24), onTertiary = Color(0xFF2D1B00),
+    background = Color(0xFF071310), onBackground = Color(0xFFE8FAF3),
+    surface = Color(0xFF10201B), onSurface = Color(0xFFE8FAF3),
+    surfaceVariant = Color(0xFF1B3029), onSurfaceVariant = Color(0xFF9EC4B6),
+    surfaceContainerHigh = Color(0xFF162822), outline = Color(0xFF345449), outlineVariant = Color(0xFF233B33)
+)
+
+private val HyperOsLight = lightColorScheme(
+    primary = Color(0xFFFF6900), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE2CC), onPrimaryContainer = Color(0xFF522000),
+    secondary = Color(0xFF2563EB), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD8E6FF), onSecondaryContainer = Color(0xFF0B276B),
+    tertiary = Color(0xFF10B981), onTertiary = Color.White,
+    background = Color(0xFFF6F6F9), onBackground = Color(0xFF1E222A),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1E222A),
+    surfaceVariant = Color(0xFFECEEF3), onSurfaceVariant = Color(0xFF5B6270),
+    surfaceContainerHigh = Color(0xFFF0F1F5), outline = Color(0xFFD1D5DF), outlineVariant = Color(0xFFE2E5EC)
+)
+private val HyperOsDark = darkColorScheme(
+    primary = Color(0xFFFF8533), onPrimary = Color(0xFF2E1100),
+    primaryContainer = Color(0xFF5C2600), onPrimaryContainer = Color(0xFFFFDFC7),
+    secondary = Color(0xFF60A5FA), onSecondary = Color(0xFF00214D),
+    secondaryContainer = Color(0xFF123466), onSecondaryContainer = Color(0xFFD2E6FF),
+    tertiary = Color(0xFF34D399), onTertiary = Color(0xFF00291B),
+    background = Color(0xFF0F1013), onBackground = Color(0xFFF3F4F6),
+    surface = Color(0xFF1A1C21), onSurface = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFF272A32), onSurfaceVariant = Color(0xFFA7AEB9),
+    surfaceContainerHigh = Color(0xFF21242B), outline = Color(0xFF424754), outlineVariant = Color(0xFF30343E)
+)
+
+private val HarmonyOsLight = lightColorScheme(
+    primary = Color(0xFF0A59F7), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF002166),
+    secondary = Color(0xFFFF5500), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFE0CF), onSecondaryContainer = Color(0xFF4D1A00),
+    tertiary = Color(0xFF009688), onTertiary = Color.White,
+    background = Color(0xFFF1F3F5), onBackground = Color(0xFF182431),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF182431),
+    surfaceVariant = Color(0xFFE5E9EE), onSurfaceVariant = Color(0xFF566270),
+    surfaceContainerHigh = Color(0xFFEBEEF2), outline = Color(0xFFC5CCD4), outlineVariant = Color(0xFFD8DEE5)
+)
+private val HarmonyOsDark = darkColorScheme(
+    primary = Color(0xFF4A89FF), onPrimary = Color(0xFF00194D),
+    primaryContainer = Color(0xFF103170), onPrimaryContainer = Color(0xFFD4E3FF),
+    secondary = Color(0xFFFF7A33), onSecondary = Color(0xFF331100),
+    secondaryContainer = Color(0xFF592300), onSecondaryContainer = Color(0xFFFFDEC9),
+    tertiary = Color(0xFF26A69A), onTertiary = Color(0xFF002420),
+    background = Color(0xFF0D0F12), onBackground = Color(0xFFEDF1F5),
+    surface = Color(0xFF191C22), onSurface = Color(0xFFEDF1F5),
+    surfaceVariant = Color(0xFF252A32), onSurfaceVariant = Color(0xFF9EA8B5),
+    surfaceContainerHigh = Color(0xFF20242C), outline = Color(0xFF3F4754), outlineVariant = Color(0xFF2D333D)
+)
+
+private val NothingOsDark = darkColorScheme(
+    primary = Color(0xFFD71921), onPrimary = Color.White,
+    primaryContainer = Color(0xFF3B0D10), onPrimaryContainer = Color(0xFFFFDAD6),
+    secondary = Color(0xFFFFFFFF), onSecondary = Color(0xFF09090B),
+    secondaryContainer = Color(0xFF27272A), onSecondaryContainer = Color(0xFFF4F4F5),
+    tertiary = Color(0xFFA1A1AA), onTertiary = Color(0xFF09090B),
+    background = Color(0xFF09090B), onBackground = Color(0xFFF4F4F5),
+    surface = Color(0xFF141417), onSurface = Color(0xFFF4F4F5),
+    surfaceVariant = Color(0xFF202024), onSurfaceVariant = Color(0xFFA1A1AA),
+    surfaceContainerHigh = Color(0xFF1B1B1F), outline = Color(0xFF3F3F46), outlineVariant = Color(0xFF27272A)
+)
+private val NothingOsLight = lightColorScheme(
+    primary = Color(0xFFD71921), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDAD6), onPrimaryContainer = Color(0xFF410004),
+    secondary = Color(0xFF18181B), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE4E4E7), onSecondaryContainer = Color(0xFF18181B),
+    tertiary = Color(0xFF52525B), onTertiary = Color.White,
+    background = Color(0xFFF4F4F5), onBackground = Color(0xFF09090B),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF09090B),
+    surfaceVariant = Color(0xFFE4E4E7), onSurfaceVariant = Color(0xFF52525B),
+    surfaceContainerHigh = Color(0xFFECECEF), outline = Color(0xFFD4D4D8), outlineVariant = Color(0xFFE4E4E7)
+)
+
+private val OxygenOsDark = darkColorScheme(
+    primary = Color(0xFFEB0028), onPrimary = Color.White,
+    primaryContainer = Color(0xFF4A0A15), onPrimaryContainer = Color(0xFFFFD9DE),
+    secondary = Color(0xFF22D3EE), onSecondary = Color(0xFF00252C),
+    secondaryContainer = Color(0xFF0C3C47), onSecondaryContainer = Color(0xFFC2F5FF),
+    tertiary = Color(0xFF94A3B8), onTertiary = Color(0xFF0F172A),
+    background = Color(0xFF0E1117), onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF171C24), onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF242B37), onSurfaceVariant = Color(0xFFA0AEC0),
+    surfaceContainerHigh = Color(0xFF1D232E), outline = Color(0xFF3E4859), outlineVariant = Color(0xFF2C3442)
+)
+private val OxygenOsLight = lightColorScheme(
+    primary = Color(0xFFEB0028), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDADF), onPrimaryContainer = Color(0xFF4D000D),
+    secondary = Color(0xFF0891B2), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFCFF3FC), onSecondaryContainer = Color(0xFF00323D),
+    tertiary = Color(0xFF475569), onTertiary = Color.White,
+    background = Color(0xFFF5F7FA), onBackground = Color(0xFF111827),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF111827),
+    surfaceVariant = Color(0xFFE8ECF2), onSurfaceVariant = Color(0xFF525D70),
+    surfaceContainerHigh = Color(0xFFEEF1F6), outline = Color(0xFFCBD5E1), outlineVariant = Color(0xFFDDE3EC)
+)
+
+private val PixelLight = lightColorScheme(
+    primary = Color(0xFF1A73E8), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD2E3FC), onPrimaryContainer = Color(0xFF042D6C),
+    secondary = Color(0xFF34A853), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFCEEAD6), onSecondaryContainer = Color(0xFF0A3818),
+    tertiary = Color(0xFFEA8600), onTertiary = Color.White,
+    background = Color(0xFFF8F9FE), onBackground = Color(0xFF1F2430),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1F2430),
+    surfaceVariant = Color(0xFFE9EDF7), onSurfaceVariant = Color(0xFF525B6D),
+    surfaceContainerHigh = Color(0xFFEEF2FA), outline = Color(0xFFC4CCE0), outlineVariant = Color(0xFFDCE2EF)
+)
+private val PixelDark = darkColorScheme(
+    primary = Color(0xFF8AB4F8), onPrimary = Color(0xFF062E6F),
+    primaryContainer = Color(0xFF1B3A6B), onPrimaryContainer = Color(0xFFD2E3FC),
+    secondary = Color(0xFF81C995), onSecondary = Color(0xFF0D3D1C),
+    secondaryContainer = Color(0xFF1B4529), onSecondaryContainer = Color(0xFFCEEAD6),
+    tertiary = Color(0xFFFDD663), onTertiary = Color(0xFF3D2800),
+    background = Color(0xFF111318), onBackground = Color(0xFFE3E5EC),
+    surface = Color(0xFF1B1E25), onSurface = Color(0xFFE3E5EC),
+    surfaceVariant = Color(0xFF282D37), onSurfaceVariant = Color(0xFFA7B0C0),
+    surfaceContainerHigh = Color(0xFF222630), outline = Color(0xFF424A59), outlineVariant = Color(0xFF303642)
+)
+
+private val XperiaDark = darkColorScheme(
+    primary = Color(0xFF38BDF8), onPrimary = Color(0xFF002438),
+    primaryContainer = Color(0xFF0D3A52), onPrimaryContainer = Color(0xFFC7ECFF),
+    secondary = Color(0xFFF59E0B), onSecondary = Color(0xFF2B1900),
+    secondaryContainer = Color(0xFF4D2E00), onSecondaryContainer = Color(0xFFFFE1A8),
+    tertiary = Color(0xFF94A3B8), onTertiary = Color(0xFF0F172A),
+    background = Color(0xFF0B0E14), onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF141922), onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFF202735), onSurfaceVariant = Color(0xFF9AA7BA),
+    surfaceContainerHigh = Color(0xFF1A202C), outline = Color(0xFF394458), outlineVariant = Color(0xFF283141)
+)
+private val XperiaLight = lightColorScheme(
+    primary = Color(0xFF0284C7), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD0EEFF), onPrimaryContainer = Color(0xFF00304D),
+    secondary = Color(0xFFD97706), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFECC2), onSecondaryContainer = Color(0xFF472500),
+    tertiary = Color(0xFF475569), onTertiary = Color.White,
+    background = Color(0xFFF4F6FA), onBackground = Color(0xFF0F172A),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF0F172A),
+    surfaceVariant = Color(0xFFE5EAF2), onSurfaceVariant = Color(0xFF526075),
+    surfaceContainerHigh = Color(0xFFECEFF6), outline = Color(0xFFC4CEE0), outlineVariant = Color(0xFFD8E0EC)
+)
+
 fun resolveColorScheme(
     theme: AppTheme,
     darkTheme: Boolean,
@@ -472,4 +702,14 @@ fun resolveColorScheme(
             if (darkTheme) OemStockFallbackDark else OemStockFallbackLight
         }
     }
+    AppTheme.APPLE_IOS -> if (darkTheme) AppleIosDark else AppleIosLight
+    AppTheme.SAMSUNG_ONE_UI -> if (darkTheme) OneUiDark else OneUiLight
+    AppTheme.VIVO_FUNTOUCH -> if (darkTheme) FuntouchDark else FuntouchLight
+    AppTheme.OPPO_COLOROS -> if (darkTheme) ColorOsDark else ColorOsLight
+    AppTheme.XIAOMI_HYPEROS -> if (darkTheme) HyperOsDark else HyperOsLight
+    AppTheme.HUAWEI_HARMONYOS -> if (darkTheme) HarmonyOsDark else HarmonyOsLight
+    AppTheme.NOTHING_OS -> if (darkTheme) NothingOsDark else NothingOsLight
+    AppTheme.ONEPLUS_OXYGENOS -> if (darkTheme) OxygenOsDark else OxygenOsLight
+    AppTheme.GOOGLE_PIXEL -> if (darkTheme) PixelDark else PixelLight
+    AppTheme.SONY_XPERIA -> if (darkTheme) XperiaDark else XperiaLight
 }

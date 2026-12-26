@@ -34,21 +34,31 @@ object ThemeLauncherIconManager {
 
     private fun aliasFor(themeOption: AppTheme): String = when (themeOption) {
         AppTheme.MINIMAL_VIBRANT,
-        AppTheme.EDITORIAL_IOS -> "com.example.LauncherDaylight"
+        AppTheme.EDITORIAL_IOS,
+        AppTheme.APPLE_IOS,
+        AppTheme.SAMSUNG_ONE_UI -> "com.example.LauncherDaylight"
 
         AppTheme.AMOLED_NEON,
-        AppTheme.NEOMORPHIC_GLASS -> "com.example.LauncherAqua"
+        AppTheme.NEOMORPHIC_GLASS,
+        AppTheme.SONY_XPERIA,
+        AppTheme.VIVO_FUNTOUCH -> "com.example.LauncherAqua"
 
         AppTheme.PASTEL_DOVE,
         AppTheme.RETRO_NEON_80S -> "com.example.LauncherViolet"
 
-        AppTheme.MINIMALIST_MONO -> "com.example.LauncherSapphire"
+        AppTheme.MINIMALIST_MONO,
+        AppTheme.NOTHING_OS,
+        AppTheme.HUAWEI_HARMONYOS -> "com.example.LauncherSapphire"
 
-        AppTheme.NATURE_SEASONAL -> "com.example.LauncherCanisMajor"
+        AppTheme.NATURE_SEASONAL,
+        AppTheme.OPPO_COLOROS -> "com.example.LauncherCanisMajor"
 
-        AppTheme.INTERACTIVE_3D -> "com.example.LauncherSunset"
+        AppTheme.INTERACTIVE_3D,
+        AppTheme.XIAOMI_HYPEROS,
+        AppTheme.ONEPLUS_OXYGENOS -> "com.example.LauncherSunset"
 
-        AppTheme.OEM_STOCK_HUB -> "com.example.LauncherDynamic"
+        AppTheme.OEM_STOCK_HUB,
+        AppTheme.GOOGLE_PIXEL -> "com.example.LauncherDynamic"
     }
 
     fun applyIfNeeded(context: Context, themeOption: AppThemeOption) {

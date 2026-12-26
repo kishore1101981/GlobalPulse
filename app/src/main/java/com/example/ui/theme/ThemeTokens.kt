@@ -114,42 +114,67 @@ fun resolveThemeTokens(
     colorScheme: ColorScheme
 ): TravelThemeTokens {
     val cardRadius = when (theme) {
-        AppTheme.PASTEL_DOVE -> 26.dp
+        AppTheme.PASTEL_DOVE,
+        AppTheme.SAMSUNG_ONE_UI -> 26.dp
         AppTheme.NEOMORPHIC_GLASS,
         AppTheme.INTERACTIVE_3D,
-        AppTheme.MINIMALIST_MONO -> 24.dp
+        AppTheme.MINIMALIST_MONO,
+        AppTheme.OPPO_COLOROS,
+        AppTheme.VIVO_FUNTOUCH -> 24.dp
         AppTheme.MINIMAL_VIBRANT,
         AppTheme.NATURE_SEASONAL,
-        AppTheme.OEM_STOCK_HUB -> 20.dp
-        AppTheme.EDITORIAL_IOS -> 18.dp
+        AppTheme.OEM_STOCK_HUB,
+        AppTheme.HUAWEI_HARMONYOS,
+        AppTheme.GOOGLE_PIXEL,
+        AppTheme.XIAOMI_HYPEROS -> 20.dp
+        AppTheme.EDITORIAL_IOS,
+        AppTheme.APPLE_IOS -> 18.dp
         AppTheme.AMOLED_NEON,
-        AppTheme.RETRO_NEON_80S -> 16.dp
+        AppTheme.RETRO_NEON_80S,
+        AppTheme.NOTHING_OS,
+        AppTheme.ONEPLUS_OXYGENOS,
+        AppTheme.SONY_XPERIA -> 16.dp
     }
 
     val chipShape = when (theme) {
         AppTheme.AMOLED_NEON,
-        AppTheme.RETRO_NEON_80S -> RoundedCornerShape(10.dp)
-        AppTheme.EDITORIAL_IOS -> RoundedCornerShape(12.dp)
+        AppTheme.RETRO_NEON_80S,
+        AppTheme.SONY_XPERIA -> RoundedCornerShape(10.dp)
+        AppTheme.EDITORIAL_IOS,
+        AppTheme.APPLE_IOS,
+        AppTheme.ONEPLUS_OXYGENOS -> RoundedCornerShape(12.dp)
         else -> RoundedCornerShape(percent = 50)
     }
 
     val borderWidth = when (theme) {
         AppTheme.AMOLED_NEON,
-        AppTheme.RETRO_NEON_80S -> 1.2.dp
+        AppTheme.RETRO_NEON_80S,
+        AppTheme.NOTHING_OS -> 1.15.dp
         AppTheme.NEOMORPHIC_GLASS,
         AppTheme.INTERACTIVE_3D,
-        AppTheme.MINIMALIST_MONO -> 1.dp
-        AppTheme.OEM_STOCK_HUB -> 0.5.dp
+        AppTheme.MINIMALIST_MONO,
+        AppTheme.APPLE_IOS,
+        AppTheme.OPPO_COLOROS,
+        AppTheme.VIVO_FUNTOUCH,
+        AppTheme.HUAWEI_HARMONYOS -> 1.dp
+        AppTheme.OEM_STOCK_HUB,
+        AppTheme.GOOGLE_PIXEL -> 0.5.dp
         else -> 0.75.dp
     }
 
     val borderColor = when (theme) {
         AppTheme.AMOLED_NEON -> colorScheme.primary.copy(alpha = if (isDark) 0.45f else 0.35f)
         AppTheme.RETRO_NEON_80S -> colorScheme.primary.copy(alpha = if (isDark) 0.50f else 0.35f)
+        AppTheme.NOTHING_OS -> if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f)
         AppTheme.MINIMALIST_MONO -> if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.11f)
         AppTheme.NEOMORPHIC_GLASS,
-        AppTheme.INTERACTIVE_3D -> if (isDark) Color.White.copy(alpha = 0.24f) else colorScheme.primary.copy(alpha = 0.22f)
-        AppTheme.PASTEL_DOVE -> colorScheme.primary.copy(alpha = 0.22f)
+        AppTheme.INTERACTIVE_3D,
+        AppTheme.APPLE_IOS,
+        AppTheme.VIVO_FUNTOUCH,
+        AppTheme.OPPO_COLOROS,
+        AppTheme.HUAWEI_HARMONYOS -> if (isDark) Color.White.copy(alpha = 0.24f) else colorScheme.primary.copy(alpha = 0.22f)
+        AppTheme.PASTEL_DOVE,
+        AppTheme.ONEPLUS_OXYGENOS -> colorScheme.primary.copy(alpha = 0.28f)
         else -> colorScheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.75f)
     }
 

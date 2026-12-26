@@ -2,6 +2,14 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.10.0 (2026-12-26)
+- **Global Where To Countries & Major Cities**: Expanded the destination directory to 190+ major cities and hubs across 100+ countries, with dynamic country chips covering every country in the picker.
+- **Preserved Expanded Sections Across Navigation**: Switching from Flight Search (or any Flights section) to Translation or another tab and pressing Back now restores your previously expanded sections.
+- **Header Version Alignment & Theme-Matched Greetings**: Placed the version pill neatly beneath the Settings gear icon and harmonized the seasonal greeting text color with the active theme palette.
+- **Nothing OS Auto-Update Screen**: Fixed unreadable white update styling with a crisp matte obsidian dot-matrix backdrop, Nothing red status dot, and high-contrast cards, wave ring, and buttons.
+- **Subtle Glowing Tab Labels**: Added a soft luminous glow effect to all tab labels across the bottom navigation dock and landscape rail.
+- **Compact Single-Screen 20-Theme Selector**: Replaced horizontal theme scrolling with a compact 2-column grid displaying key details (swatches, tag, mode, font) and added 10 mobile OS-inspired themes (**Apple iOS**, **Samsung One UI**, **Vivo Funtouch OS**, **OPPO ColorOS**, **Xiaomi HyperOS**, **Huawei HarmonyOS**, **Nothing OS**, **OnePlus OxygenOS**, **Google Pixel**, and **Sony Xperia**).
+
 ## v3.9.0 (2026-12-26)
 - **Continuous Settings Back Glow**: The circular back button in Settings now radiates a continuous pulsing glow halo and illuminated border across light and dark themes.
 - **Brand Header Ticker & Event Wishes**: Moved the app motto beside **WorldPulse** as a compact scrolling bullet ticker and placed the current seasonal/holiday event name with wishes directly beneath the app title.

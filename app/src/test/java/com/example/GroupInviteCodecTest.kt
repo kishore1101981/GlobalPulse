@@ -93,8 +93,8 @@ class GroupInviteCodecTest {
     }
 
     @Test
-    fun travelThemeSystem_hasAll10ThemesAndTabularNumerals() {
-        assertEquals(10, AppTheme.entries.size)
+    fun travelThemeSystem_hasAll20ThemesAndTabularNumerals() {
+        assertEquals(20, AppTheme.entries.size)
         assertTrue(
             AppTheme.entries.containsAll(
                 listOf(
@@ -107,11 +107,22 @@ class GroupInviteCodecTest {
                     AppTheme.EDITORIAL_IOS,
                     AppTheme.NATURE_SEASONAL,
                     AppTheme.INTERACTIVE_3D,
-                    AppTheme.OEM_STOCK_HUB
+                    AppTheme.OEM_STOCK_HUB,
+                    AppTheme.APPLE_IOS,
+                    AppTheme.SAMSUNG_ONE_UI,
+                    AppTheme.VIVO_FUNTOUCH,
+                    AppTheme.OPPO_COLOROS,
+                    AppTheme.XIAOMI_HYPEROS,
+                    AppTheme.HUAWEI_HARMONYOS,
+                    AppTheme.NOTHING_OS,
+                    AppTheme.ONEPLUS_OXYGENOS,
+                    AppTheme.GOOGLE_PIXEL,
+                    AppTheme.SONY_XPERIA
                 )
             )
         )
         assertEquals(AppTheme.entries.size, AppTheme.entries.map { it.id }.toSet().size)
+        assertTrue(LiveFlightRadarService.knownAirports.map { it.country }.distinct().size >= 95)
         assertEquals(AppTheme.MINIMALIST_MONO, AppTheme.fromId("unknown_theme"))
         assertEquals(AppTheme.AMOLED_NEON, AppTheme.fromId("red_eye_cockpit"))
         assertEquals("tnum", TextStyle.Default.tabular().fontFeatureSettings)

@@ -65,110 +65,109 @@ data class ThemeUpdateVisuals(
 )
 
 fun resolveThemeUpdateVisuals(theme: AppThemeOption): ThemeUpdateVisuals {
-    val dark = !theme.isLight
-    val baseBg = if (theme == AppThemeOption.AMOLED_NEON) Color.Black else if (dark) theme.swatchBg else theme.swatchBg
-    val track = if (dark) Color.White.copy(alpha = 0.14f) else theme.swatchPrimary.copy(alpha = 0.16f)
+    val nothingObsidian = Color(0xFF09090B)
+    val nothingTrack = Color.White.copy(alpha = 0.14f)
 
     return when (theme) {
-        AppThemeOption.MINIMAL_VIBRANT,
-        AppThemeOption.OEM_STOCK_HUB -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = theme.swatchPrimary.copy(alpha = 0.36f),
-            particleStyle = UpdateParticleStyle.SPARKLES,
+        AppThemeOption.NOTHING_OS,
+        AppThemeOption.MINIMALIST_MONO -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
+            waveColor = Color(0xFFFFFFFF),
+            waveSecondaryColor = Color(0xFFD71921),
+            trackColor = nothingTrack,
+            particleColor = Color.White.copy(alpha = 0.42f),
+            particleStyle = UpdateParticleStyle.SNOWFLAKES,
             waveCount = 16,
-            waveAmplitudeDp = 5.4f,
-            speedMillis = 2_600
+            waveAmplitudeDp = 4.6f,
+            speedMillis = 2_800
         )
         AppThemeOption.AMOLED_NEON -> ThemeUpdateVisuals(
             backdropColor = Color.Black,
             waveColor = Color(0xFF00F5D4),
             waveSecondaryColor = Color(0xFFFF2E93),
             trackColor = Color.White.copy(alpha = 0.16f),
-            particleColor = Color(0xFF00F5D4).copy(alpha = 0.72f),
+            particleColor = Color(0xFF00F5D4).copy(alpha = 0.56f),
             particleStyle = UpdateParticleStyle.SPARKLES,
             waveCount = 18,
-            waveAmplitudeDp = 6.2f,
-            speedMillis = 2_100
-        )
-        AppThemeOption.PASTEL_DOVE -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = theme.swatchSecondary.copy(alpha = 0.45f),
-            particleStyle = UpdateParticleStyle.PETALS,
-            waveCount = 14,
-            waveAmplitudeDp = 5.8f,
-            speedMillis = 3_200
-        )
-        AppThemeOption.NEOMORPHIC_GLASS -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = Color.White.copy(alpha = 0.65f),
-            particleStyle = UpdateParticleStyle.BUBBLES,
-            waveCount = 15,
-            waveAmplitudeDp = 5.4f,
-            speedMillis = 2_900
+            waveAmplitudeDp = 6.0f,
+            speedMillis = 2_200
         )
         AppThemeOption.RETRO_NEON_80S -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
+            backdropColor = nothingObsidian,
             waveColor = Color(0xFFFF00A8),
             waveSecondaryColor = Color(0xFF00E5FF),
-            trackColor = Color.White.copy(alpha = 0.15f),
-            particleColor = Color(0xFF00E5FF).copy(alpha = 0.75f),
+            trackColor = nothingTrack,
+            particleColor = Color(0xFF00E5FF).copy(alpha = 0.52f),
             particleStyle = UpdateParticleStyle.DIAMONDS,
             waveCount = 20,
-            waveAmplitudeDp = 6.4f,
-            speedMillis = 2_000
+            waveAmplitudeDp = 6.0f,
+            speedMillis = 2_100
         )
-        AppThemeOption.MINIMALIST_MONO -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
-            waveColor = if (dark) Color.White else Color.Black,
-            waveSecondaryColor = Color(0xFF737373),
-            trackColor = if (dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.14f),
-            particleColor = if (dark) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.25f),
-            particleStyle = UpdateParticleStyle.SNOWFLAKES,
+        AppThemeOption.ONEPLUS_OXYGENOS -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
+            waveColor = Color(0xFFEB0028),
+            waveSecondaryColor = Color(0xFF22D3EE),
+            trackColor = nothingTrack,
+            particleColor = Color(0xFFEB0028).copy(alpha = 0.48f),
+            particleStyle = UpdateParticleStyle.SPARKLES,
             waveCount = 16,
-            waveAmplitudeDp = 4.4f,
+            waveAmplitudeDp = 5.2f,
+            speedMillis = 2_400
+        )
+        AppThemeOption.PASTEL_DOVE,
+        AppThemeOption.NATURE_SEASONAL -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
+            waveColor = theme.swatchPrimary,
+            waveSecondaryColor = theme.swatchSecondary,
+            trackColor = nothingTrack,
+            particleColor = theme.swatchSecondary.copy(alpha = 0.42f),
+            particleStyle = UpdateParticleStyle.PETALS,
+            waveCount = 14,
+            waveAmplitudeDp = 5.4f,
             speedMillis = 3_000
         )
-        AppThemeOption.EDITORIAL_IOS -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
+        AppThemeOption.NEOMORPHIC_GLASS,
+        AppThemeOption.EDITORIAL_IOS,
+        AppThemeOption.APPLE_IOS,
+        AppThemeOption.VIVO_FUNTOUCH,
+        AppThemeOption.OPPO_COLOROS,
+        AppThemeOption.HUAWEI_HARMONYOS -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
             waveColor = theme.swatchPrimary,
             waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = theme.swatchPrimary.copy(alpha = 0.35f),
+            trackColor = nothingTrack,
+            particleColor = Color.White.copy(alpha = 0.34f),
             particleStyle = UpdateParticleStyle.BUBBLES,
             waveCount = 16,
-            waveAmplitudeDp = 4.8f,
-            speedMillis = 2_800
-        )
-        AppThemeOption.NATURE_SEASONAL -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = theme.swatchSecondary.copy(alpha = 0.48f),
-            particleStyle = UpdateParticleStyle.PETALS,
-            waveCount = 15,
-            waveAmplitudeDp = 5.6f,
-            speedMillis = 3_100
+            waveAmplitudeDp = 5.0f,
+            speedMillis = 2_700
         )
         AppThemeOption.INTERACTIVE_3D -> ThemeUpdateVisuals(
-            backdropColor = baseBg,
+            backdropColor = nothingObsidian,
             waveColor = theme.swatchPrimary,
             waveSecondaryColor = theme.swatchSecondary,
-            trackColor = track,
-            particleColor = theme.nebulaGlowB.copy(alpha = 0.72f),
+            trackColor = nothingTrack,
+            particleColor = theme.nebulaGlowB.copy(alpha = 0.50f),
             particleStyle = UpdateParticleStyle.AURORA,
             waveCount = 18,
-            waveAmplitudeDp = 6.5f,
+            waveAmplitudeDp = 6.0f,
             speedMillis = 2_400
+        )
+        AppThemeOption.MINIMAL_VIBRANT,
+        AppThemeOption.OEM_STOCK_HUB,
+        AppThemeOption.SAMSUNG_ONE_UI,
+        AppThemeOption.XIAOMI_HYPEROS,
+        AppThemeOption.GOOGLE_PIXEL,
+        AppThemeOption.SONY_XPERIA -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
+            waveColor = theme.swatchPrimary,
+            waveSecondaryColor = theme.swatchSecondary,
+            trackColor = nothingTrack,
+            particleColor = theme.swatchPrimary.copy(alpha = 0.40f),
+            particleStyle = UpdateParticleStyle.SPARKLES,
+            waveCount = 16,
+            waveAmplitudeDp = 5.2f,
+            speedMillis = 2_600
         )
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -236,24 +235,26 @@ fun ThemePickerPreviewSection(
             }
         }
 
-        // Category Filter Row: All / Depth / Classic
+        // Category Filter Row: All / OS / Depth / Classic
         var filterCategory by remember { mutableStateOf("all") }
         val visibleThemes = remember(filterCategory) {
             when (filterCategory) {
+                "os" -> AppTheme.entries.filter { it.isOsInspired }
                 "glass" -> AppTheme.entries.filter { it.isGlassEffect }
-                "classic" -> AppTheme.entries.filter { !it.isGlassEffect }
+                "classic" -> AppTheme.entries.filter { !it.isGlassEffect && !it.isOsInspired }
                 else -> AppTheme.entries
             }
         }
         val filterOptions = listOf(
-            "all" to "All",
+            "all" to "All (${AppTheme.entries.size})",
+            "os" to "OS",
             "glass" to "Depth",
             "classic" to "Classic"
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             filterOptions.forEach { (key, label) ->
                 val active = filterCategory == key
@@ -279,7 +280,7 @@ fun ThemePickerPreviewSection(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 11.sp
+                                fontSize = 10.5.sp
                             ),
                             color = if (active) MaterialTheme.colorScheme.onSecondary
                             else MaterialTheme.colorScheme.onSurface,
@@ -290,23 +291,34 @@ fun ThemePickerPreviewSection(
             }
         }
 
-        // Horizontal 21-Theme Card Carousel
-        Row(
+        // Compact 2-Column Grid — shows all themes on a single screen with zero horizontal scrolling
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .testTag("theme_compact_grid"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            visibleThemes.forEach { theme ->
-                val isSelected = theme == selectedTheme
-                ThemeSelectorTile(
-                    theme = theme,
-                    isSelected = isSelected,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectTheme(theme)
+            visibleThemes.chunked(2).forEach { rowThemes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowThemes.forEach { theme ->
+                        val isSelected = theme == selectedTheme
+                        ThemeSelectorTile(
+                            theme = theme,
+                            isSelected = isSelected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTheme(theme)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                )
+                    if (rowThemes.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -575,22 +587,23 @@ private fun LiveThemeMiniatureStage(theme: AppTheme) {
 private fun ThemeSelectorTile(
     theme: AppTheme,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val tileShape = RoundedCornerShape(18.dp)
+    val tileShape = RoundedCornerShape(15.dp)
     val bg = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
     val borderCol = if (isSelected) theme.swatchPrimary else MaterialTheme.colorScheme.outlineVariant
 
     Surface(
         shape = tileShape,
         color = bg,
-        modifier = Modifier
-            .width(142.dp)
+        modifier = modifier
+            .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .clip(tileShape)
             .border(
-                width = if (isSelected) 1.6.dp else 0.8.dp,
+                width = if (isSelected) 1.6.dp else 0.75.dp,
                 color = borderCol,
                 shape = tileShape
             )
@@ -598,71 +611,90 @@ private fun ThemeSelectorTile(
             .testTag("theme_option_${theme.id}")
     ) {
         Column(
-            modifier = Modifier.padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-3).dp)) {
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(13.dp)
                             .clip(CircleShape)
                             .background(theme.swatchBg)
-                            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+                            .border(0.8.dp, Color.White.copy(alpha = 0.55f), CircleShape)
                     )
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(13.dp)
                             .clip(CircleShape)
                             .background(theme.swatchPrimary)
                     )
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(13.dp)
                             .clip(CircleShape)
                             .background(theme.swatchSecondary)
                     )
                 }
 
-                if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = "${theme.displayName} active",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = theme.shortTag,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.3.sp
+                        ),
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
-                } else {
-                    Icon(
-                        imageVector = if (theme.isDarkPreferred) Icons.Outlined.DarkMode else Icons.Outlined.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = "${theme.displayName} active",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (theme.isDarkPreferred) Icons.Outlined.DarkMode else Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = theme.displayName,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 12.5.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = theme.shortTag,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
+            Text(
+                text = theme.displayName,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                    lineHeight = 14.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${if (theme.isDarkPreferred) "Dark" else "Light"} · ${theme.fontSummary.substringBefore(" ·")}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

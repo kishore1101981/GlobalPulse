@@ -39,8 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -196,11 +198,21 @@ fun ThumbModeSwitcher(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.height(2.dp))
+                            val labelGlowColor = if (isSelected) {
+                                activeFg.copy(alpha = if (isLight) 0.55f else 0.72f)
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.42f else 0.65f)
+                            }
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    shadow = Shadow(
+                                        color = labelGlowColor,
+                                        offset = Offset.Zero,
+                                        blurRadius = if (isSelected) 10f else 8f
+                                    )
                                 ),
                                 color = contentColor,
                                 maxLines = 1
@@ -300,11 +312,21 @@ fun ThumbModeRail(
                             tint = contentColor,
                             modifier = Modifier.size(18.dp)
                         )
+                        val railGlowColor = if (isSelected) {
+                            activeFg.copy(alpha = if (isLight) 0.55f else 0.72f)
+                        } else {
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.42f else 0.65f)
+                        }
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 9.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                shadow = Shadow(
+                                    color = railGlowColor,
+                                    offset = Offset.Zero,
+                                    blurRadius = if (isSelected) 10f else 8f
+                                )
                             ),
                             color = contentColor,
                             maxLines = 1

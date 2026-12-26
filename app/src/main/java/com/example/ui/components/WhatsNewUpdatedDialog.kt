@@ -57,11 +57,12 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Continuous pulsing glow on the Settings back button across light and dark themes.",
-        "Compact scrolling bullet motto next to WorldPulse, with current seasonal event and wishes right underneath.",
-        "Faster launch takeoff animation for a quicker app start.",
-        "Selecting any flight automatically opens Live Flight Radar, collapses other sections, and scrolls directly to it.",
-        "Fixed domestic vs. international detection so long same-country routes like MAA to DEL stay in Domestic."
+        "Expanded Where To search with all major countries and cities across 100+ countries.",
+        "Switching from Flight Search to Translation and back now preserves your expanded sections.",
+        "Moved the version badge neatly beneath the Settings icon and matched seasonal greeting colors to the active theme.",
+        "Redesigned the Auto-Update screen with a readable Nothing OS-inspired matte dot-matrix background.",
+        "Added a subtle glow to all tab labels across both portrait dock and landscape rail.",
+        "Replaced horizontal theme scrolling with a compact 2-column grid and expanded to 20 themes including Apple iOS, Samsung One UI, Vivo Funtouch OS, OPPO ColorOS, Xiaomi HyperOS, Huawei HarmonyOS, Nothing OS, OnePlus OxygenOS, Google Pixel, and Sony Xperia."
     )
 
     /**

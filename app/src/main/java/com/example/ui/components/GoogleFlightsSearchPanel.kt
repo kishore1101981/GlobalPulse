@@ -1690,15 +1690,11 @@ private fun AirportPickerDialog(
     var query by remember { mutableStateOf("") }
     var selectedCountryChip by remember { mutableStateOf<String?>(null) }
 
-    val quickCountryChips = remember(airports) {
-        val preferred = listOf("India", "Indonesia", "Philippines", "Egypt", "Mexico", "USA", "UAE", "Singapore", "UK", "Japan")
-        val available = airports.map { it.country }.toSet()
-        preferred.filter {
-            when (it) {
-                "UK" -> "United Kingdom" in available
-                else -> it in available
-            }
-        }
+    val allCountries = remember(airports) {
+        airports.map { it.country }.distinct().sortedBy { it.lowercase(Locale.ROOT) }
+    }
+    val quickCountryChips = remember(allCountries) {
+        allCountries.map { if (it == "United Kingdom") "UK" else it }
     }
 
     val groupedByCountryState = remember(airports, query, selectedCountryChip) {
@@ -1765,7 +1761,7 @@ private fun AirportPickerDialog(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = "Browse by Country or State · ${airports.size} global hubs",
+                                text = "${allCountries.size} countries · ${airports.size} major cities & hubs",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -197,9 +198,9 @@ fun BrandHeaderBar(
                             letterSpacing = if (isMono) 0.4.sp else 0.1.sp
                         ),
                         color = if (!isMono && seasonalEvent.isFestival) {
-                            seasonalEvent.accentColor.copy(alpha = if (isLight) 0.92f else 0.96f)
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.90f else 0.96f)
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.92f)
                         },
                         modifier = Modifier
                             .padding(top = 1.dp)
@@ -212,31 +213,11 @@ fun BrandHeaderBar(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(end = 2.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.08f else 0.12f),
-                    modifier = Modifier.border(
-                        width = 0.75.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (isMono) 0.24f else 0.35f),
-                        shape = RoundedCornerShape(percent = 50)
-                    )
-                ) {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -249,6 +230,30 @@ fun BrandHeaderBar(
                         contentDescription = if (isSettingsOpen) "Close Settings" else "Open Settings",
                         tint = if (isSettingsOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.10f else 0.14f),
+                    modifier = Modifier
+                        .offset(y = (-7).dp)
+                        .border(
+                            width = 0.65.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isMono) 0.24f else 0.35f),
+                            shape = RoundedCornerShape(percent = 50)
+                        )
+                        .testTag("brand_version_badge")
+                ) {
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.5.sp,
+                            letterSpacing = 0.35.sp,
+                            lineHeight = 10.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
                     )
                 }
             }

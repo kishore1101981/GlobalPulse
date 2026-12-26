@@ -34,20 +34,31 @@ fun AppTheme.tabularNumericStyle(
 ): TextStyle {
     val family = when (this) {
         AppTheme.AMOLED_NEON,
-        AppTheme.INTERACTIVE_3D -> JetBrainsMonoFamily
+        AppTheme.INTERACTIVE_3D,
+        AppTheme.SONY_XPERIA -> JetBrainsMonoFamily
 
         AppTheme.RETRO_NEON_80S,
-        AppTheme.MINIMALIST_MONO -> IbmPlexMonoFamily
+        AppTheme.MINIMALIST_MONO,
+        AppTheme.NOTHING_OS -> IbmPlexMonoFamily
 
         AppTheme.MINIMAL_VIBRANT,
-        AppTheme.NATURE_SEASONAL -> PlusJakartaSansFamily
+        AppTheme.NATURE_SEASONAL,
+        AppTheme.SAMSUNG_ONE_UI,
+        AppTheme.OPPO_COLOROS -> PlusJakartaSansFamily
 
         AppTheme.NEOMORPHIC_GLASS,
-        AppTheme.EDITORIAL_IOS -> InterFamily
+        AppTheme.EDITORIAL_IOS,
+        AppTheme.APPLE_IOS,
+        AppTheme.XIAOMI_HYPEROS,
+        AppTheme.HUAWEI_HARMONYOS -> InterFamily
 
-        AppTheme.PASTEL_DOVE -> PoppinsFamily
+        AppTheme.PASTEL_DOVE,
+        AppTheme.VIVO_FUNTOUCH -> PoppinsFamily
 
-        AppTheme.OEM_STOCK_HUB -> RobotoFlexFamily
+        AppTheme.ONEPLUS_OXYGENOS -> SpaceGroteskFamily
+
+        AppTheme.OEM_STOCK_HUB,
+        AppTheme.GOOGLE_PIXEL -> RobotoFlexFamily
     }
     return TextStyle(
         fontFamily = family,
@@ -189,13 +200,54 @@ fun typographyForTheme(theme: AppTheme): Typography = when (theme) {
         displayWeight = FontWeight.Bold,
         headlineWeight = FontWeight.SemiBold
     )
-    AppTheme.OEM_STOCK_HUB -> buildThemeTypography(
+    AppTheme.OEM_STOCK_HUB,
+    AppTheme.GOOGLE_PIXEL -> buildThemeTypography(
         displayFamily = RobotoFlexFamily,
         bodyFamily = RobotoFlexFamily,
         monoFamily = RobotoFlexFamily,
         displayWeight = FontWeight.Medium,
         headlineWeight = FontWeight.Medium,
         expressiveDisplaySize = 42f
+    )
+    AppTheme.SAMSUNG_ONE_UI,
+    AppTheme.OPPO_COLOROS -> buildThemeTypography(
+        displayFamily = PlusJakartaSansFamily,
+        bodyFamily = PlusJakartaSansFamily,
+        monoFamily = PlusJakartaSansFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.VIVO_FUNTOUCH -> buildThemeTypography(
+        displayFamily = PoppinsFamily,
+        bodyFamily = InterFamily,
+        monoFamily = PoppinsFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.APPLE_IOS,
+    AppTheme.XIAOMI_HYPEROS,
+    AppTheme.HUAWEI_HARMONYOS -> buildThemeTypography(
+        displayFamily = InterFamily,
+        bodyFamily = InterFamily,
+        monoFamily = InterFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
+    )
+    AppTheme.NOTHING_OS -> buildThemeTypography(
+        displayFamily = SpaceGroteskFamily,
+        bodyFamily = InterFamily,
+        monoFamily = IbmPlexMonoFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold,
+        expressiveDisplaySize = 38f
+    )
+    AppTheme.ONEPLUS_OXYGENOS,
+    AppTheme.SONY_XPERIA -> buildThemeTypography(
+        displayFamily = SpaceGroteskFamily,
+        bodyFamily = SpaceGroteskFamily,
+        monoFamily = JetBrainsMonoFamily,
+        displayWeight = FontWeight.Bold,
+        headlineWeight = FontWeight.SemiBold
     )
 }
 

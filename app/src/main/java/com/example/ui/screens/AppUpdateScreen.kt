@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +46,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -97,12 +102,13 @@ fun AppUpdateScreen(
         onDismiss()
     }
 
-    val isDark = !themeOption.isLight
     val visuals = remember(themeOption) { resolveThemeUpdateVisuals(themeOption) }
-    val primaryText = if (isDark) Color(0xFFF6F8FC) else MaterialTheme.colorScheme.onBackground
-    val secondaryText = if (isDark) Color(0xFFA7B0C0) else MaterialTheme.colorScheme.onSurfaceVariant
-    val cardColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.80f)
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.14f) else visuals.waveColor.copy(alpha = 0.25f)
+    val nothingRed = Color(0xFFD71921)
+    val primaryText = Color(0xFFF4F4F5)
+    val secondaryText = Color(0xFFA1A1AA)
+    val cardColor = Color(0xFF141417).copy(alpha = 0.88f)
+    val borderColor = Color(0xFF2E2E34)
+    val primaryBtnText = if (visuals.waveColor.luminance() > 0.55f) Color(0xFF09090B) else Color.White
 
     val friendlyMessages = remember {
         listOf(
@@ -200,10 +206,37 @@ fun AppUpdateScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("app_update_screen"),
-        color = visuals.backdropColor
+        color = Color(0xFF09090B)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Theme-matched ambient falling / floating particles backdrop
+            // Nothing OS-inspired matte obsidian dot-matrix grid backdrop
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF18181D),
+                            Color(0xFF09090B),
+                            Color(0xFF030304)
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.40f),
+                        radius = size.maxDimension * 0.72f
+                    )
+                )
+                val stepPx = 18.dp.toPx()
+                val dotRadius = 1.15.dp.toPx()
+                val dotColor = Color.White.copy(alpha = 0.075f)
+                var y = stepPx * 0.5f
+                while (y < size.height) {
+                    var x = stepPx * 0.5f
+                    while (x < size.width) {
+                        drawCircle(color = dotColor, radius = dotRadius, center = Offset(x, y))
+                        x += stepPx
+                    }
+                    y += stepPx
+                }
+            }
+
+            // Theme-matched subtle ambient particles backdrop
             ThemeAmbientParticleBackdrop(visuals = visuals)
 
             Column(
@@ -228,16 +261,32 @@ fun AppUpdateScreen(
                         Arrangement.Top
                     }
                 ) {
-                    Text(
-                        text = topSubHeader,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            letterSpacing = 0.3.sp
-                        ),
-                        color = secondaryText,
-                        textAlign = TextAlign.Center
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(Color(0xFF18181B))
+                            .border(1.dp, borderColor, RoundedCornerShape(percent = 50))
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(nothingRed)
+                        )
+                        Text(
+                            text = topSubHeader.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                letterSpacing = 1.2.sp
+                            ),
+                            color = primaryText,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "WorldPulse",
@@ -392,7 +441,7 @@ fun AppUpdateScreen(
                             shape = RoundedCornerShape(percent = 50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = visuals.waveColor,
-                                contentColor = if (isDark) Color(0xFF07090F) else Color.White
+                                contentColor = primaryBtnText
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
