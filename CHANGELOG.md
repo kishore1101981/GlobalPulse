@@ -2,6 +2,13 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.9.0 (2026-12-26)
+- **Continuous Settings Back Glow**: The circular back button in Settings now radiates a continuous pulsing glow halo and illuminated border across light and dark themes.
+- **Brand Header Ticker & Event Wishes**: Moved the app motto beside **WorldPulse** as a compact scrolling bullet ticker and placed the current seasonal/holiday event name with wishes directly beneath the app title.
+- **Faster Opening Animation**: Trimmed the launch flight takeoff splash animation from ~2.6s to ~1.05s for a snappier start.
+- **Auto-Open Flight Radar on Selection**: Selecting any flight from search results, arrivals/departures, international departures, or the live list now automatically expands Live Flight Radar, collapses the other sections, and scrolls directly to it.
+- **Domestic vs. International Route Fix**: Fixed `isInternational()` so same-country routes longer than 1,650 km (such as `MAA → DEL`) stay properly classified as domestic instead of appearing in the International tab.
+
 ## v3.8.0 (2026-12-26)
 - **Default Collapsed Single-Open Accordions**: Main Flights and Settings sections now load collapsed by default, and opening any section automatically collapses the other sections in that tab (including Domestic Arrivals/Departures).
 - **Flight Search Alignment**: Fixed alignment of the **Hide Trends / Prices & Trends** toggle button and the **Choose To** action beside the forecast heading.

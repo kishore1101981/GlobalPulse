@@ -57,14 +57,11 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Flight searches now retain their selections when switching to Currency or Translation.",
-        "Selected themes now apply correctly and persist across restarts.",
-        "The flight widget includes a scrollable recent-flight history.",
-        "Dedicated full-width text spacing for Economy, Premium Economy, Business, and First Class cabin fare labels without icon collision.",
-        "Inbuilt Flight Results & Transit Itineraries: View price status, outlook, nonstop & 1-stop transit flights, and CO2e savings directly inside WorldPulse.",
-        "110+ Global Airports Grouped by Country & State: Instant airport lookup across Indonesia (Jakarta), Philippines, Egypt, Mexico, and 60+ countries.",
-        "Lag-Free Offline Vector Radar & Reordered Flights Tab: Flight Search first, unobstructed flight path, International Departures, and zero duplicate cards.",
-        "Live Map Fullscreen Zoom & Landscape Fit: Compact out-of-map layer bar, pill Back fullscreen mode, Liquid Glass notifications, and full landscape support."
+        "Continuous pulsing glow on the Settings back button across light and dark themes.",
+        "Compact scrolling bullet motto next to WorldPulse, with current seasonal event and wishes right underneath.",
+        "Faster launch takeoff animation for a quicker app start.",
+        "Selecting any flight automatically opens Live Flight Radar, collapses other sections, and scrolls directly to it.",
+        "Fixed domestic vs. international detection so long same-country routes like MAA to DEL stay in Domestic."
     )
 
     /**
