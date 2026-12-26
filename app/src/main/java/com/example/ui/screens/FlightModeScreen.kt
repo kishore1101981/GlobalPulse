@@ -55,11 +55,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.GpsFixed
+import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FullscreenExit
@@ -128,6 +134,7 @@ import com.example.data.remote.LiveFlightRadarService
 import com.example.data.remote.LiveFlightStatus
 import com.example.data.remote.LiveRadarResult
 import com.example.data.remote.LiveRadarSession
+import com.example.ui.components.CollapsibleSectionCard
 import com.example.ui.components.InternationalDeparturesCard
 import com.example.ui.components.IntlDomesticFlightBoard
 import com.example.ui.components.TravelBookingPanel
@@ -216,6 +223,34 @@ fun FlightModeScreen(
     var featuredCallsign by remember { mutableStateOf(session.featuredCallsign) }
     var refreshStatusMessage by remember { mutableStateOf<String?>(null) }
     var lastUpdatedText by remember { mutableStateOf(session.lastUpdatedText) }
+
+    // Section expand/collapse states — ALL collapsed by default, single-open accordion behavior
+    var expandSearchSection by remember { mutableStateOf(false) }
+    var expandRadarSection by remember { mutableStateOf(false) }
+    var expandFlightDetailsSection by remember { mutableStateOf(false) }
+    var expandArrivalsSection by remember { mutableStateOf(false) }
+    var expandIntlDeparturesSection by remember { mutableStateOf(false) }
+    var expandBookingsSection by remember { mutableStateOf(false) }
+    var expandAirportGuideSection by remember { mutableStateOf(false) }
+    val allSectionsExpanded = expandSearchSection && expandRadarSection && expandFlightDetailsSection &&
+        expandArrivalsSection && expandIntlDeparturesSection && expandBookingsSection && expandAirportGuideSection
+
+    fun toggleFlightSection(sectionKey: String) {
+        val nextSearch = if (sectionKey == "search") !expandSearchSection else false
+        val nextRadar = if (sectionKey == "radar") !expandRadarSection else false
+        val nextDetails = if (sectionKey == "details") !expandFlightDetailsSection else false
+        val nextArrivals = if (sectionKey == "arrivals") !expandArrivalsSection else false
+        val nextIntlDep = if (sectionKey == "intl_dep") !expandIntlDeparturesSection else false
+        val nextBookings = if (sectionKey == "bookings") !expandBookingsSection else false
+        val nextAirport = if (sectionKey == "airport") !expandAirportGuideSection else false
+        expandSearchSection = nextSearch
+        expandRadarSection = nextRadar
+        expandFlightDetailsSection = nextDetails
+        expandArrivalsSection = nextArrivals
+        expandIntlDeparturesSection = nextIntlDep
+        expandBookingsSection = nextBookings
+        expandAirportGuideSection = nextAirport
+    }
 
     // Retain detected or default airport across tab transitions
     var currentLat by remember { mutableDoubleStateOf(session.currentLat) }
@@ -743,6 +778,65 @@ fun FlightModeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)
         ) {
+            // 0. Global Expand All / Collapse All toolbar for all Flights sections
+            item(key = "flights_section_controls") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${nearestAirport.iata} · ${nearestAirport.city}",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isLight) 0.85f else 0.45f),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(percent = 50))
+                            .border(
+                                0.8.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                RoundedCornerShape(percent = 50)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                val target = !allSectionsExpanded
+                                expandSearchSection = target
+                                expandRadarSection = target
+                                expandFlightDetailsSection = target
+                                expandArrivalsSection = target
+                                expandIntlDeparturesSection = target
+                                expandBookingsSection = target
+                                expandAirportGuideSection = target
+                            }
+                            .testTag("flights_toggle_all_sections_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (allSectionsExpanded) Icons.Outlined.UnfoldLess else Icons.Outlined.UnfoldMore,
+                                contentDescription = if (allSectionsExpanded) "Collapse all sections" else "Expand all sections",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = if (allSectionsExpanded) "Collapse All" else "Expand All",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             // 1. Flight Search (Top of menu)
             item(key = "google_flights_search") {
                 com.example.ui.components.GoogleFlightsSearchPanel(
@@ -765,165 +859,249 @@ fun FlightModeScreen(
                             postAlertForFlight(selected)
                         }
                         scope.launch {
-                            listState.animateScrollToItem(1)
+                            listState.animateScrollToItem(2)
                         }
                     },
                     isLight = isLight,
                     flowPhase = flowPhase,
                     onBranchToConvert = onBranchToConvert,
-                    onBranchToTranslate = onBranchToTranslate
-                )
-            }
-
-            // 2. Live Flight Details (Nothing OS Monochrome Radar Hero + Schedule & Aircraft Details)
-            item(key = "globe_hero") {
-                LiveRadarHero(
-                    airport = nearestAirport,
-                    featured = featuredFlight,
-                    totalLiveCount = liveFlights.size,
-                    lastUpdatedText = lastUpdatedText,
-                    nowMillis = nowMillis,
-                    lastFetchedAtMillis = session.lastFetchedAtMillis,
-                    distanceUnit = session.distanceUnit,
-                    isLight = isLight,
-                    gpsCoordinatesText = gpsCoordinatesText,
-                    hasCustomWallpaper = hasCustomWallpaper,
-                    flowPhase = flowPhase,
-                    isRefreshing = isLoadingRadar,
-                    isLiveAlertPinned = isLiveAlertPinned,
-                    hasLocationPermission = hasLocationPermission,
-                    refreshMessage = refreshStatusMessage,
-                    onToggleDistanceUnit = {
+                    onBranchToTranslate = onBranchToTranslate,
+                    expanded = expandSearchSection,
+                    onToggleExpand = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        LiveRadarSession.toggleDistanceUnit()
-                    },
-                    onMaximizeMap = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showHeroFullscreen = true
-                    },
-                    onPinLiveAlert = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val flight = featuredFlight
-                        if (isLiveAlertPinned) {
-                            FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
-                            isLiveAlertPinned = false
-                            refreshStatusMessage = "Unpinned from Live Alerts"
-                        } else if (flight != null) {
-                            val posted = postAlertForFlight(flight)
-                            isLiveAlertPinned = posted
-                            refreshStatusMessage = if (posted) {
-                                "Pinned live flight ${flight.iataCode}"
-                            } else {
-                                "Enable Notifications permission to pin Live Alerts"
-                            }
-                        } else {
-                            refreshStatusMessage = "Wait for live radar aircraft to lock in"
+                        expandSearchSection = !expandSearchSection
+                        if (expandSearchSection) {
+                            expandRadarSection = false
+                            expandFlightDetailsSection = false
+                            expandArrivalsSection = false
+                            expandIntlDeparturesSection = false
+                            expandBookingsSection = false
+                            expandAirportGuideSection = false
                         }
-                        scope.launch {
-                            delay(2600)
-                            refreshStatusMessage = null
-                        }
-                    },
-                    onDetectGps = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (!hasLocationPermission) {
-                            locationPermissionLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
-                            )
-                        } else {
-                            fetchRadarNow(currentLat, currentLon, nearestAirport)
-                        }
-                    },
-                    onRefresh = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        fetchRadarNow(currentLat, currentLon, nearestAirport)
-                    },
-                    onToggleSearch = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showSearchBar = !showSearchBar
-                        if (showSearchBar) {
-                            scope.launch {
-                                listState.animateScrollToItem(if (featuredFlight != null) 6 else 5)
-                            }
-                        }
-                    },
-                    onOpenLiveMap = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenLiveMap()
                     }
                 )
             }
 
+            // 2. Live Flight Radar
+            item(key = "globe_hero") {
+                CollapsibleSectionCard(
+                    title = "Live Flight Radar",
+                    subtitle = "${nearestAirport.iata} · ${liveFlights.size} aircraft tracked · $lastUpdatedText",
+                    icon = Icons.Outlined.Radar,
+                    expanded = expandRadarSection,
+                    onToggleExpand = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        toggleFlightSection("radar")
+                    },
+                    isLight = isLight,
+                    flowPhase = flowPhase,
+                    testTag = "section_live_radar"
+                ) {
+                    LiveRadarHero(
+                        airport = nearestAirport,
+                        featured = featuredFlight,
+                        totalLiveCount = liveFlights.size,
+                        lastUpdatedText = lastUpdatedText,
+                        nowMillis = nowMillis,
+                        lastFetchedAtMillis = session.lastFetchedAtMillis,
+                        distanceUnit = session.distanceUnit,
+                        isLight = isLight,
+                        gpsCoordinatesText = gpsCoordinatesText,
+                        hasCustomWallpaper = hasCustomWallpaper,
+                        flowPhase = flowPhase,
+                        isRefreshing = isLoadingRadar,
+                        isLiveAlertPinned = isLiveAlertPinned,
+                        hasLocationPermission = hasLocationPermission,
+                        refreshMessage = refreshStatusMessage,
+                        onToggleDistanceUnit = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            LiveRadarSession.toggleDistanceUnit()
+                        },
+                        onMaximizeMap = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showHeroFullscreen = true
+                        },
+                        onPinLiveAlert = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val flight = featuredFlight
+                            if (isLiveAlertPinned) {
+                                FlightLiveAlertNotifier.dismissFlightLiveAlert(context)
+                                isLiveAlertPinned = false
+                                refreshStatusMessage = "Unpinned from Live Alerts"
+                            } else if (flight != null) {
+                                val posted = postAlertForFlight(flight)
+                                isLiveAlertPinned = posted
+                                refreshStatusMessage = if (posted) {
+                                    "Pinned live flight ${flight.iataCode}"
+                                } else {
+                                    "Enable Notifications permission to pin Live Alerts"
+                                }
+                            } else {
+                                refreshStatusMessage = "Wait for live radar aircraft to lock in"
+                            }
+                            scope.launch {
+                                delay(2600)
+                                refreshStatusMessage = null
+                            }
+                        },
+                        onDetectGps = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (!hasLocationPermission) {
+                                locationPermissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            } else {
+                                fetchRadarNow(currentLat, currentLon, nearestAirport)
+                            }
+                        },
+                        onRefresh = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            fetchRadarNow(currentLat, currentLon, nearestAirport)
+                        },
+                        onToggleSearch = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showSearchBar = !showSearchBar
+                            if (showSearchBar) {
+                                scope.launch {
+                                    listState.animateScrollToItem(if (featuredFlight != null) 7 else 6)
+                                }
+                            }
+                        },
+                        onOpenLiveMap = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenLiveMap()
+                        }
+                    )
+                }
+            }
+
             if (featuredFlight != null) {
                 item(key = "featured_times_details") {
-                    FlightTimesAndAircraftCard(
-                        flight = featuredFlight,
-                        airport = nearestAirport,
-                        nowMillis = nowMillis,
+                    CollapsibleSectionCard(
+                        title = "Schedule & Aircraft Details",
+                        subtitle = "${featuredFlight.iataCode} · ${featuredFlight.airline}",
+                        icon = Icons.Rounded.AirplanemodeActive,
+                        expanded = expandFlightDetailsSection,
+                        onToggleExpand = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            toggleFlightSection("details")
+                        },
                         isLight = isLight,
                         flowPhase = flowPhase,
-                        distanceUnit = session.distanceUnit
-                    )
+                        testTag = "section_flight_details"
+                    ) {
+                        FlightTimesAndAircraftCard(
+                            flight = featuredFlight,
+                            airport = nearestAirport,
+                            nowMillis = nowMillis,
+                            isLight = isLight,
+                            flowPhase = flowPhase,
+                            distanceUnit = session.distanceUnit
+                        )
+                    }
                 }
             }
 
             // 3. Arrivals & Departures Section
             item(key = "intl_domestic_board") {
-                IntlDomesticFlightBoard(
-                    airport = nearestAirport,
-                    flights = liveFlights,
-                    featuredCallsign = featuredFlight?.callsign,
-                    nowMillis = nowMillis,
-                    isLoading = isLoadingRadar,
-                    isEnrichingRoutes = isEnrichingRoutes,
+                CollapsibleSectionCard(
+                    title = "Arrivals & Departures",
+                    subtitle = "${nearestAirport.city} (${nearestAirport.iata}) live terminal board",
+                    icon = Icons.Outlined.FlightTakeoff,
+                    expanded = expandArrivalsSection,
+                    onToggleExpand = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        toggleFlightSection("arrivals")
+                    },
                     isLight = isLight,
                     flowPhase = flowPhase,
-                    onSelectFlight = { selected ->
-                        featuredCallsign = selected.callsign
-                        if (isLiveAlertPinned) {
-                            postAlertForFlight(selected)
+                    testTag = "section_arrivals_departures"
+                ) {
+                    IntlDomesticFlightBoard(
+                        airport = nearestAirport,
+                        flights = liveFlights,
+                        featuredCallsign = featuredFlight?.callsign,
+                        nowMillis = nowMillis,
+                        isLoading = isLoadingRadar,
+                        isEnrichingRoutes = isEnrichingRoutes,
+                        isLight = isLight,
+                        flowPhase = flowPhase,
+                        onSelectFlight = { selected ->
+                            featuredCallsign = selected.callsign
+                            if (isLiveAlertPinned) {
+                                postAlertForFlight(selected)
+                            }
+                            scope.launch {
+                                listState.animateScrollToItem(2)
+                            }
                         }
-                        scope.launch {
-                            listState.animateScrollToItem(1)
-                        }
-                    }
-                )
+                    )
+                }
             }
 
             // 4. International Departures Section
             item(key = "international_departures_card") {
-                InternationalDeparturesCard(
-                    airport = nearestAirport,
-                    flights = liveFlights,
-                    featuredCallsign = featuredFlight?.callsign,
-                    nowMillis = nowMillis,
-                    isLoading = isLoadingRadar,
-                    isEnrichingRoutes = isEnrichingRoutes,
+                CollapsibleSectionCard(
+                    title = "International Departures",
+                    subtitle = "Global outbound routes from ${nearestAirport.iata}",
+                    icon = Icons.Outlined.Public,
+                    expanded = expandIntlDeparturesSection,
+                    onToggleExpand = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        toggleFlightSection("intl_dep")
+                    },
                     isLight = isLight,
                     flowPhase = flowPhase,
-                    onSelectFlight = { selected ->
-                        featuredCallsign = selected.callsign
-                        if (isLiveAlertPinned) {
-                            postAlertForFlight(selected)
+                    accent = Color(0xFF38BDF8),
+                    testTag = "section_intl_departures"
+                ) {
+                    InternationalDeparturesCard(
+                        airport = nearestAirport,
+                        flights = liveFlights,
+                        featuredCallsign = featuredFlight?.callsign,
+                        nowMillis = nowMillis,
+                        isLoading = isLoadingRadar,
+                        isEnrichingRoutes = isEnrichingRoutes,
+                        isLight = isLight,
+                        flowPhase = flowPhase,
+                        onSelectFlight = { selected ->
+                            featuredCallsign = selected.callsign
+                            if (isLiveAlertPinned) {
+                                postAlertForFlight(selected)
+                            }
+                            scope.launch {
+                                listState.animateScrollToItem(2)
+                            }
                         }
-                        scope.launch {
-                            listState.animateScrollToItem(1)
-                        }
-                    }
-                )
+                    )
+                }
             }
 
             // 5. Quick Bookings Section
             item(key = "dynamic_travel_bookings") {
-                TravelBookingPanel(
-                    countryCode = detectedCountryCode,
-                    cityHint = detectedCityHint,
+                CollapsibleSectionCard(
+                    title = "Quick Bookings",
+                    subtitle = "Hotels, cabs & food tailored to your location",
+                    icon = Icons.Outlined.LocalActivity,
+                    expanded = expandBookingsSection,
+                    onToggleExpand = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        toggleFlightSection("bookings")
+                    },
                     isLight = isLight,
-                    flowPhase = flowPhase
-                )
+                    flowPhase = flowPhase,
+                    testTag = "section_quick_bookings"
+                ) {
+                    TravelBookingPanel(
+                        countryCode = detectedCountryCode,
+                        cityHint = detectedCityHint,
+                        isLight = isLight,
+                        flowPhase = flowPhase
+                    )
+                }
             }
 
         // 1. Search bar with Enter/Search button + Live suggestions dropdown
@@ -1102,7 +1280,12 @@ fun FlightModeScreen(
                 nearestAirport = nearestAirport,
                 featuredFlight = featuredFlight,
                 isLight = isLight,
-                flowPhase = flowPhase
+                flowPhase = flowPhase,
+                expanded = expandAirportGuideSection,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleFlightSection("airport")
+                }
             )
         }
 

@@ -158,7 +158,9 @@ fun GoogleFlightsSearchPanel(
     flowPhase: Float,
     modifier: Modifier = Modifier,
     onBranchToConvert: (String) -> Unit = {},
-    onBranchToTranslate: (String) -> Unit = {}
+    onBranchToTranslate: (String) -> Unit = {},
+    expanded: Boolean = true,
+    onToggleExpand: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -267,9 +269,79 @@ fun GoogleFlightsSearchPanel(
                 accent = primary,
                 shimmerPhase = flowPhase
             )
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(bottom = if (expanded) 16.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (expanded) 12.dp else 0.dp)
     ) {
+        // Collapsible Section Header matching Airport Details & Food Guide
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .clickable(enabled = onToggleExpand != null) { onToggleExpand?.invoke() }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = primary.copy(alpha = 0.18f),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = "Flight search",
+                            tint = primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Flight Search",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (destinationAirport != null) {
+                            "${sourceAirport.iata} → ${destinationAirport!!.iata} · ${cabinClass.label}"
+                        } else {
+                            "Near ${nearestAirport.city} (${nearestAirport.iata}) · Fares & trends"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (onToggleExpand != null) {
+                val chevronAngle by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "flight_search_chevron"
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Collapse flight search" else "Expand flight search",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(chevronAngle)
+                )
+            }
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // 1. Meaningful Aviation Banner Header (replacing abstract silhouette canvas)
         Box(
             modifier = Modifier
@@ -598,9 +670,9 @@ fun GoogleFlightsSearchPanel(
                         containerColor = primary,
                         contentColor = onPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .weight(1.35f)
+                        .weight(1.25f)
                         .height(48.dp)
                         .testTag("flight_explore_google_button")
                 ) {
@@ -609,15 +681,16 @@ fun GoogleFlightsSearchPanel(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
+                    Spacer(Modifier.width(6.dp))
+                    AutoSizeSingleLineText(
                         text = if (destinationAirport == null) "SEARCH FLIGHTS" else "SEARCH ${sourceAirport.iata} → ${destinationAirport!!.iata}",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
+                            letterSpacing = 0.4.sp
                         ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = onPrimary,
+                        maxFontSize = 13.sp,
+                        minFontSize = 9.5.sp
                     )
                 }
 
@@ -627,17 +700,18 @@ fun GoogleFlightsSearchPanel(
                         showPricesAndForecast = !showPricesAndForecast
                     },
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
                         .testTag("flight_toggle_available_button")
                 ) {
-                    Text(
+                    AutoSizeSingleLineText(
                         text = if (showPricesAndForecast) "Hide Trends" else "Prices & Trends",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = primary,
+                        maxFontSize = 12.5.sp,
+                        minFontSize = 9.5.sp
                     )
                 }
             }
@@ -727,7 +801,7 @@ fun GoogleFlightsSearchPanel(
                     // Route Prices & Trends Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -738,13 +812,25 @@ fun GoogleFlightsSearchPanel(
                             },
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.4.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         if (dst == null) {
-                            TextButton(onClick = { pickingDestination = true }) {
-                                Text("Choose To", style = MaterialTheme.typography.labelMedium)
+                            TextButton(
+                                onClick = { pickingDestination = true },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text(
+                                    text = "Choose To",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
@@ -1141,6 +1227,8 @@ fun GoogleFlightsSearchPanel(
                         )
                     }
                 }
+            }
+        }
             }
         }
     }
@@ -1968,65 +2056,90 @@ private fun CabinFareCard(
     val label = cabin.label
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (selected) primary.copy(alpha = 0.14f) else surface.copy(alpha = 0.88f),
         modifier = modifier
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) primary else outline.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(18.dp)
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp)
             .testTag("flight_fare_card_${cabin.name.lowercase(Locale.ROOT)}")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // Dedicated line for cabin class label with 100% full width and zero icon collision
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    letterSpacing = 0.15.sp
-                ),
-                color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Price row with dedicated right-aligned open icon
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            // Top row: pill-bordered auto-resizing cabin label + isolated launch icon with zero overlap
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "≈ $totalFormatted",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp
-                    ).tabular(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = "Check live $label fare",
-                    tint = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                    modifier = Modifier.size(12.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = if (selected) primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 6.dp)
+                        .border(
+                            width = 0.8.dp,
+                            color = if (selected) primary.copy(alpha = 0.55f) else outline.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(percent = 50)
+                        )
+                ) {
+                    AutoSizeSingleLineText(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            letterSpacing = (-0.1).sp
+                        ),
+                        color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
+                        maxFontSize = 11.5.sp,
+                        minFontSize = 7.5.sp,
+                        step = 0.5.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+
+                // Dedicated launch icon pill container completely outside the text pill
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .background(
+                            color = if (selected) primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = "Check live $label fare",
+                        tint = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
             }
+
+            // Price row with auto-sizing to handle large fares gracefully
+            AutoSizeSingleLineText(
+                text = "≈ $totalFormatted",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold
+                ).tabular(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxFontSize = 14.sp,
+                minFontSize = 10.sp,
+                step = 0.5.sp
+            )
 
             // Subtitle row (per pax / trip type)
             Text(
                 text = perPaxFormatted,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

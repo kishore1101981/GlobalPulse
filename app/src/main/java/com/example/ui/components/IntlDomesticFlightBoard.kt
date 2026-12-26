@@ -244,7 +244,10 @@ fun IntlDomesticFlightBoard(
                         isLight = isLight,
                         emptyText = "No confirmed domestic arrivals at ${airport.iata} right now.",
                         testTag = "board_arrivals_section",
-                        onToggleExpand = { expandDomArrivals = !expandDomArrivals },
+                        onToggleExpand = {
+                            expandDomArrivals = !expandDomArrivals
+                            if (expandDomArrivals) expandDomDepartures = false
+                        },
                         onSelectFlight = onSelectFlight
                     )
                     FlightDirectionSection(
@@ -263,7 +266,10 @@ fun IntlDomesticFlightBoard(
                         isLight = isLight,
                         emptyText = "No confirmed domestic departures from ${airport.iata} right now.",
                         testTag = "board_departures_section",
-                        onToggleExpand = { expandDomDepartures = !expandDomDepartures },
+                        onToggleExpand = {
+                            expandDomDepartures = !expandDomDepartures
+                            if (expandDomDepartures) expandDomArrivals = false
+                        },
                         onSelectFlight = onSelectFlight
                     )
                 }

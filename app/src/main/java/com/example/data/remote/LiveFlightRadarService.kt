@@ -663,6 +663,7 @@ object LiveFlightRadarService {
         AirportMeta("JAI", "Jaipur International", "Jaipur", "India", 26.8242, 75.8122, "Rajasthan"),
         AirportMeta("LKO", "Chaudhary Charan Singh", "Lucknow", "India", 26.7606, 80.8893, "Uttar Pradesh"),
         AirportMeta("ATQ", "Sri Guru Ram Dass Jee", "Amritsar", "India", 31.7096, 74.7973, "Punjab"),
+        AirportMeta("GAU", "Lokpriya Gopinath Bordoloi Intl", "Guwahati", "India", 26.1061, 91.5859, "Assam"),
         // Indonesia
         AirportMeta("CGK", "Soekarno-Hatta International", "Jakarta", "Indonesia", -6.1256, 106.6558, "DKI Jakarta"),
         AirportMeta("HLP", "Halim Perdanakusuma", "Jakarta", "Indonesia", -6.2666, 106.8910, "DKI Jakarta"),

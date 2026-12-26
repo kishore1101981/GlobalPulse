@@ -6,6 +6,12 @@ import android.graphics.Paint
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.util.LruCache
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,6 +57,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -79,6 +87,7 @@ import com.example.BuildConfig
 import com.example.data.remote.AirportMeta
 import com.example.data.remote.DistanceUnit
 import com.example.data.remote.LiveAircraftFlight
+import com.example.data.remote.LiveFlightRadarService
 import com.example.ui.theme.tabular
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptor
@@ -282,16 +291,31 @@ fun FlightRouteMapViewport(
 ) {
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val route = featured?.route
-    val hasRouteCoords = route != null && route.originLat != null && route.originLon != null &&
-        route.destinationLat != null && route.destinationLon != null
+    val originMetaFallback = remember(route?.originIata) {
+        route?.originIata?.let { code ->
+            LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(code, ignoreCase = true) }
+        }
+    }
+    val destMetaFallback = remember(route?.destinationIata) {
+        route?.destinationIata?.let { code ->
+            LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(code, ignoreCase = true) }
+        }
+    }
+    val resolvedOriginLat = route?.originLat ?: originMetaFallback?.lat
+    val resolvedOriginLon = route?.originLon ?: originMetaFallback?.lon
+    val resolvedDestLat = route?.destinationLat ?: destMetaFallback?.lat
+    val resolvedDestLon = route?.destinationLon ?: destMetaFallback?.lon
+
+    val hasRouteCoords = route != null && resolvedOriginLat != null && resolvedOriginLon != null &&
+        resolvedDestLat != null && resolvedDestLon != null
     val progress = remember(featured, nowMillis) { featured?.routeProgress() }
 
-    val originLat = if (hasRouteCoords) route!!.originLat!! else airport.lat
-    val originLon = if (hasRouteCoords) route!!.originLon!! else airport.lon
+    val originLat = if (hasRouteCoords) resolvedOriginLat!! else airport.lat
+    val originLon = if (hasRouteCoords) resolvedOriginLon!! else airport.lon
     val originLabel = if (hasRouteCoords) route!!.originIata else airport.iata
 
-    val destLat = if (hasRouteCoords) route!!.destinationLat!! else (featured?.latitude ?: airport.lat + 2.0)
-    val destLon = if (hasRouteCoords) route!!.destinationLon!! else (featured?.longitude ?: airport.lon + 2.5)
+    val destLat = if (hasRouteCoords) resolvedDestLat!! else (featured?.latitude ?: airport.lat)
+    val destLon = if (hasRouteCoords) resolvedDestLon!! else (featured?.longitude ?: airport.lon)
     val destLabel = if (hasRouteCoords) route!!.destinationIata else (featured?.iataCode ?: airport.iata)
 
     val livePos = remember(featured?.hex, featured?.latitude, featured?.longitude, nowMillis, lastFetchedAtMillis) {
@@ -476,23 +500,56 @@ private fun OfflineVectorFlightMap(
     val haptic = LocalHapticFeedback.current
     val textMeasurer = rememberTextMeasurer()
 
-    // Nothing OS monochrome palette supporting both Dark and Light modes
-    val seaColor = if (isLight) Color(0xFFEEEEF1) else Color(0xFF0A0A0C)
-    val landFillColor = if (isLight) Color(0xFFDFDFE5) else Color(0xFF1A1A1F)
-    val landBorderColor = if (isLight) Color(0xFFA0A0AC) else Color(0xFF42424C)
-    val dotMatrixColor = if (isLight) Color(0xFF888894).copy(alpha = 0.72f) else Color(0xFF666672).copy(alpha = 0.80f)
-    val gridColor = if (isLight) Color.Black.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.055f)
-    val watermarkColor = if (isLight) Color(0xFF646470) else Color(0xFF6C6C78)
-    val arcPastColor = if (isLight) Color(0xFF0B0B0D) else Color(0xFFFFFFFF)
-    val arcRemainColor = if (isLight) Color(0xFF52525C).copy(alpha = 0.58f) else Color(0xFFA0A0AE).copy(alpha = 0.55f)
-    val badgeBg = if (isLight) Color(0xFF0B0B0D) else Color(0xFFFFFFFF)
-    val badgeFg = if (isLight) Color(0xFFFFFFFF) else Color(0xFF0A0A0C)
+    // Realistic live aviation radar palette (deep tactical navy/cyan dark mode, crisp aeronautical chart light mode)
+    val seaColorTop = if (isLight) Color(0xFFD5E8F7) else Color(0xFF050B16)
+    val seaColorBottom = if (isLight) Color(0xFFBAD8EE) else Color(0xFF0A192F)
+    val landFillColor = if (isLight) Color(0xFFE7EDE3) else Color(0xFF13293D)
+    val landBorderColor = if (isLight) Color(0xFF4F758A) else Color(0xFF22D3EE).copy(alpha = 0.55f)
+    val dotMatrixColor = if (isLight) Color(0xFF6B8E7A).copy(alpha = 0.45f) else Color(0xFF38BDF8).copy(alpha = 0.24f)
+    val gridColor = if (isLight) Color(0xFF1E3A5F).copy(alpha = 0.08f) else Color(0xFF38BDF8).copy(alpha = 0.085f)
+    val radarRingColor = if (isLight) Color(0xFF0284C7).copy(alpha = 0.14f) else Color(0xFF00F5D4).copy(alpha = 0.14f)
+    val watermarkColor = if (isLight) Color(0xFF2C5368).copy(alpha = 0.72f) else Color(0xFF7DD3FC).copy(alpha = 0.52f)
+    val arcPastColor = if (isLight) Color(0xFF0284C7) else Color(0xFF00F5D4)
+    val arcRemainColor = if (isLight) Color(0xFF0369A1).copy(alpha = 0.62f) else Color(0xFF38BDF8).copy(alpha = 0.68f)
+    val badgeBg = if (isLight) Color(0xFF0F172A) else Color(0xFF00F5D4)
+    val badgeFg = if (isLight) Color(0xFFFFFFFF) else Color(0xFF04131E)
+    val originAccent = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    val destAccent = if (isLight) Color(0xFF0284C7) else Color(0xFF38BDF8)
+
+    // Continuous flowing dash animation from departure airport toward destination
+    val infiniteTransition = rememberInfiniteTransition(label = "radar_flight_path_flow")
+    val flowPhasePx by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 36f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "dotted_path_phase"
+    )
+    val radarPulse by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "radar_beacon_pulse"
+    )
+
+    val totalRouteKm = remember(originLat, originLon, destLat, destLon, hasRouteCoords) {
+        if (hasRouteCoords) {
+            LiveFlightRadarService.haversineKm(originLat, originLon, destLat, destLon).roundToInt()
+        } else 0
+    }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .background(seaColor)
+            .background(
+                Brush.verticalGradient(listOf(seaColorTop, seaColorBottom))
+            )
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -513,7 +570,7 @@ private fun OfflineVectorFlightMap(
         var zoomFloat by remember(airport.iata) { mutableFloatStateOf(autoZoom) }
 
         // Only auto-frame when the selected aircraft changes (never snap back during user pan/zoom!)
-        LaunchedEffect(featured?.hex, hasRouteCoords) {
+        LaunchedEffect(featured?.hex, hasRouteCoords, originLat, originLon, destLat, destLon) {
             centerLat = autoCenterLat
             centerLon = autoCenterLon
             zoomFloat = autoZoom
@@ -559,7 +616,7 @@ private fun OfflineVectorFlightMap(
                 )
             }
 
-            // 1. Subtle technical monochrome graticule lines
+            // 1. Tactical radar latitude/longitude graticule
             for (latDeg in -60..60 step 15) {
                 val py = project(latDeg.toDouble(), centerLon).y
                 if (py in -10f..(size.height + 10f)) {
@@ -573,26 +630,26 @@ private fun OfflineVectorFlightMap(
                 }
             }
 
-            // 2. Monochrome landmass silhouettes
+            // 2. Realistic radar landmass silhouettes with glowing cyan coastline edge
             OfflineWorldPolygons.forEach { poly ->
-                val pts = poly.map { (lat, lon) ->
-                    val wx = lonToWorldX(lon, zDouble)
-                    val wy = latToWorldY(lat, zDouble)
-                    Offset(
-                        x = size.width / 2f + (wx - centerWorldX).toFloat(),
-                        y = size.height / 2f + (wy - centerWorldY).toFloat()
-                    )
-                }
+                val pts = poly.map { (lat, lon) -> project(lat, lon) }
                 val path = Path().apply {
                     moveTo(pts.first().x, pts.first().y)
                     for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
                     close()
                 }
                 drawPath(path, color = landFillColor)
-                drawPath(path, color = landBorderColor, style = Stroke(width = 0.9.dp.toPx()))
+                if (!isLight) {
+                    drawPath(
+                        path,
+                        color = landBorderColor.copy(alpha = 0.20f),
+                        style = Stroke(width = 3.2.dp.toPx(), join = StrokeJoin.Round)
+                    )
+                }
+                drawPath(path, color = landBorderColor, style = Stroke(width = 1.05.dp.toPx(), join = StrokeJoin.Round))
             }
 
-            // 3. Nothing OS Dotted Matrix Landmass Texture
+            // 3. Subtle terrain elevation radar dots
             val visibleDots = ArrayList<Offset>(600)
             OfflineDottedMatrixPoints.forEach { (dLat, dLon) ->
                 val pt = project(dLat, dLon)
@@ -605,22 +662,48 @@ private fun OfflineVectorFlightMap(
                     points = visibleDots,
                     pointMode = PointMode.Points,
                     color = dotMatrixColor,
-                    strokeWidth = 2.0.dp.toPx(),
+                    strokeWidth = 1.7.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
 
-            // 4. Subtle Region Watermark Typography (matches ARABIA / INDIA / ARABIAN SEA reference)
+            // 4. Radar range rings centered around the origin airport
+            val originPt = project(originLat, originLon)
+            val destPt = project(destLat, destLon)
+            val planePt = project(planeLat, planeLon)
+            val ringRadiusBase = 48.dp.toPx()
+            for (i in 1..3) {
+                drawCircle(
+                    color = radarRingColor,
+                    radius = ringRadiusBase * i,
+                    center = originPt,
+                    style = Stroke(
+                        width = 0.9.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 8f), 0f)
+                    )
+                )
+            }
+
+            // 5. Clear Region Watermark Labels (avoiding buttons, top bar, and airport/plane nodes)
+            val avoidTopPx = if (isFullscreen) 78.dp.toPx() else 18.dp.toPx()
+            val avoidRightPx = 76.dp.toPx()
+            val avoidBottomPx = 60.dp.toPx()
+            val nodeClearancePx = 38.dp.toPx()
             RegionWatermarkLabels.forEach { (label, wLat, wLon) ->
                 val pt = project(wLat, wLon)
-                if (pt.x in 30f..(size.width - 70f) && pt.y in 20f..(size.height - 40f)) {
+                val inSafeBounds = pt.x in 34f..(size.width - avoidRightPx) &&
+                    pt.y in avoidTopPx..(size.height - avoidBottomPx)
+                val nearNode = (pt - originPt).getDistance() < nodeClearancePx ||
+                    (hasRouteCoords && (pt - destPt).getDistance() < nodeClearancePx) ||
+                    (pt - planePt).getDistance() < nodeClearancePx
+                if (inSafeBounds && !nearNode) {
                     val measured = textMeasurer.measure(
                         label,
                         style = TextStyle(
                             color = watermarkColor,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.6.sp
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.5.sp
                         )
                     )
                     drawText(
@@ -630,7 +713,11 @@ private fun OfflineVectorFlightMap(
                 }
             }
 
-            // 5. Dotted Monochrome Great-Circle Trajectory
+            // 6. Animated dotted great-circle flight path flowing from departure to destination
+            // Negative phase moves dashes forward along the path direction (origin -> destination)
+            val animatedDashRemain = PathEffect.dashPathEffect(floatArrayOf(8f, 10f), -flowPhasePx)
+            val animatedDashFlown = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), -flowPhasePx)
+
             val remainOffsets = (remainingPoints.ifEmpty { gcPoints }).map { project(it.latitude, it.longitude) }
             if (remainOffsets.size >= 2) {
                 val remainPath = Path().apply {
@@ -639,11 +726,16 @@ private fun OfflineVectorFlightMap(
                 }
                 drawPath(
                     path = remainPath,
+                    color = arcRemainColor.copy(alpha = 0.22f),
+                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                drawPath(
+                    path = remainPath,
                     color = arcRemainColor,
                     style = Stroke(
-                        width = 2.0.dp.toPx(),
+                        width = 2.2.dp.toPx(),
                         cap = StrokeCap.Round,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 10f), 0f)
+                        pathEffect = animatedDashRemain
                     )
                 )
             }
@@ -656,46 +748,52 @@ private fun OfflineVectorFlightMap(
                 }
                 drawPath(
                     path = flownPath,
-                    color = arcPastColor.copy(alpha = 0.22f),
+                    color = arcPastColor.copy(alpha = 0.26f),
                     style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawPath(
                     path = flownPath,
                     color = arcPastColor,
                     style = Stroke(
-                        width = 2.6.dp.toPx(),
+                        width = 2.7.dp.toPx(),
                         cap = StrokeCap.Round,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                        pathEffect = animatedDashFlown
                     )
                 )
             }
 
-            // 6. Clean Origin & Destination circular node rings + IATA labels
-            drawMonoAirportNode(textMeasurer, project(originLat, originLon), originLabel, isLight)
+            // 7. Geographically locked Origin & Destination markers (no clamping so pins stay exact on zoom!)
+            drawRadarAirportNode(textMeasurer, originPt, originLabel, originAccent, isLight)
             if (hasRouteCoords) {
-                drawMonoAirportNode(textMeasurer, project(destLat, destLon), destLabel, isLight)
+                drawRadarAirportNode(textMeasurer, destPt, destLabel, destAccent, isLight)
             }
 
-            // 7. Nothing OS Circular Aircraft Badge + Rotating Jet Silhouette
-            val planePt = project(planeLat, planeLon)
+            // 8. Live pulsing aircraft beacon + rotating jet silhouette
+            val pulseRadius = (16f + radarPulse * 18f).dp.toPx()
             drawCircle(
-                color = arcPastColor.copy(alpha = 0.16f),
-                radius = 22.dp.toPx(),
+                color = arcPastColor.copy(alpha = (1f - radarPulse) * 0.42f),
+                radius = pulseRadius,
+                center = planePt,
+                style = Stroke(width = 1.6.dp.toPx())
+            )
+            drawCircle(
+                color = arcPastColor.copy(alpha = 0.18f),
+                radius = 21.dp.toPx(),
                 center = planePt
             )
             drawCircle(
                 color = badgeBg,
-                radius = 15.dp.toPx(),
+                radius = 14.dp.toPx(),
                 center = planePt
             )
             drawCircle(
-                color = arcPastColor.copy(alpha = 0.45f),
-                radius = 15.dp.toPx(),
+                color = if (isLight) Color.White else Color(0xFF050B16),
+                radius = 14.dp.toPx(),
                 center = planePt,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(width = 1.2.dp.toPx())
             )
             rotate(degrees = heading, pivot = planePt) {
-                val s = 9.dp.toPx()
+                val s = 8.5.dp.toPx()
                 val jet = Path().apply {
                     moveTo(planePt.x, planePt.y - s * 1.08f)
                     lineTo(planePt.x + s * 0.20f, planePt.y - s * 0.30f)
@@ -719,11 +817,14 @@ private fun OfflineVectorFlightMap(
             }
         }
 
-        // Top-right Zoom Controls (+ / -), matches Nothing OS reference screenshot
+        // Zoom Controls (+ / -) — pushed cleanly below top bar when maximized so ZERO overlap!
         Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(10.dp),
+                .padding(
+                    top = if (isFullscreen) 72.dp else 10.dp,
+                    end = 10.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MapOverlayControlButton(
@@ -746,7 +847,7 @@ private fun OfflineVectorFlightMap(
             )
         }
 
-        // Bottom-right separate Maximize or Minimize button (no unused 3rd CenterFocus button)
+        // Bottom-right separate Maximize or Minimize button
         if (!isFullscreen && onMaximize != null) {
             MapOverlayControlButton(
                 icon = Icons.Rounded.Fullscreen,
@@ -777,7 +878,7 @@ private fun OfflineVectorFlightMap(
             )
         }
 
-        // Bottom-left: • TRACKING pill + explicit Scale bar matching active DistanceUnit
+        // Bottom-left: • TRACKING pill + Zoom Scale ruler + explicit Route Distance pill
         val metersPerPixel = (156543.03392 * cos(Math.toRadians(centerLat))) / 2.0.pow(zoomFloat.toDouble())
         val rawKm = (metersPerPixel * 120.0) / 1000.0
         val scaleKm = when {
@@ -789,79 +890,151 @@ private fun OfflineVectorFlightMap(
             rawKm >= 30 -> 25
             else -> 10
         }
-        val pillBg = if (isLight) Color.White.copy(alpha = 0.90f) else Color(0xFF0E0E12).copy(alpha = 0.88f)
-        val pillBorder = if (isLight) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.20f)
-        val pillFg = if (isLight) Color(0xFF0B0B0D) else Color.White
+        val rulerWidthDp = with(density) {
+            ((scaleKm * 1000.0) / metersPerPixel).toFloat().coerceIn(24f, 64f).toDp()
+        }
+        val pillBg = if (isLight) Color.White.copy(alpha = 0.90f) else Color(0xFF071324).copy(alpha = 0.88f)
+        val pillBorder = if (isLight) Color(0xFF0284C7).copy(alpha = 0.25f) else Color(0xFF38BDF8).copy(alpha = 0.32f)
+        val pillFg = if (isLight) Color(0xFF0B192C) else Color(0xFFE0F2FE)
+        val liveDotColor = if (totalLiveCount > 0) (if (isLight) Color(0xFF059669) else Color(0xFF00F5D4)) else pillFg.copy(alpha = 0.6f)
 
-        Row(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 10.dp, bottom = 10.dp, end = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(percent = 50),
-                color = pillBg,
-                modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
-            ) {
-                Text(
-                    text = when {
-                        totalLiveCount > 0 -> "• TRACKING"
-                        isRefreshing -> "• SCANNING"
-                        else -> "• OFFLINE MAP"
-                    },
-                    style = MaterialTheme.typography.labelSmall.tabular().copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.1.sp
-                    ),
-                    color = pillFg,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+            if (hasRouteCoords && totalRouteKm > 0) {
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = pillBg,
+                    modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+                ) {
+                    Text(
+                        text = "$originLabel → $destLabel · ${distanceUnit.formatDistance(totalRouteKm)} route",
+                        style = MaterialTheme.typography.labelSmall.tabular().copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp
+                        ),
+                        color = if (isLight) Color(0xFF0369A1) else Color(0xFF38BDF8),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
             }
-            Surface(
-                shape = RoundedCornerShape(percent = 50),
-                color = pillBg,
-                modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Scale: ${distanceUnit.formatDistance(scaleKm)}",
-                    style = MaterialTheme.typography.labelSmall.tabular().copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 9.5.sp
-                    ),
-                    color = pillFg.copy(alpha = 0.82f),
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = pillBg,
+                    modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(liveDotColor)
+                        )
+                        Text(
+                            text = when {
+                                totalLiveCount > 0 -> "LIVE RADAR"
+                                isRefreshing -> "SCANNING"
+                                else -> "OFFLINE"
+                            },
+                            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp,
+                                letterSpacing = 0.8.sp
+                            ),
+                            color = pillFg
+                        )
+                    }
+                }
+                // Explicit graphical zoom scale ruler so "100 km" is unmistakably map scale, not flight distance
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = pillBg,
+                    modifier = Modifier.border(0.8.dp, pillBorder, RoundedCornerShape(percent = 50))
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(rulerWidthDp)
+                                .height(6.dp)
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val yMid = size.height / 2f
+                                drawLine(pillFg.copy(alpha = 0.85f), Offset(0f, yMid), Offset(size.width, yMid), strokeWidth = 1.4.dp.toPx())
+                                drawLine(pillFg.copy(alpha = 0.85f), Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.4.dp.toPx())
+                                drawLine(pillFg.copy(alpha = 0.85f), Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = 1.4.dp.toPx())
+                            }
+                        }
+                        Text(
+                            text = "${distanceUnit.formatDistance(scaleKm)} scale",
+                            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 9.sp
+                            ),
+                            color = pillFg.copy(alpha = 0.88f)
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMonoAirportNode(
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRadarAirportNode(
     textMeasurer: TextMeasurer,
     center: Offset,
     code: String,
+    accent: Color,
     isLight: Boolean
 ) {
-    val ringColor = if (isLight) Color(0xFF0B0B0D) else Color.White
-    val coreBg = if (isLight) Color.White else Color(0xFF0A0A0C)
-    drawCircle(color = coreBg.copy(alpha = 0.90f), radius = 10.dp.toPx(), center = center)
-    drawCircle(color = ringColor.copy(alpha = 0.72f), radius = 10.dp.toPx(), center = center, style = Stroke(width = 1.2.dp.toPx()))
-    drawCircle(color = ringColor, radius = 4.2.dp.toPx(), center = center)
+    // Only draw if inside/near viewport — never clamp label to edges so marker stays locked to true geo position
+    if (center.x < -40f || center.x > size.width + 40f || center.y < -40f || center.y > size.height + 40f) return
+
+    val coreBg = if (isLight) Color.White else Color(0xFF061322)
+    drawCircle(color = accent.copy(alpha = 0.24f), radius = 14.dp.toPx(), center = center)
+    drawCircle(color = coreBg.copy(alpha = 0.94f), radius = 8.5.dp.toPx(), center = center)
+    drawCircle(color = accent, radius = 8.5.dp.toPx(), center = center, style = Stroke(width = 1.5.dp.toPx()))
+    drawCircle(color = accent, radius = 3.6.dp.toPx(), center = center)
 
     val measured = textMeasurer.measure(
         code,
         style = TextStyle(
-            color = ringColor,
-            fontSize = 10.5.sp,
+            color = if (isLight) Color(0xFF0F172A) else Color.White,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp
         )
     )
-    val lx = (center.x - measured.size.width / 2f).coerceIn(6f, (size.width - measured.size.width - 6f).coerceAtLeast(6f))
-    val ly = (center.y + 13.dp.toPx()).coerceIn(6f, (size.height - measured.size.height - 6f).coerceAtLeast(6f))
+    val lx = center.x - measured.size.width / 2f
+    val ly = center.y + 11.dp.toPx()
+    // Subtle pill backdrop behind label for guaranteed readability over coastlines/radar grid
+    drawRoundRect(
+        color = coreBg.copy(alpha = 0.82f),
+        topLeft = Offset(lx - 4.dp.toPx(), ly - 1.dp.toPx()),
+        size = Size(measured.size.width + 8.dp.toPx(), measured.size.height + 2.dp.toPx()),
+        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+    )
+    drawRoundRect(
+        color = accent.copy(alpha = 0.55f),
+        topLeft = Offset(lx - 4.dp.toPx(), ly - 1.dp.toPx()),
+        size = Size(measured.size.width + 8.dp.toPx(), measured.size.height + 2.dp.toPx()),
+        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+        style = Stroke(width = 0.7.dp.toPx())
+    )
     drawText(measured, topLeft = Offset(lx, ly))
 }
 

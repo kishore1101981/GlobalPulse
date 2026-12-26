@@ -959,15 +959,32 @@ class QuickPocketViewModel(application: Application) : AndroidViewModel(applicat
     fun onKeypadTap(key: String) {
         _uiState.update { state ->
             val current = state.calculatorInput
+            val maxIntegerDigits = 15 // supports up to 999 trillion
+            val maxTotalLength = 18 // 15 integer + '.' + 2 decimal digits
             val updated = when (key) {
                 "C" -> "0"
                 "⌫" -> if (current.length <= 1) "0" else current.dropLast(1)
                 "." -> if (current.contains(".")) current else "$current."
-                "00" -> if (current == "0") "0" else (current + "00").take(10)
+                "00" -> {
+                    if (current == "0") "0"
+                    else {
+                        val candidate = current + "00"
+                        val parts = candidate.split(".")
+                        when {
+                            parts.size == 2 && parts[1].length > 2 -> current
+                            parts[0].length > maxIntegerDigits -> current
+                            else -> candidate.take(maxTotalLength)
+                        }
+                    }
+                }
                 else -> {
                     val next = if (current == "0") key else current + key
                     val parts = next.split(".")
-                    if (parts.size == 2 && parts[1].length > 2) current else next.take(10)
+                    when {
+                        parts.size == 2 && parts[1].length > 2 -> current
+                        parts[0].length > maxIntegerDigits -> current
+                        else -> next.take(maxTotalLength)
+                    }
                 }
             }
             state.copy(calculatorInput = updated)

@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +69,7 @@ import com.example.data.model.CurrencyMeta
 import com.example.data.model.RateSnapshot
 import com.example.data.model.UnitConverterEngine
 import com.example.data.repository.QuickPocketRepository
+import com.example.ui.components.AutoSizeSingleLineText
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.LocalTravelThemeTokens
@@ -411,12 +413,16 @@ fun ConvertModeScreen(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = "${foreignMeta.symbol} $inputText",
-                                            style = MaterialTheme.typography.displayMedium.tabular(),
+                                        val formattedInput = remember(inputText) { formatCalculatorInputWithCommas(inputText) }
+                                        AutoSizeSingleLineText(
+                                            text = "${foreignMeta.symbol} $formattedInput",
+                                            style = MaterialTheme.typography.displayMedium.tabular().copy(fontWeight = FontWeight.Bold),
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxFontSize = 36.sp,
+                                            minFontSize = 15.sp,
+                                            step = 1.sp,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
@@ -461,12 +467,15 @@ fun ConvertModeScreen(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
+                                        AutoSizeSingleLineText(
                                             text = QuickPocketRepository.formatMoney(convertedHomeAmount, homeCurrency),
-                                            style = MaterialTheme.typography.displayMedium.tabular(),
+                                            style = MaterialTheme.typography.displayMedium.tabular().copy(fontWeight = FontWeight.Bold),
                                             color = tokens.currencyAccent,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxFontSize = 36.sp,
+                                            minFontSize = 14.sp,
+                                            step = 1.sp,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
@@ -628,4 +637,16 @@ fun ConvertModeScreen(
             }
         }
     }
+}
+
+private fun formatCalculatorInputWithCommas(raw: String): String {
+    if (raw.isEmpty()) return "0"
+    val parts = raw.split(".", limit = 2)
+    val intPart = parts[0]
+    val formattedInt = intPart
+        .reversed()
+        .chunked(3)
+        .joinToString(",")
+        .reversed()
+    return if (parts.size == 2) "$formattedInt.${parts[1]}" else formattedInt
 }

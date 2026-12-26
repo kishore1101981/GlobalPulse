@@ -38,6 +38,8 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -72,6 +74,7 @@ import com.example.BuildConfig
 import com.example.data.model.CurrencyMeta
 import com.example.data.model.LanguageOption
 import com.example.data.model.RateSnapshot
+import com.example.ui.components.CollapsibleSectionCard
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.livingFluidGlass
 import com.example.ui.components.rememberLivingShimmerPhase
@@ -127,6 +130,37 @@ fun SettingsModeScreen(
 
     var pickHome by remember { mutableStateOf(false) }
     var pickForeign by remember { mutableStateOf(false) }
+
+    // Settings accordion states — ALL collapsed by default, single-open accordion behavior
+    var expandThemes by remember { mutableStateOf(false) }
+    var expandUpdates by remember { mutableStateOf(false) }
+    var expandCurrencies by remember { mutableStateOf(false) }
+    var expandFeatures by remember { mutableStateOf(false) }
+    var expandChangelog by remember { mutableStateOf(false) }
+    var expandDeveloper by remember { mutableStateOf(false) }
+    var expandUsage by remember { mutableStateOf(false) }
+    var expandWidgets by remember { mutableStateOf(false) }
+    val allSettingsExpanded = expandThemes && expandUpdates && expandCurrencies && expandFeatures &&
+        expandChangelog && expandDeveloper && expandUsage && expandWidgets
+
+    fun toggleSettingsSection(key: String) {
+        val nextThemes = if (key == "themes") !expandThemes else false
+        val nextUpdates = if (key == "updates") !expandUpdates else false
+        val nextCurrencies = if (key == "currencies") !expandCurrencies else false
+        val nextFeatures = if (key == "features") !expandFeatures else false
+        val nextChangelog = if (key == "changelog") !expandChangelog else false
+        val nextDeveloper = if (key == "developer") !expandDeveloper else false
+        val nextUsage = if (key == "usage") !expandUsage else false
+        val nextWidgets = if (key == "widgets") !expandWidgets else false
+        expandThemes = nextThemes
+        expandUpdates = nextUpdates
+        expandCurrencies = nextCurrencies
+        expandFeatures = nextFeatures
+        expandChangelog = nextChangelog
+        expandDeveloper = nextDeveloper
+        expandUsage = nextUsage
+        expandWidgets = nextWidgets
+    }
 
     if (pickHome) {
         CurrencyPickerDialog(
@@ -210,22 +244,66 @@ fun SettingsModeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(percent = 50))
+                        .border(
+                            0.8.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                            RoundedCornerShape(percent = 50)
+                        )
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val target = !allSettingsExpanded
+                            expandThemes = target
+                            expandUpdates = target
+                            expandCurrencies = target
+                            expandFeatures = target
+                            expandChangelog = target
+                            expandDeveloper = target
+                            expandUsage = target
+                            expandWidgets = target
+                        }
+                        .testTag("settings_toggle_all_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (allSettingsExpanded) Icons.Outlined.UnfoldLess else Icons.Outlined.UnfoldMore,
+                            contentDescription = if (allSettingsExpanded) "Collapse all settings" else "Expand all settings",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = if (allSettingsExpanded) "Collapse" else "Expand All",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
 
         // 1. Theme Switcher & Live Preview
         item(key = "settings_themes") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = tokens.cardShape,
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.56f else 0.38f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp)
+            CollapsibleSectionCard(
+                title = "Appearance & Themes",
+                subtitle = "${selectedTheme.displayName} · Tap to customize",
+                icon = Icons.Outlined.Palette,
+                expanded = expandThemes,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("themes")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_section_themes"
             ) {
                 ThemePickerPreviewSection(
                     selectedTheme = selectedTheme,
@@ -239,19 +317,23 @@ fun SettingsModeScreen(
 
         // 2. Updates & Live Alerts
         item(key = "settings_updates") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.54f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Updates & Live Alerts",
+                subtitle = "v${BuildConfig.VERSION_NAME} · Auto-check ${if (autoUpdateEnabled) "ON" else "OFF"}",
+                icon = Icons.Outlined.SystemUpdate,
+                expanded = expandUpdates,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("updates")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_section_updates"
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -455,25 +537,31 @@ fun SettingsModeScreen(
                     }
                 }
             }
+            }
         }
 
         // 3. Currencies & Exchange Rates
         item(key = "settings_currencies") {
             val homeMeta = CurrencyMeta.byCode(homeCurrency)
             val foreignMeta = CurrencyMeta.byCode(foreignCurrency)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.secondary,
-                        interiorAlpha = if (isLight) 0.54f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Currencies & Exchange Rates",
+                subtitle = "$foreignCurrency → $homeCurrency · ${if (rateSnapshot.isLive) "Live" else "Cached"}",
+                icon = Icons.Outlined.CurrencyExchange,
+                expanded = expandCurrencies,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("currencies")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                accent = MaterialTheme.colorScheme.secondary,
+                testTag = "settings_section_currencies"
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -599,22 +687,27 @@ fun SettingsModeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            }
         }
 
         // 4. App Features Guide
         item(key = "settings_features") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.54f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Features Guide",
+                subtitle = "Radar, converter, translator & themes overview",
+                icon = Icons.Outlined.Info,
+                expanded = expandFeatures,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("features")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_section_features"
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -669,22 +762,27 @@ fun SettingsModeScreen(
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
+            }
         }
 
         // 5. Version History & What's New (major versions from v1.0 to current, no sub-versions)
         item(key = "settings_changelog") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.54f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Version History & What's New",
+                subtitle = "Release notes from v1.0 to v${BuildConfig.VERSION_NAME}",
+                icon = Icons.Outlined.Schedule,
+                expanded = expandChangelog,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("changelog")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_section_changelog"
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -796,23 +894,27 @@ fun SettingsModeScreen(
                     )
                 )
             }
+            }
         }
 
         // Developer Details Card
         item(key = "settings_developer_details") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.56f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp)
-                    .testTag("settings_developer_card"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Developer Details",
+                subtitle = "Repository, contact & build info",
+                icon = Icons.Outlined.Code,
+                expanded = expandDeveloper,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("developer")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_developer_card"
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -917,23 +1019,27 @@ fun SettingsModeScreen(
                     }
                 }
             }
+            }
         }
 
         // 7. Google AI Studio Usage & Rate Limits browser shortcut
         item(key = "settings_ai_studio_usage") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.56f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp)
-                    .testTag("settings_ai_studio_usage_card"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "API Usage & Rate Limits",
+                subtitle = "Inspect quota status in browser",
+                icon = Icons.Outlined.Analytics,
+                expanded = expandUsage,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("usage")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_ai_studio_usage_card"
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -992,23 +1098,27 @@ fun SettingsModeScreen(
                     Text("Open AI Studio Rate Limits")
                 }
             }
+            }
         }
 
         // 8. Home Screen Widgets & OEM Theme Hub
         item(key = "settings_home_widgets") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .livingFluidGlass(
-                        shape = RoundedCornerShape(26.dp),
-                        isLight = isLight,
-                        accent = MaterialTheme.colorScheme.primary,
-                        interiorAlpha = if (isLight) 0.56f else 0.36f,
-                        shimmerPhase = flowPhase
-                    )
-                    .padding(16.dp)
-                    .testTag("settings_home_widgets_card"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            CollapsibleSectionCard(
+                title = "Home Screen Widgets",
+                subtitle = "Pin Flight, Currency, or World Time directly",
+                icon = Icons.Outlined.Widgets,
+                expanded = expandWidgets,
+                onToggleExpand = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    toggleSettingsSection("widgets")
+                },
+                isLight = isLight,
+                flowPhase = flowPhase,
+                testTag = "settings_home_widgets_card"
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1083,6 +1193,7 @@ fun SettingsModeScreen(
                     }
                 }
 
+            }
             }
         }
     }

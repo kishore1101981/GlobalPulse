@@ -2,6 +2,13 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.8.0 (2026-12-26)
+- **Default Collapsed Single-Open Accordions**: Main Flights and Settings sections now load collapsed by default, and opening any section automatically collapses the other sections in that tab (including Domestic Arrivals/Departures).
+- **Flight Search Alignment**: Fixed alignment of the **Hide Trends / Prices & Trends** toggle button and the **Choose To** action beside the forecast heading.
+- **Cabin Label Auto-Resize**: Placed Economy, Premium Economy, Business, and First Class labels inside auto-resizing pill borders with separated launch icons so text never overlaps.
+- **Live Radar Map Overhaul**: Upgraded to a realistic radar-style dark/light chart with animated flowing dotted flight paths, exact marker positioning (`GAU` added), graphical zoom ruler vs route distance, and non-overlapping fullscreen zoom controls.
+- **Maps Directions, Currency Trillions & Widget Polish**: Made Airport Details and Food Guide locations clickable to open Google Maps, raised currency calculator limit to 15 integer digits (trillions) with auto-resizing display, enlarged dark translucent home screen widgets without white borders, and refined tab transition animations.
+
 ## v3.7.4 (2026-12-25)
 - Dedicated cabin fare card labels (Economy, Premium Economy, Business, First Class) on their own full-width line to guarantee complete visibility without icon collision.
 - Positioned live price check launch icon on the estimate price row with dedicated spacing.

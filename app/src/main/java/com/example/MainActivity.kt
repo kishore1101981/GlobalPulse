@@ -374,36 +374,24 @@ private fun QuickPocketApp(
                     transitionSpec = {
                         val movingRight = targetState.ordinal >= initialState.ordinal
                         val enterSlide = slideInHorizontally(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        ) { width -> if (movingRight) (width * 0.18f).toInt() else -(width * 0.18f).toInt() }
+                            animationSpec = tween(durationMillis = 280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                        ) { width -> if (movingRight) (width * 0.24f).toInt() else -(width * 0.24f).toInt() }
                         val exitSlide = slideOutHorizontally(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) { width -> if (movingRight) -(width * 0.12f).toInt() else (width * 0.12f).toInt() }
+                            animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                        ) { width -> if (movingRight) -(width * 0.16f).toInt() else (width * 0.16f).toInt() }
                         val enterScale = scaleIn(
-                            initialScale = 0.92f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
+                            initialScale = 0.94f,
+                            animationSpec = tween(durationMillis = 280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                         )
                         val exitScale = scaleOut(
-                            targetScale = 0.95f,
-                            animationSpec = tween(durationMillis = 160)
+                            targetScale = 0.96f,
+                            animationSpec = tween(durationMillis = 190)
                         )
-                        ((enterSlide + enterScale + fadeIn(tween(210))) togetherWith
-                            (exitSlide + exitScale + fadeOut(tween(150)))) using SizeTransform(
-                            clip = false,
+                        ((enterSlide + enterScale + fadeIn(tween(240))) togetherWith
+                            (exitSlide + exitScale + fadeOut(tween(170)))) using SizeTransform(
+                            clip = true,
                             sizeAnimationSpec = { _, _ ->
-                                spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
+                                tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                             }
                         )
                     },
@@ -411,7 +399,7 @@ private fun QuickPocketApp(
                         .weight(1f)
                         .widthIn(max = maxContentWidth)
                         .fillMaxWidth(),
-                    label = "mode_canvas_bouncy_morph"
+                    label = "mode_canvas_smooth_shared_axis"
                 ) { mode ->
                     when (mode) {
                         AppMode.FLIGHTS -> FlightModeScreen(

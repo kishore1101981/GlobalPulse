@@ -1,20 +1,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="7dp"
+    android:paddingBottom="7dp">
     <TextView
         android:id="@+id/recent_flight_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="#FFFFFF"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
     <TextView
         android:id="@+id/recent_flight_subtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="#CBD5E1"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 </LinearLayout>

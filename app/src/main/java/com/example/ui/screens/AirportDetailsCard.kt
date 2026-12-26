@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.DirectionsTransit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -44,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,8 +69,11 @@ fun AirportDetailsAndAmenitiesCard(
     featuredFlight: LiveAircraftFlight?,
     isLight: Boolean,
     flowPhase: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expanded: Boolean? = null,
+    onToggleExpand: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val tokens = LocalTravelThemeTokens.current
     val route = featuredFlight?.route
     val airportTabs = remember(nearestAirport.iata, route?.originIata, route?.destinationIata) {
@@ -101,7 +109,8 @@ fun AirportDetailsAndAmenitiesCard(
     var selectedIata by remember(nearestAirport.iata) { mutableStateOf(nearestAirport.iata) }
     val activeInfo = airportTabs.firstOrNull { it.iata == selectedIata } ?: airportTabs.first()
     var selectedCategory by remember { mutableStateOf<AmenityCategory?>(null) }
-    var expanded by remember { mutableStateOf(true) }
+    var localExpanded by remember { mutableStateOf(true) }
+    val isExpanded = expanded ?: localExpanded
 
     val visibleAmenities = remember(activeInfo, selectedCategory) {
         if (selectedCategory == null) activeInfo.amenities
@@ -127,7 +136,9 @@ fun AirportDetailsAndAmenitiesCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()
-                .clickable { expanded = !expanded },
+                .clickable {
+                    if (onToggleExpand != null) onToggleExpand() else localExpanded = !localExpanded
+                },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -168,13 +179,13 @@ fun AirportDetailsAndAmenitiesCard(
                 }
             }
             Icon(
-                imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = if (expanded) "Collapse airport details" else "Expand airport details",
+                imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (isExpanded) "Collapse airport details" else "Expand airport details",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(visible = isExpanded) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // Airport Switcher pills when a featured route has origin/destination
                 if (airportTabs.size > 1) {
@@ -270,7 +281,30 @@ fun AirportDetailsAndAmenitiesCard(
                 // Food, Lounge, Transit & Service locations list
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     visibleAmenities.forEachIndexed { idx, amenity ->
-                        AmenityLocationRow(amenity = amenity, isLight = isLight)
+                        AmenityLocationRow(
+                            amenity = amenity,
+                            airportName = activeInfo.name,
+                            airportCity = activeInfo.city,
+                            isLight = isLight,
+                            onOpenMaps = {
+                                val query = Uri.encode("${amenity.name}, ${activeInfo.name}, ${activeInfo.city}")
+                                val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query")).apply {
+                                    setPackage("com.google.android.apps.maps")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                val fallbackIntent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://www.google.com/maps/search/?api=1&query=$query")
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                runCatching {
+                                    context.startActivity(geoIntent)
+                                }.onFailure {
+                                    runCatching { context.startActivity(fallbackIntent) }
+                                }
+                            }
+                        )
                         if (idx < visibleAmenities.lastIndex) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -350,7 +384,10 @@ private fun CategoryChip(
 @Composable
 private fun AmenityLocationRow(
     amenity: AirportAmenity,
-    isLight: Boolean
+    airportName: String,
+    airportCity: String,
+    isLight: Boolean,
+    onOpenMaps: () -> Unit
 ) {
     val (icon, tint) = when (amenity.category) {
         AmenityCategory.FOOD -> Icons.Outlined.LocalCafe to Color(0xFFF59E0B)
@@ -362,7 +399,11 @@ private fun AmenityLocationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpenMaps)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
+            .testTag("amenity_map_link_${amenity.name.lowercase().replace(Regex("[^a-z0-9]+"), "_")}"),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top
     ) {
@@ -382,7 +423,7 @@ private fun AmenityLocationRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -404,11 +445,31 @@ private fun AmenityLocationRow(
                     color = tint
                 )
             }
-            Text(
-                text = "📍 ${amenity.location}",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Directions,
+                    contentDescription = "Open ${amenity.name} in Google Maps",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = "${amenity.location} · Open in Maps",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
+                    modifier = Modifier.size(11.dp)
+                )
+            }
             Text(
                 text = amenity.highlight,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
