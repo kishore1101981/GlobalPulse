@@ -2,6 +2,9 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.10.2 (2026-12-26)
+- **Selected-Tab-Only Animated Glow**: Updated both the portrait bottom dock and landscape navigation rail so only the currently selected tab displays the animated pulsing radial halo, glowing border, and breathing label glow, keeping inactive tabs clean.
+
 ## v3.10.1 (2026-12-26)
 - **Dark High-Contrast Auto-Update & What's New Screens**: Locked both the Auto-Update installer screen and the What's New dialog to a pure matte obsidian Nothing OS-inspired dark background with crisp white fonts and brightened wave accents, fixing unreadable light-theme screens (such as Nature & Seasonal) across every theme.
 - **Animated Pulsing Glow on All Tabs**: Added continuous breathing radial glow halos, glowing borders, and pulsing label shadows to every tab across both the portrait bottom dock and landscape navigation rail, matching the animated Settings back button.

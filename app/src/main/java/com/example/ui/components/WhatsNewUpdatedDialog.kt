@@ -58,7 +58,7 @@ object AppUpgradeTracker {
 
     private val currentHighlights = listOf(
         "Update screen and What's New dialog now stay pure matte dark with crisp white fonts across every theme.",
-        "Added animated pulsing glow halos, borders, and breathing text glow to all tabs matching the Settings back button.",
+        "Animated pulsing glow halo, border, and breathing text glow now highlight only the currently selected tab.",
         "All 20 themes now appear in a compact 2-column grid with mobile OS-inspired designs.",
         "Where To dropdown now includes 190+ major cities across 95+ countries.",
         "Switching from Flight Search to Translation and back preserves previously expanded sections."
