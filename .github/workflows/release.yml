@@ -197,6 +197,43 @@ jobs:
           }
           EOF
 
+      - name: Prepare release signing keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "${RELEASE_KEYSTORE_BASE64:-}" ] && [ -n "${SECRET_STORE_PASSWORD:-}" ] && [ -n "${SECRET_KEY_PASSWORD:-}" ]; then
+            echo "Using repository release signing keystore secret."
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "USE_STABLE_DEBUG_RESIGN=false" >> "$GITHUB_ENV"
+          elif [ -f my-upload-key.jks ]; then
+            echo "Using committed my-upload-key.jks."
+            echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "USE_STABLE_DEBUG_RESIGN=true" >> "$GITHUB_ENV"
+          else
+            echo "::notice::No release keystore secrets set — building with temp key, then re-signing with stable debug.keystore so updates install cleanly."
+            TEMP_PASS="android"
+            keytool -genkeypair -v \
+              -keystore my-upload-key.jks \
+              -storepass "$TEMP_PASS" \
+              -alias upload \
+              -keypass "$TEMP_PASS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -dname "CN=WorldPulse CI,O=WorldPulse,C=IN"
+            echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "USE_STABLE_DEBUG_RESIGN=true" >> "$GITHUB_ENV"
+          fi
+
       - name: Run unit tests
         run: |
           for attempt in 1 2 3; do
@@ -211,37 +248,6 @@ jobs:
             fi
           done
           exit 1
-
-      - name: Prepare release signing keystore
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "${RELEASE_KEYSTORE_BASE64:-}" ] && [ -n "${SECRET_STORE_PASSWORD:-}" ] && [ -n "${SECRET_KEY_PASSWORD:-}" ]; then
-            echo "Using repository release signing keystore secret."
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
-            echo "KEYSTORE_PATH=$(pwd)/my-upload-key.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "USE_STABLE_DEBUG_RESIGN=false" >> "$GITHUB_ENV"
-          else
-            echo "::notice::No release keystore secrets set — building with temp key, then re-signing with stable debug.keystore so updates install cleanly."
-            TEMP_PASS="ci-temp-worldpulse"
-            keytool -genkeypair -v \
-              -keystore ci-upload-key.jks \
-              -storepass "$TEMP_PASS" \
-              -alias upload \
-              -keypass "$TEMP_PASS" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 365 \
-              -dname "CN=WorldPulse CI,O=WorldPulse,C=IN"
-            echo "KEYSTORE_PATH=$(pwd)/ci-upload-key.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
-            echo "USE_STABLE_DEBUG_RESIGN=true" >> "$GITHUB_ENV"
-          fi
 
       - name: Build minified release APK
         run: |

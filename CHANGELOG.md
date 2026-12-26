@@ -2,6 +2,10 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.7.4 (2026-12-25)
+- Dedicated cabin fare card labels (Economy, Premium Economy, Business, First Class) on their own full-width line to guarantee complete visibility without icon collision.
+- Positioned live price check launch icon on the estimate price row with dedicated spacing.
+
 ## v3.7.3 (2026-12-25)
 - Retain flight search selections when opening Currency or Translation.
 - Apply the selected theme and preserve it across restarts.

@@ -60,7 +60,7 @@ object AppUpgradeTracker {
         "Flight searches now retain their selections when switching to Currency or Translation.",
         "Selected themes now apply correctly and persist across restarts.",
         "The flight widget includes a scrollable recent-flight history.",
-        "Fare labels and update highlights have improved spacing.",
+        "Dedicated full-width text spacing for Economy, Premium Economy, Business, and First Class cabin fare labels without icon collision.",
         "Inbuilt Flight Results & Transit Itineraries: View price status, outlook, nonstop & 1-stop transit flights, and CO2e savings directly inside WorldPulse.",
         "110+ Global Airports Grouped by Country & State: Instant airport lookup across Indonesia (Jakarta), Philippines, Egypt, Mexico, and 60+ countries.",
         "Lag-Free Offline Vector Radar & Reordered Flights Tab: Flight Search first, unobstructed flight path, International Departures, and zero duplicate cards.",
