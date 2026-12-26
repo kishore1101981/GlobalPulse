@@ -57,12 +57,11 @@ object AppUpgradeTracker {
     private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
 
     private val currentHighlights = listOf(
-        "Expanded Where To search with all major countries and cities across 100+ countries.",
-        "Switching from Flight Search to Translation and back now preserves your expanded sections.",
-        "Moved the version badge neatly beneath the Settings icon and matched seasonal greeting colors to the active theme.",
-        "Redesigned the Auto-Update screen with a readable Nothing OS-inspired matte dot-matrix background.",
-        "Added a subtle glow to all tab labels across both portrait dock and landscape rail.",
-        "Replaced horizontal theme scrolling with a compact 2-column grid and expanded to 20 themes including Apple iOS, Samsung One UI, Vivo Funtouch OS, OPPO ColorOS, Xiaomi HyperOS, Huawei HarmonyOS, Nothing OS, OnePlus OxygenOS, Google Pixel, and Sony Xperia."
+        "Update screen and What's New dialog now stay pure matte dark with crisp white fonts across every theme.",
+        "Added animated pulsing glow halos, borders, and breathing text glow to all tabs matching the Settings back button.",
+        "All 20 themes now appear in a compact 2-column grid with mobile OS-inspired designs.",
+        "Where To dropdown now includes 190+ major cities across 95+ countries.",
+        "Switching from Flight Search to Translation and back preserves previously expanded sections."
     )
 
     /**
@@ -129,14 +128,15 @@ fun WhatsNewUpdatedDialog(
     ) { requestDismiss ->
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = Color(0xFF0C0C0F),
+            contentColor = Color.White,
             tonalElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                    color = Color(0xFF3F3F46),
                     shape = RoundedCornerShape(28.dp)
                 )
                 .testTag("whats_new_updated_dialog")
@@ -161,13 +161,13 @@ fun WhatsNewUpdatedDialog(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                .background(Color(0xFFD71921).copy(alpha = 0.22f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = "Updated version",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color.White,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -175,7 +175,7 @@ fun WhatsNewUpdatedDialog(
                             Text(
                                 text = "WorldPulse Updated!",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color.White
                             )
                             val versionText = if (summary.previousVersionName != null) {
                                 "v${summary.previousVersionName} → v${summary.newVersionName} (Build ${summary.newVersionCode})"
@@ -186,7 +186,7 @@ fun WhatsNewUpdatedDialog(
                                 text = versionText,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = Color(0xFFE4E4E7)
                                 )
                             )
                         }
@@ -198,17 +198,17 @@ fun WhatsNewUpdatedDialog(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close update details",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = Color.White
                         )
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = Color(0xFF27272A))
 
                 Text(
                     text = "What's new in this version",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White
                 )
 
                 Column(
@@ -226,7 +226,7 @@ fun WhatsNewUpdatedDialog(
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF22C55E),
+                                tint = Color(0xFF4ADE80),
                                 modifier = Modifier
                                     .padding(top = 2.dp)
                                     .size(16.dp)
@@ -238,7 +238,7 @@ fun WhatsNewUpdatedDialog(
                                     fontSize = 13.sp,
                                     lineHeight = 18.sp
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color(0xFFF4F4F5)
                             )
                         }
                     }
@@ -250,8 +250,8 @@ fun WhatsNewUpdatedDialog(
                     onClick = requestDismiss,
                     shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF09090B)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()

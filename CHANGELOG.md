@@ -2,6 +2,10 @@
 
 All notable changes to **WorldPulse** are documented in this file.
 
+## v3.10.1 (2026-12-26)
+- **Dark High-Contrast Auto-Update & What's New Screens**: Locked both the Auto-Update installer screen and the What's New dialog to a pure matte obsidian Nothing OS-inspired dark background with crisp white fonts and brightened wave accents, fixing unreadable light-theme screens (such as Nature & Seasonal) across every theme.
+- **Animated Pulsing Glow on All Tabs**: Added continuous breathing radial glow halos, glowing borders, and pulsing label shadows to every tab across both the portrait bottom dock and landscape navigation rail, matching the animated Settings back button.
+
 ## v3.10.0 (2026-12-26)
 - **Global Where To Countries & Major Cities**: Expanded the destination directory to 190+ major cities and hubs across 100+ countries, with dynamic country chips covering every country in the picker.
 - **Preserved Expanded Sections Across Navigation**: Switching from Flight Search (or any Flights section) to Translation or another tab and pressing Back now restores your previously expanded sections.

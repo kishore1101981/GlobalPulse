@@ -1,8 +1,14 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -88,6 +95,17 @@ fun ThumbModeSwitcher(
     val haptic = LocalHapticFeedback.current
     val dockShape = RoundedCornerShape(percent = 50)
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val primaryGlowColor = MaterialTheme.colorScheme.primary
+    val glowTransition = rememberInfiniteTransition(label = "tab_dock_glow")
+    val glowPulse by glowTransition.animateFloat(
+        initialValue = 0.38f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tab_dock_glow_pulse"
+    )
 
     Box(
         modifier = modifier
@@ -153,23 +171,50 @@ fun ThumbModeSwitcher(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .drawBehind {
+                                val haloRadius = size.maxDimension * (if (isSelected) 0.68f + 0.16f * glowPulse else 0.56f + 0.14f * glowPulse)
+                                val centerAlpha = if (isSelected) {
+                                    (if (isLight) 0.42f else 0.60f) * glowPulse
+                                } else {
+                                    (if (isLight) 0.22f else 0.34f) * glowPulse
+                                }
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            primaryGlowColor.copy(alpha = centerAlpha),
+                                            primaryGlowColor.copy(alpha = centerAlpha * 0.42f),
+                                            Color.Transparent
+                                        ),
+                                        center = center,
+                                        radius = haloRadius
+                                    ),
+                                    radius = haloRadius,
+                                    center = center
+                                )
+                            }
                             .clip(itemShape)
                             .then(
                                 if (isSelected) {
                                     Modifier
-                                        .background(color = MaterialTheme.colorScheme.primary)
+                                        .background(color = primaryGlowColor)
                                         .border(
-                                            width = 0.75.dp,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            width = (1.0f + 0.6f * glowPulse).dp,
+                                            color = primaryGlowColor.copy(alpha = 0.65f + 0.35f * glowPulse),
                                             shape = itemShape
                                         )
-                                } else Modifier
+                                } else {
+                                    Modifier.border(
+                                        width = (0.65f + 0.35f * glowPulse).dp,
+                                        color = primaryGlowColor.copy(alpha = (0.16f + 0.32f * glowPulse)),
+                                        shape = itemShape
+                                    )
+                                }
                             )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(
                                     bounded = true,
-                                    color = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                                    color = if (isLight) primaryGlowColor else Color.White
                                 ),
                                 role = Role.Tab,
                                 onClick = {
@@ -199,9 +244,9 @@ fun ThumbModeSwitcher(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             val labelGlowColor = if (isSelected) {
-                                activeFg.copy(alpha = if (isLight) 0.55f else 0.72f)
+                                activeFg.copy(alpha = (0.45f + 0.45f * glowPulse))
                             } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.42f else 0.65f)
+                                primaryGlowColor.copy(alpha = (0.30f + 0.55f * glowPulse))
                             }
                             Text(
                                 text = label,
@@ -211,7 +256,7 @@ fun ThumbModeSwitcher(
                                     shadow = Shadow(
                                         color = labelGlowColor,
                                         offset = Offset.Zero,
-                                        blurRadius = if (isSelected) 10f else 8f
+                                        blurRadius = (if (isSelected) 7f else 5f) + 9f * glowPulse
                                     )
                                 ),
                                 color = contentColor,
@@ -238,6 +283,17 @@ fun ThumbModeRail(
     val haptic = LocalHapticFeedback.current
     val railShape = RoundedCornerShape(28.dp)
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val primaryGlowColor = MaterialTheme.colorScheme.primary
+    val railGlowTransition = rememberInfiniteTransition(label = "tab_rail_glow")
+    val railGlowPulse by railGlowTransition.animateFloat(
+        initialValue = 0.38f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tab_rail_glow_pulse"
+    )
 
     Box(
         modifier = modifier
@@ -273,23 +329,50 @@ fun ThumbModeRail(
 
                 Box(
                     modifier = Modifier
+                        .drawBehind {
+                            val haloRadius = size.maxDimension * (if (isSelected) 0.68f + 0.16f * railGlowPulse else 0.56f + 0.14f * railGlowPulse)
+                            val centerAlpha = if (isSelected) {
+                                (if (isLight) 0.42f else 0.60f) * railGlowPulse
+                            } else {
+                                (if (isLight) 0.22f else 0.34f) * railGlowPulse
+                            }
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        primaryGlowColor.copy(alpha = centerAlpha),
+                                        primaryGlowColor.copy(alpha = centerAlpha * 0.42f),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = haloRadius
+                                ),
+                                radius = haloRadius,
+                                center = center
+                            )
+                        }
                         .clip(itemShape)
                         .then(
                             if (isSelected) {
                                 Modifier
-                                    .background(color = MaterialTheme.colorScheme.primary)
+                                    .background(color = primaryGlowColor)
                                     .border(
-                                        width = 0.75.dp,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        width = (1.0f + 0.6f * railGlowPulse).dp,
+                                        color = primaryGlowColor.copy(alpha = 0.65f + 0.35f * railGlowPulse),
                                         shape = itemShape
                                     )
-                            } else Modifier
+                            } else {
+                                Modifier.border(
+                                    width = (0.65f + 0.35f * railGlowPulse).dp,
+                                    color = primaryGlowColor.copy(alpha = (0.16f + 0.32f * railGlowPulse)),
+                                    shape = itemShape
+                                )
+                            }
                         )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = ripple(
                                 bounded = true,
-                                color = if (isLight) MaterialTheme.colorScheme.primary else Color.White
+                                color = if (isLight) primaryGlowColor else Color.White
                             ),
                             role = Role.Tab,
                             onClick = {
@@ -313,9 +396,9 @@ fun ThumbModeRail(
                             modifier = Modifier.size(18.dp)
                         )
                         val railGlowColor = if (isSelected) {
-                            activeFg.copy(alpha = if (isLight) 0.55f else 0.72f)
+                            activeFg.copy(alpha = (0.45f + 0.45f * railGlowPulse))
                         } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.42f else 0.65f)
+                            primaryGlowColor.copy(alpha = (0.30f + 0.55f * railGlowPulse))
                         }
                         Text(
                             text = label,
@@ -325,7 +408,7 @@ fun ThumbModeRail(
                                 shadow = Shadow(
                                     color = railGlowColor,
                                     offset = Offset.Zero,
-                                    blurRadius = if (isSelected) 10f else 8f
+                                    blurRadius = (if (isSelected) 7f else 5f) + 9f * railGlowPulse
                                 )
                             ),
                             color = contentColor,

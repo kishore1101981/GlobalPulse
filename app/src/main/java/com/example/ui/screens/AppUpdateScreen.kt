@@ -104,11 +104,12 @@ fun AppUpdateScreen(
 
     val visuals = remember(themeOption) { resolveThemeUpdateVisuals(themeOption) }
     val nothingRed = Color(0xFFD71921)
-    val primaryText = Color(0xFFF4F4F5)
-    val secondaryText = Color(0xFFA1A1AA)
-    val cardColor = Color(0xFF141417).copy(alpha = 0.88f)
-    val borderColor = Color(0xFF2E2E34)
-    val primaryBtnText = if (visuals.waveColor.luminance() > 0.55f) Color(0xFF09090B) else Color.White
+    val primaryText = Color.White
+    val secondaryText = Color(0xFFD4D4D8)
+    val cardColor = Color(0xFF141418).copy(alpha = 0.94f)
+    val borderColor = Color(0xFF3F3F46)
+    val accentWave = if (visuals.waveColor.luminance() < 0.25f) Color.White else visuals.waveColor
+    val primaryBtnText = if (accentWave.luminance() > 0.55f) Color(0xFF09090B) else Color.White
 
     val friendlyMessages = remember {
         listOf(
@@ -206,25 +207,26 @@ fun AppUpdateScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("app_update_screen"),
-        color = Color(0xFF09090B)
+        color = Color(0xFF070709),
+        contentColor = Color.White
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Nothing OS-inspired matte obsidian dot-matrix grid backdrop
+            // Nothing OS-inspired matte black dot-matrix grid backdrop
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF18181D),
-                            Color(0xFF09090B),
-                            Color(0xFF030304)
+                            Color(0xFF141418),
+                            Color(0xFF070709),
+                            Color(0xFF000000)
                         ),
                         center = Offset(size.width * 0.5f, size.height * 0.40f),
                         radius = size.maxDimension * 0.72f
                     )
                 )
                 val stepPx = 18.dp.toPx()
-                val dotRadius = 1.15.dp.toPx()
-                val dotColor = Color.White.copy(alpha = 0.075f)
+                val dotRadius = 1.2.dp.toPx()
+                val dotColor = Color.White.copy(alpha = 0.08f)
                 var y = stepPx * 0.5f
                 while (y < size.height) {
                     var x = stepPx * 0.5f
@@ -334,14 +336,14 @@ fun AppUpdateScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ),
-                        color = visuals.waveColor,
+                        color = accentWave,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${themeOption.displayName} · ${visuals.particleStyle.label}",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = secondaryText.copy(alpha = 0.85f),
+                        color = secondaryText,
                         textAlign = TextAlign.Center
                     )
 
@@ -357,14 +359,14 @@ fun AppUpdateScreen(
                                 text = "Current: v${BuildConfig.VERSION_NAME}",
                                 containerColor = cardColor,
                                 borderColor = borderColor,
-                                contentColor = secondaryText
+                                contentColor = Color.White
                             )
                             if (stage !is AppUpdateStage.ReleasePreview) {
                                 UpdateMetaChip(
                                     text = "New: ${release.tagName}",
-                                    containerColor = visuals.waveColor.copy(alpha = 0.18f),
-                                    borderColor = visuals.waveColor.copy(alpha = 0.55f),
-                                    contentColor = visuals.waveColor
+                                    containerColor = accentWave.copy(alpha = 0.20f),
+                                    borderColor = accentWave.copy(alpha = 0.70f),
+                                    contentColor = Color.White
                                 )
                             }
                             if (release.publishedDate.isNotBlank()) {
@@ -440,7 +442,7 @@ fun AppUpdateScreen(
                             onClick = onPrimaryAction,
                             shape = RoundedCornerShape(percent = 50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = visuals.waveColor,
+                                containerColor = accentWave,
                                 contentColor = primaryBtnText
                             ),
                             modifier = Modifier
@@ -474,7 +476,11 @@ fun AppUpdateScreen(
                         OutlinedButton(
                             onClick = onDismiss,
                             shape = RoundedCornerShape(percent = 50),
-                            border = BorderStroke(1.dp, visuals.waveColor.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color(0xFF141418),
+                                contentColor = Color.White
+                            ),
+                            border = BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
@@ -483,7 +489,7 @@ fun AppUpdateScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = null,
-                                tint = primaryText,
+                                tint = Color.White,
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -494,7 +500,7 @@ fun AppUpdateScreen(
                                     else -> "Cancel"
                                 },
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = primaryText,
+                                color = Color.White,
                                 maxLines = 1
                             )
                         }
@@ -502,6 +508,10 @@ fun AppUpdateScreen(
                         OutlinedButton(
                             onClick = onDownloadInBrowser,
                             shape = RoundedCornerShape(percent = 50),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color(0xFF141418),
+                                contentColor = Color.White
+                            ),
                             border = BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .weight(1f)
@@ -511,14 +521,14 @@ fun AppUpdateScreen(
                             Icon(
                                 imageVector = Icons.Rounded.OpenInBrowser,
                                 contentDescription = null,
-                                tint = primaryText,
+                                tint = Color.White,
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (stage is AppUpdateStage.ReleasePreview) "Releases" else "Browser",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = primaryText,
+                                color = Color.White,
                                 maxLines = 1
                             )
                         }

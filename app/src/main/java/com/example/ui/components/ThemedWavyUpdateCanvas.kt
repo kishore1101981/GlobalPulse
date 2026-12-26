@@ -114,13 +114,23 @@ fun resolveThemeUpdateVisuals(theme: AppThemeOption): ThemeUpdateVisuals {
             waveAmplitudeDp = 5.2f,
             speedMillis = 2_400
         )
-        AppThemeOption.PASTEL_DOVE,
+        AppThemeOption.PASTEL_DOVE -> ThemeUpdateVisuals(
+            backdropColor = nothingObsidian,
+            waveColor = Color(0xFFA78BFA),
+            waveSecondaryColor = Color(0xFFF472B6),
+            trackColor = nothingTrack,
+            particleColor = Color(0xFFF472B6).copy(alpha = 0.45f),
+            particleStyle = UpdateParticleStyle.PETALS,
+            waveCount = 14,
+            waveAmplitudeDp = 5.4f,
+            speedMillis = 3_000
+        )
         AppThemeOption.NATURE_SEASONAL -> ThemeUpdateVisuals(
             backdropColor = nothingObsidian,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
+            waveColor = Color(0xFF4ADE80),
+            waveSecondaryColor = Color(0xFFA3E635),
             trackColor = nothingTrack,
-            particleColor = theme.swatchSecondary.copy(alpha = 0.42f),
+            particleColor = Color(0xFF86EFAC).copy(alpha = 0.48f),
             particleStyle = UpdateParticleStyle.PETALS,
             waveCount = 14,
             waveAmplitudeDp = 5.4f,
@@ -133,10 +143,10 @@ fun resolveThemeUpdateVisuals(theme: AppThemeOption): ThemeUpdateVisuals {
         AppThemeOption.OPPO_COLOROS,
         AppThemeOption.HUAWEI_HARMONYOS -> ThemeUpdateVisuals(
             backdropColor = nothingObsidian,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
+            waveColor = Color(0xFF60A5FA),
+            waveSecondaryColor = Color(0xFF2DD4BF),
             trackColor = nothingTrack,
-            particleColor = Color.White.copy(alpha = 0.34f),
+            particleColor = Color.White.copy(alpha = 0.36f),
             particleStyle = UpdateParticleStyle.BUBBLES,
             waveCount = 16,
             waveAmplitudeDp = 5.0f,
@@ -144,10 +154,10 @@ fun resolveThemeUpdateVisuals(theme: AppThemeOption): ThemeUpdateVisuals {
         )
         AppThemeOption.INTERACTIVE_3D -> ThemeUpdateVisuals(
             backdropColor = nothingObsidian,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
+            waveColor = Color(0xFF818CF8),
+            waveSecondaryColor = Color(0xFF38BDF8),
             trackColor = nothingTrack,
-            particleColor = theme.nebulaGlowB.copy(alpha = 0.50f),
+            particleColor = Color(0xFF38BDF8).copy(alpha = 0.50f),
             particleStyle = UpdateParticleStyle.AURORA,
             waveCount = 18,
             waveAmplitudeDp = 6.0f,
@@ -160,10 +170,10 @@ fun resolveThemeUpdateVisuals(theme: AppThemeOption): ThemeUpdateVisuals {
         AppThemeOption.GOOGLE_PIXEL,
         AppThemeOption.SONY_XPERIA -> ThemeUpdateVisuals(
             backdropColor = nothingObsidian,
-            waveColor = theme.swatchPrimary,
-            waveSecondaryColor = theme.swatchSecondary,
+            waveColor = if (theme == AppThemeOption.XIAOMI_HYPEROS) Color(0xFFFF8533) else Color(0xFF60A5FA),
+            waveSecondaryColor = Color.White,
             trackColor = nothingTrack,
-            particleColor = theme.swatchPrimary.copy(alpha = 0.40f),
+            particleColor = Color.White.copy(alpha = 0.40f),
             particleStyle = UpdateParticleStyle.SPARKLES,
             waveCount = 16,
             waveAmplitudeDp = 5.2f,
