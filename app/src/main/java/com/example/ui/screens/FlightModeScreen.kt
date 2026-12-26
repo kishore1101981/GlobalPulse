@@ -308,6 +308,34 @@ fun FlightModeScreen(
         )
     }
 
+    fun focusFlightOnRadar(selected: LiveAircraftFlight, fetchRouteIfMissing: Boolean = false) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        featuredCallsign = selected.callsign
+        expandSearchSection = false
+        expandRadarSection = true
+        expandFlightDetailsSection = false
+        expandArrivalsSection = false
+        expandIntlDeparturesSection = false
+        expandBookingsSection = false
+        expandAirportGuideSection = false
+        if (isLiveAlertPinned) {
+            postAlertForFlight(selected)
+        }
+        scope.launch {
+            if (fetchRouteIfMissing && selected.route == null) {
+                LiveFlightRadarService.fetchRouteForCallsign(selected.callsign)?.let { route ->
+                    val updated = selected.copy(route = route)
+                    liveFlights = liveFlights.map { if (it.hex == updated.hex) updated else it }
+                    globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
+                    if (isLiveAlertPinned) {
+                        postAlertForFlight(updated)
+                    }
+                }
+            }
+            listState.animateScrollToItem(2)
+        }
+    }
+
     fun sortForAirport(flights: List<LiveAircraftFlight>, airportIata: String): List<LiveAircraftFlight> =
         flights.sortedWith(
             compareBy<LiveAircraftFlight> {
@@ -853,14 +881,7 @@ fun FlightModeScreen(
                         )
                     },
                     onSelectLiveFlight = { selected ->
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        featuredCallsign = selected.callsign
-                        if (isLiveAlertPinned) {
-                            postAlertForFlight(selected)
-                        }
-                        scope.launch {
-                            listState.animateScrollToItem(2)
-                        }
+                        focusFlightOnRadar(selected, fetchRouteIfMissing = true)
                     },
                     isLight = isLight,
                     flowPhase = flowPhase,
@@ -1030,13 +1051,7 @@ fun FlightModeScreen(
                         isLight = isLight,
                         flowPhase = flowPhase,
                         onSelectFlight = { selected ->
-                            featuredCallsign = selected.callsign
-                            if (isLiveAlertPinned) {
-                                postAlertForFlight(selected)
-                            }
-                            scope.launch {
-                                listState.animateScrollToItem(2)
-                            }
+                            focusFlightOnRadar(selected, fetchRouteIfMissing = true)
                         }
                     )
                 }
@@ -1068,13 +1083,7 @@ fun FlightModeScreen(
                         isLight = isLight,
                         flowPhase = flowPhase,
                         onSelectFlight = { selected ->
-                            featuredCallsign = selected.callsign
-                            if (isLiveAlertPinned) {
-                                postAlertForFlight(selected)
-                            }
-                            scope.launch {
-                                listState.animateScrollToItem(2)
-                            }
+                            focusFlightOnRadar(selected, fetchRouteIfMissing = true)
                         }
                     )
                 }
@@ -1232,21 +1241,7 @@ fun FlightModeScreen(
                                 searchQuery = selected.iataCode
                                 selectedTab = FlightTab.ALL
                                 onlyThisAirport = false
-                                featuredCallsign = selected.callsign
-                                if (isLiveAlertPinned) {
-                                    postAlertForFlight(selected)
-                                }
-                                scope.launch {
-                                    // Ensure route is loaded immediately if user tapped before background pass reached it
-                                    if (selected.route == null) {
-                                        LiveFlightRadarService.fetchRouteForCallsign(selected.callsign)?.let { route ->
-                                            val updated = selected.copy(route = route)
-                                            liveFlights = liveFlights.map { if (it.hex == updated.hex) updated else it }
-                                            globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
-                                        }
-                                    }
-                                    listState.animateScrollToItem(1)
-                                }
+                                focusFlightOnRadar(selected, fetchRouteIfMissing = true)
                             },
                             onRunGlobalSearch = { executeGlobalOrLocalSearch() }
                         )
@@ -1369,23 +1364,7 @@ fun FlightModeScreen(
                     flowPhase = flowPhase,
                     distanceUnit = session.distanceUnit,
                     onClick = {
-                        featuredCallsign = flight.callsign
-                        if (isLiveAlertPinned) {
-                            postAlertForFlight(flight)
-                        }
-                        scope.launch {
-                            if (flight.route == null) {
-                                LiveFlightRadarService.fetchRouteForCallsign(flight.callsign)?.let { route ->
-                                    val updated = flight.copy(route = route)
-                                    liveFlights = liveFlights.map { if (it.hex == updated.hex) updated else it }
-                                    globalSearchResults = globalSearchResults.map { if (it.hex == updated.hex) updated else it }
-                                    if (isLiveAlertPinned) {
-                                        postAlertForFlight(updated)
-                                    }
-                                }
-                            }
-                            listState.animateScrollToItem(1)
-                        }
+                        focusFlightOnRadar(flight, fetchRouteIfMissing = true)
                     }
                 )
             }

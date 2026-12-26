@@ -1,15 +1,20 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
@@ -28,6 +33,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
@@ -45,6 +51,7 @@ enum class BrandLogoModel {
  * - Static app name "WorldPulse"
  * - Version pill & direct Settings icon (themes are managed strictly inside Settings)
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BrandHeaderBar(
     themeOption: AppThemeOption,
@@ -58,6 +65,7 @@ fun BrandHeaderBar(
     val haptic = LocalHapticFeedback.current
     val glassShape = RoundedCornerShape(percent = 50)
     val seasonalEvent = androidx.compose.runtime.remember { GlobalSeasonalCalendar.currentEvent() }
+    val eventWish = androidx.compose.runtime.remember(seasonalEvent.id) { GlobalSeasonalCalendar.wishFor(seasonalEvent) }
     val isMono = themeOption == AppThemeOption.MINIMALIST_MONO
 
     Box(
@@ -107,56 +115,99 @@ fun BrandHeaderBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (isMono) {
-                    Text(
-                        text = "WorldPulse",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.8).sp,
-                            fontSize = if (compactLandscape) 19.sp else 23.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        modifier = Modifier.testTag("brand_title_worldpulse")
-                    )
-                } else {
-                    SeasonalBrandTitle(
-                        text = "WorldPulse",
-                        event = seasonalEvent,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.8).sp,
-                            fontSize = if (compactLandscape) 19.sp else 24.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        ornamentSize = if (compactLandscape) 14.dp else 18.dp,
-                        offsetX = (-5).dp,
-                        offsetY = if (compactLandscape) (-5).dp else (-7).dp,
-                        textTestTag = "brand_title_worldpulse"
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isMono) {
+                        Text(
+                            text = "WorldPulse",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.8).sp,
+                                fontSize = if (compactLandscape) 19.sp else 23.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.testTag("brand_title_worldpulse")
+                        )
+                    } else {
+                        SeasonalBrandTitle(
+                            text = "WorldPulse",
+                            event = seasonalEvent,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.8).sp,
+                                fontSize = if (compactLandscape) 19.sp else 23.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            ornamentSize = if (compactLandscape) 14.dp else 18.dp,
+                            offsetX = (-5).dp,
+                            offsetY = if (compactLandscape) (-5).dp else (-7).dp,
+                            textTestTag = "brand_title_worldpulse"
+                        )
+                    }
+
+                    // Motto travelling like a compact bullet ticker next to the app title
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.08f else 0.14f)
+                            )
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(4.5.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Track Live • Fly Smarter • Travel Connected • ",
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = if (compactLandscape) 8.5.sp else 9.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.25.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.92f else 0.95f),
+                            modifier = Modifier
+                                .basicMarquee(
+                                    iterations = Int.MAX_VALUE,
+                                    velocity = 28.dp
+                                )
+                                .testTag("brand_motto_ticker")
+                        )
+                    }
                 }
+
                 if (!compactLandscape) {
                     Text(
-                        text = if (isMono) {
-                            "LIVE FLIGHT RADAR · GLOBAL HUB"
-                        } else if (seasonalEvent.isFestival) {
-                            "${seasonalEvent.label} · Global Travel Hub"
-                        } else {
-                            "Global Travel Hub & Time Zones"
-                        },
+                        text = "${seasonalEvent.label} · $eventWish",
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (isMono) 10.sp else 12.sp,
+                            fontSize = if (isMono) 10.sp else 11.sp,
                             fontWeight = FontWeight.Medium,
-                            letterSpacing = if (isMono) 1.0.sp else 0.sp
+                            letterSpacing = if (isMono) 0.4.sp else 0.1.sp
                         ),
                         color = if (!isMono && seasonalEvent.isFestival) {
-                            seasonalEvent.accentColor.copy(alpha = if (isLight) 0.90f else 0.95f)
+                            seasonalEvent.accentColor.copy(alpha = if (isLight) 0.92f else 0.96f)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.testTag("brand_tagline")
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                velocity = 24.dp
+                            )
+                            .testTag("brand_tagline")
                     )
                 }
             }

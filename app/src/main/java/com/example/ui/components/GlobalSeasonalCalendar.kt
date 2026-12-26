@@ -212,6 +212,35 @@ object GlobalSeasonalCalendar {
         return diffDays in -daysBefore..daysAfter
     }
 
+    fun wishFor(event: SeasonalEventInfo): String = when (event.id) {
+        "christmas" -> "Merry Christmas! Wishing you joyful skies & safe travels."
+        "new_year" -> "Happy New Year! Here's to bright journeys ahead."
+        "chinese_new_year" -> "Happy Lunar New Year! Wishing prosperity & smooth flights."
+        "pongal" -> "Happy Pongal & Sankranti! Warm wishes for safe journeys."
+        "republic_day" -> "Happy Republic Day! Celebrating skies that unite us."
+        "independence_day" -> "Happy Independence Day! Proud wishes for clear horizons."
+        "valentines" -> "Happy Valentine's Day! Share every mile with love."
+        "holi" -> "Happy Holi! Wishing colorful days & joyful travels."
+        "st_patricks" -> "Happy St. Patrick's Day! Lucky skies wherever you fly."
+        "eid" -> "Eid Mubarak! Wishing peace, blessings & safe journeys."
+        "sakura" -> "Enjoy Sakura Season! Wishing gentle breezes & bright trips."
+        "songkran" -> "Happy Songkran! Refreshing wishes for the year ahead."
+        "earth_day" -> "Happy Earth Day! Travel mindful, explore kindly."
+        "dragon_boat" -> "Happy Dragon Boat Festival! Fair winds & smooth skies."
+        "tanabata" -> "Happy Tanabata! May every journey fulfill a wish."
+        "mid_autumn" -> "Happy Mid-Autumn Festival! Warm wishes under bright skies."
+        "world_tourism" -> "Happy World Tourism Day! Go further, stay connected."
+        "halloween" -> "Happy Halloween! Wishing thrilling trips & safe landings."
+        "diwali" -> "Happy Diwali! Wishing bright lights & smooth flights."
+        "momiji" -> "Enjoy Momiji Season! Crisp golden views on every route."
+        "winter" -> "Cozy winter skies · Safe journeys across every time zone."
+        "spring" -> "Fresh spring breezes · Happy travels worldwide."
+        "summer" -> "Sunny summer skies · Wishing effortless getaways."
+        "monsoon" -> "Monsoon travel season · Stay live with real-time radar."
+        "autumn" -> "Crisp autumn skies · Smooth departures everywhere."
+        else -> "Safe travels across every time zone."
+    }
+
     private fun christmasEvent() = SeasonalEventInfo(
         id = "christmas",
         label = "Christmas",

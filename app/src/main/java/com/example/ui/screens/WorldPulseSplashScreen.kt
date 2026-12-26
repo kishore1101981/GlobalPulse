@@ -66,14 +66,14 @@ fun WorldPulseSplashScreen(
     var jetTargetProgress by remember { mutableFloatStateOf(0f) }
     val jetProgress by animateFloatAsState(
         targetValue = jetTargetProgress,
-        animationSpec = tween(durationMillis = 2300, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
         label = "splash_jet_progress"
     )
 
     var brandTargetAlpha by remember { mutableFloatStateOf(0f) }
     val brandAlpha by animateFloatAsState(
         targetValue = brandTargetAlpha,
-        animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "splash_brand_alpha"
     )
     val brandScale by animateFloatAsState(
@@ -88,9 +88,9 @@ fun WorldPulseSplashScreen(
     LaunchedEffect(Unit) {
         jetTargetProgress = 1f
         // Tagline & brand follow immediately as the flight takes off
-        delay(120L)
+        delay(80L)
         brandTargetAlpha = 1f
-        delay(2450L)
+        delay(980L)
         onFinish()
     }
 

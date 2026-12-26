@@ -224,4 +224,42 @@ class GroupInviteCodecTest {
         )
         assertFalse(domestic.isInternational())
     }
+
+    @Test
+    fun longDomesticRoute_maaToDel_isNotMarkedInternational() {
+        val domesticLongHaul = LiveAircraftFlight(
+            hex = "test_maa_del",
+            callsign = "AIC440",
+            iataCode = "AI440",
+            airline = "Air India",
+            aircraftType = "Airbus A321neo",
+            registration = "VT-RTD",
+            altitudeFeet = 36000,
+            groundSpeedKmh = 840,
+            headingDeg = 350,
+            verticalRateFpm = 0,
+            distanceKm = 120,
+            latitude = 20.5,
+            longitude = 78.6,
+            status = LiveFlightStatus.IN_AIR,
+            phaseDetail = "Cruising",
+            isCargo = false,
+            squawk = "4401",
+            route = FlightRoute(
+                originIata = "MAA",
+                originCity = "Chennai",
+                originName = "Chennai International",
+                destinationIata = "DEL",
+                destinationCity = "New Delhi",
+                destinationName = "Indira Gandhi International",
+                originLat = 12.9941,
+                originLon = 80.1709,
+                destinationLat = 28.5562,
+                destinationLon = 77.1000,
+                originCountry = "India",
+                destinationCountry = "India"
+            )
+        )
+        assertFalse(domesticLongHaul.isInternational())
+    }
 }

@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +66,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -204,32 +212,67 @@ fun SettingsModeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.14f else 0.22f),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBack()
-                    },
+                val backGlowTransition = rememberInfiniteTransition(label = "settings_back_glow")
+                val backGlowPulse by backGlowTransition.animateFloat(
+                    initialValue = 0.45f,
+                    targetValue = 1.0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "settings_back_glow_pulse"
+                )
+                val primaryGlowColor = MaterialTheme.colorScheme.primary
+                Box(
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .border(
-                            width = 0.9.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                            shape = CircleShape
-                        )
-                        .testTag("settings_back_button")
+                        .size(48.dp)
+                        .drawBehind {
+                            val haloRadius = size.minDimension * (0.68f + 0.16f * backGlowPulse)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        primaryGlowColor.copy(alpha = (if (isLight) 0.42f else 0.58f) * backGlowPulse),
+                                        primaryGlowColor.copy(alpha = (if (isLight) 0.18f else 0.26f) * backGlowPulse),
+                                        primaryGlowColor.copy(alpha = 0f)
+                                    ),
+                                    center = center,
+                                    radius = haloRadius
+                                ),
+                                radius = haloRadius,
+                                center = center
+                            )
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.size(44.dp),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = CircleShape,
+                        color = primaryGlowColor.copy(
+                            alpha = (if (isLight) 0.14f else 0.24f) + 0.08f * backGlowPulse
+                        ),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onBack()
+                        },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .border(
+                                width = (1.1f + 0.5f * backGlowPulse).dp,
+                                color = primaryGlowColor.copy(alpha = 0.55f + 0.40f * backGlowPulse),
+                                shape = CircleShape
+                            )
+                            .testTag("settings_back_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to Home",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier.size(44.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back to Home",
+                                tint = primaryGlowColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {

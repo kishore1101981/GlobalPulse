@@ -153,13 +153,12 @@ data class LiveAircraftFlight(
     fun isInternational(): Boolean {
         val r = route
         if (r != null) {
-            if (!r.originCountry.isNullOrBlank() && !r.destinationCountry.isNullOrBlank()) {
-                if (!r.originCountry.equals(r.destinationCountry, ignoreCase = true)) return true
-            }
             val oAirport = LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(r.originIata, true) }
             val dAirport = LiveFlightRadarService.knownAirports.firstOrNull { it.iata.equals(r.destinationIata, true) }
-            if (oAirport != null && dAirport != null && !oAirport.country.equals(dAirport.country, true)) {
-                return true
+            val originCountry = r.originCountry?.takeIf { it.isNotBlank() } ?: oAirport?.country
+            val destCountry = r.destinationCountry?.takeIf { it.isNotBlank() } ?: dAirport?.country
+            if (!originCountry.isNullOrBlank() && !destCountry.isNullOrBlank()) {
+                return !originCountry.equals(destCountry, ignoreCase = true)
             }
             if (r.hasCoordinates) {
                 val distKm = LiveFlightRadarService.haversineKm(
